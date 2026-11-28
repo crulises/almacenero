@@ -14,6 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
 from app.api.v1.admin import (
+    acontecimientos,
     auditoria,
     catalogo,
     categorias,
@@ -95,6 +96,7 @@ router.include_router(config.router, dependencies=_acceso)
 router.include_router(reglas.router, dependencies=_acceso)
 router.include_router(catalogo.router, dependencies=_acceso)
 router.include_router(categorias.router, dependencies=_acceso)
+router.include_router(acontecimientos.router, dependencies=_acceso)
 router.include_router(sugerencias.router, dependencies=_acceso)
 router.include_router(invitaciones.router, dependencies=_acceso)
 router.include_router(dashboard.router, dependencies=_acceso)
