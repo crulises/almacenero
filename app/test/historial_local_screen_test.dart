@@ -4,6 +4,7 @@ import 'package:almacenero/data/location_service.dart';
 import 'package:almacenero/data/price_repository.dart';
 import 'package:almacenero/data/product_repository.dart';
 import 'package:almacenero/data/user_repository.dart';
+import 'package:almacenero/domain/acontecimiento.dart';
 import 'package:almacenero/ui/grafico_precios.dart';
 import 'package:almacenero/ui/historial_local_screen.dart';
 import 'package:almacenero/ui/product_screen.dart';
@@ -60,6 +61,9 @@ class _Falso {
   Object? errorLocales;
   bool sinGps = false;
   final pedidosHistorial = <String>[];
+  final pedidosAcontecimientos = <String>[];
+  Object? errorAcontecimientos;
+  List<Acontecimiento> acontecimientos = [];
   Ubicacion? ubicacionPedida;
   String? escaneo;
 
@@ -92,6 +96,12 @@ class _Falso {
         throw e;
       }
       return locales;
+    },
+    loadAcontecimientos: (ean) async {
+      pedidosAcontecimientos.add(ean);
+      final e = errorAcontecimientos;
+      if (e != null) throw e;
+      return acontecimientos;
     },
     loadHistorialLocal: (ean, localId) async {
       pedidosHistorial.add(localId);
@@ -351,4 +361,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('inicio'), findsOneWidget);
   });
+
+  testWidgets('pide los acontecimientos una vez y los pasa al gráfico', (
+    tester,
+  ) async {
+    final f = _Falso()
+      ..acontecimientos = [
+        Acontecimiento(fecha: DateTime(2026, 11, 15), texto: 'Suba'),
+      ];
+    await _abrir(tester, f);
+
+    expect(f.pedidosAcontecimientos, [_aceite.ean]);
+    final grafico = tester.widget<GraficoPrecios>(find.byType(GraficoPrecios));
+    expect(grafico.marcas.single.texto, 'Suba');
+    expect(grafico.marcas.single.fecha, DateTime(2026, 11, 15));
+  });
+
+  testWidgets('cambiar de local no vuelve a pedir los acontecimientos', (
+    tester,
+  ) async {
+    final f = _Falso();
+    await _abrir(tester, f);
+
+    await tester.tap(find.text('Super Uno'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kiosco Dos').last);
+    await tester.pumpAndSettle();
+
+    expect(f.pedidosHistorial, ['l1', 'l2']);
+    expect(f.pedidosAcontecimientos, hasLength(1));
+  });
+
+  testWidgets(
+    'si falla el pedido de acontecimientos, el historial se ve igual',
+    (tester) async {
+      final f = _Falso()..errorAcontecimientos = Exception('sin red');
+      await _abrir(tester, f);
+
+      expect(find.byType(GraficoPrecios), findsOneWidget);
+      expect(find.text('No pudimos cargar el historial.'), findsNothing);
+      final grafico = tester.widget<GraficoPrecios>(
+        find.byType(GraficoPrecios),
+      );
+      expect(grafico.marcas, isEmpty);
+    },
+  );
 }

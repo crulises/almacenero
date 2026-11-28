@@ -114,6 +114,7 @@ void main() {
         loadHistorial: precios.historial,
         loadLocalesDelProducto: precios.localesDelProducto,
         loadHistorialLocal: precios.historialDeLocal,
+        loadAcontecimientos: precios.acontecimientosDelProducto,
         loadVigentes: precios.vigentes,
       ),
     ),

@@ -1,3 +1,4 @@
+import '../domain/acontecimiento.dart';
 import 'api_client.dart';
 import 'authed_api.dart';
 import 'location_service.dart';
@@ -253,6 +254,13 @@ class PriceRepository {
       '/productos/$ean/precios?local_id=$localId',
     ))
       PrecioHistorial.fromJson(p as Map<String, dynamic>),
+  ];
+
+  /// Los acontecimientos que le tocan a un producto (globales y de sus categorías), como
+  /// mucho uno por día, para dibujarlos en el gráfico.
+  Future<List<Acontecimiento>> acontecimientosDelProducto(String ean) async => [
+    for (final a in await _api.getList('/productos/$ean/acontecimientos'))
+      Acontecimiento.fromJson(a as Map<String, dynamic>),
   ];
 
   /// Los locales verificados entre los que se puede elegir (ver el endpoint). Con

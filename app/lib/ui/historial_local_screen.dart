@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'icono_codigo_barras.dart';
@@ -43,6 +45,10 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
   List<LocalDelProducto>? _locales;
   LocalDelProducto? _elegido;
   List<PrecioHistorial>? _historial;
+
+  /// Los acontecimientos del producto (líneas del gráfico). Se piden una vez; si falla, el
+  /// historial se ve igual, sin líneas.
+  List<MarcaGrafico> _marcas = const [];
   bool _error = false;
 
   @override
@@ -83,9 +89,24 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
         _locales = locales;
         _elegido = locales.isEmpty ? null : locales.first;
       });
+      unawaited(_cargarMarcas());
       if (_elegido != null) await _cargarHistorial();
     } on Object {
       if (mounted) setState(() => _error = true);
+    }
+  }
+
+  Future<void> _cargarMarcas() async {
+    try {
+      final hechos = await widget.deps.loadAcontecimientos(_ean);
+      if (!mounted) return;
+      setState(
+        () => _marcas = [
+          for (final a in hechos) MarcaGrafico(fecha: a.fecha, texto: a.texto),
+        ],
+      );
+    } on Object {
+      // Sin acontecimientos el historial sigue siendo útil.
     }
   }
 
@@ -236,7 +257,7 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: GraficoPrecios(precios: historial),
+              child: GraficoPrecios(precios: historial, marcas: _marcas),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 6),
