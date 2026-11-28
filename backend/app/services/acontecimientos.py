@@ -124,3 +124,30 @@ async def borrar(pool: asyncpg.Pool, admin_id: UUID, aid: UUID) -> None:
         await auditoria.registrar(
             conn, admin_id, "acontecimiento.borrar", "acontecimiento", aid, antes, None
         )
+
+
+async def aplicables(pool: asyncpg.Pool, ean: str) -> list[asyncpg.Record]:
+    """Los acontecimientos que le tocan a un producto, para dibujarlos en su gráfico.
+
+    Activo y (global o con alguna categoría en común con el producto). Un acotado no le toca
+    a un producto sin clasificar: mostrarlo sugeriría una causa que no se sabe si aplica.
+    Como mucho uno por día; el elegido es estable (hash de id y fecha), no cambia entre pedidos.
+    """
+    return await pool.fetch(
+        """
+        select distinct on (a.fecha) a.fecha, a.texto
+        from acontecimientos a
+        where a.activo
+          and (
+            not exists (select 1 from acontecimientos_categorias ac
+                        where ac.acontecimiento_id = a.id)
+            or exists (select 1
+                       from acontecimientos_categorias ac
+                       join productos_categorias pc on pc.categoria_id = ac.categoria_id
+                       join productos_canonicos p on p.id = pc.producto_id
+                       where ac.acontecimiento_id = a.id and p.ean = $1)
+          )
+        order by a.fecha, md5(a.id::text || a.fecha::text)
+        """,
+        ean,
+    )

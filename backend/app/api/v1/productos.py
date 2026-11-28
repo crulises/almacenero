@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.auth import Usuario, current_user
 from app.db import get_pool
-from app.services import config
+from app.services import acontecimientos, config
 from app.services.frescura import clasificar
 
 router = APIRouter(tags=["productos"])
@@ -162,6 +162,24 @@ async def locales_del_producto(
         radio,
     )
     return [LocalDelProductoOut(**dict(r)) for r in rows]
+
+
+class AcontecimientoAppOut(BaseModel):
+    fecha: date
+    texto: str
+
+
+@router.get("/productos/{ean}/acontecimientos", response_model=list[AcontecimientoAppOut])
+async def acontecimientos_del_producto(
+    ean: str,
+    _: Usuario = Depends(current_user),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> list[AcontecimientoAppOut]:
+    """Hechos con fecha (de un admin) que el gráfico del historial dibuja como líneas.
+
+    Un EAN desconocido no es error: devuelve los globales (el gráfico no debe romperse).
+    """
+    return [AcontecimientoAppOut(**dict(r)) for r in await acontecimientos.aplicables(pool, ean)]
 
 
 @router.get("/productos/{ean}/precios/vigentes", response_model=list[PrecioVigenteOut])
