@@ -1,0 +1,108 @@
+"""Categorías del catálogo (= rubros): ABM del panel (corte 23).
+
+Plana, sin árbol. Un producto puede tener varias (`productos_categorias`). Una categoría
+que acota acontecimientos no se borra: volvería globales a esos acontecimientos sin aviso.
+"""
+
+from uuid import UUID
+
+import asyncpg
+from fastapi import HTTPException
+
+from app.services import auditoria
+
+_SALIDA = """
+    select c.id, c.nombre,
+           (select count(*) from productos_categorias pc where pc.categoria_id = c.id) as productos,
+           (select count(*) from acontecimientos_categorias ac
+             where ac.categoria_id = c.id) as acontecimientos
+    from categorias c
+"""
+
+
+def _limpiar(nombre: str) -> str:
+    n = nombre.strip()
+    if not 1 <= len(n) <= 60:
+        raise HTTPException(422, "el nombre tiene que tener entre 1 y 60 caracteres")
+    return n
+
+
+async def listar(pool: asyncpg.Pool) -> list[asyncpg.Record]:
+    return await pool.fetch(_SALIDA + " order by lower(c.nombre)")
+
+
+async def _una(conn: asyncpg.Connection, categoria_id: UUID) -> asyncpg.Record:
+    r = await conn.fetchrow(_SALIDA + " where c.id = $1", categoria_id)
+    if r is None:
+        raise HTTPException(404, "la categoría no existe")
+    return r
+
+
+async def crear(pool: asyncpg.Pool, admin_id: UUID, nombre: str) -> asyncpg.Record:
+    n = _limpiar(nombre)
+    async with pool.acquire() as conn, conn.transaction():
+        try:
+            cid = await conn.fetchval("insert into categorias (nombre) values ($1) returning id", n)
+        except asyncpg.UniqueViolationError:
+            raise HTTPException(409, "ya hay una categoría con ese nombre") from None
+        await auditoria.registrar(
+            conn, admin_id, "categoria.crear", "categoria", cid, None, {"nombre": n}
+        )
+        return await _una(conn, cid)
+
+
+async def renombrar(
+    pool: asyncpg.Pool, admin_id: UUID, categoria_id: UUID, nombre: str
+) -> asyncpg.Record:
+    n = _limpiar(nombre)
+    async with pool.acquire() as conn, conn.transaction():
+        antes = await _una(conn, categoria_id)
+        try:
+            await conn.execute("update categorias set nombre = $2 where id = $1", categoria_id, n)
+        except asyncpg.UniqueViolationError:
+            raise HTTPException(409, "ya hay una categoría con ese nombre") from None
+        await auditoria.registrar(
+            conn, admin_id, "categoria.renombrar", "categoria", categoria_id,
+            {"nombre": antes["nombre"]}, {"nombre": n},
+        )  # fmt: skip
+        return await _una(conn, categoria_id)
+
+
+async def borrar(pool: asyncpg.Pool, admin_id: UUID, categoria_id: UUID) -> None:
+    async with pool.acquire() as conn, conn.transaction():
+        antes = await _una(conn, categoria_id)
+        if antes["acontecimientos"]:
+            n = antes["acontecimientos"]
+            raise HTTPException(
+                409,
+                f"la categoría acota {n} acontecimiento{'s' if n != 1 else ''}: "
+                "sacala de ahí antes de borrarla",
+            )
+        await conn.execute("delete from categorias where id = $1", categoria_id)
+        await auditoria.registrar(
+            conn, admin_id, "categoria.borrar", "categoria", categoria_id,
+            {"nombre": antes["nombre"], "productos": antes["productos"]}, None,
+        )  # fmt: skip
+
+
+async def productos(
+    pool: asyncpg.Pool, categoria_id: UUID, limit: int, offset: int
+) -> tuple[int, list[asyncpg.Record]]:
+    async with pool.acquire() as conn:
+        await _una(conn, categoria_id)
+        total = await conn.fetchval(
+            "select count(*) from productos_categorias where categoria_id = $1", categoria_id
+        )
+        rows = await conn.fetch(
+            """
+            select p.ean, p.nombre, p.marca
+            from productos_categorias pc join productos_canonicos p on p.id = pc.producto_id
+            where pc.categoria_id = $1
+            order by p.nombre, p.ean
+            limit $2 offset $3
+            """,
+            categoria_id,
+            limit,
+            offset,
+        )
+    return total, rows

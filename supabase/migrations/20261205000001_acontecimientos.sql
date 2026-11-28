@@ -46,3 +46,9 @@ create index acontecimientos_categorias_categoria_idx on acontecimientos_categor
 
 -- Categoría de prueba (corte 23): `make categoria-quesos` le asigna los quesos del catálogo.
 insert into categorias (nombre) values ('Lácteos y refrigerados') on conflict do nothing;
+
+-- El rastro de auditoría del panel acepta las entidades nuevas.
+alter table auditoria_admin drop constraint auditoria_admin_entidad_check;
+alter table auditoria_admin add constraint auditoria_admin_entidad_check
+    check (entidad in ('local', 'precio', 'config', 'producto', 'conflicto', 'usuario',
+                       'invitacion', 'sugerencia', 'etl', 'categoria', 'acontecimiento'));
