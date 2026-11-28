@@ -17,13 +17,14 @@ ya se sabe (la línea de ahorro en la ficha).
 |---|-------|----------|-----------|
 | A | **Cuentas ligables** | Ligar la cuenta anónima a **email y Google**, para recuperarla tras reinstalar o en otro celular y para abrir sesión con otra cuenta. Hoy «Otras cuentas en el mismo dispositivo» (panel) son cuentas anónimas huérfanas: no hay forma de volver a ellas. OAuth hoy está «cableado y apagado» (Doc 1, «Identidad»). | — |
 | B | **Precios por refrescar** | Lista, para el local donde estás, de los productos con precio viejo (más de N días) o sin precio, **priorizada por lo que más se consulta** (`eventos`, corte 19b). Refrescar vale más karma que cargar algo fresco. | 19b |
-| C | **Validación colaborativa y cola** | Una persona confirma o desmiente el precio que cargó otra; la cola de validación; la tarjeta «precios validados» del dashboard (hoy en 0). Afecta al karma. | A |
+| C | **Validación colaborativa y cola** | Una persona confirma o desmiente el precio que cargó otra; la cola de validación; la tarjeta «precios validados» del dashboard (hoy en 0). Afecta al karma. Incluye el **aviso por desvío** (abajo). | A |
 | D | **Línea de ahorro en la ficha** | «Ahorrás 12% yendo a X». Solo con mínimos de datos, frescura y descontando la distancia. **No acumula nada.** | C (confianza del dato) |
 
 | 22 | **Historial de precios por local** | Pantalla desde la ficha: el precio de un producto en un local (el más cercano, cambiable) con gráfico lineal, mapa «Vos»/«Local» y variación contra el precio anterior. Transparencia: ver si un descuento es real. | — |
 | 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM + asignar productos en masa). | 22 |
-| 24 | **Clasificación del catálogo** | Categoría al dar de alta/sugerir un producto (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
-| 25 | **Envases normalizados** | Tabla de tipos de envase (con sinónimos) para que la presentación no sea texto libre. | — |
+| 24 | **Zoom y rangos del gráfico** | Elegir el período del historial (última semana, mes, año, todo), hacer zoom y ver un promedio por mes/año cuando hay años de datos. Solo app. | 22 |
+| 25 | **Clasificación del catálogo** | Asignar productos a categorías **en masa**, categoría al dar de alta/sugerir (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
+| 26 | **Parámetros editables** | Configuración › Parámetros: envases (normalizados), marcas, abreviaturas (+ contexto) y ambiguas pasan de archivos a tablas editables desde el panel. | 23 |
 
 Orden sugerido: A → B → C → D (22 y 23 son independientes de ese orden) (A habilita la identidad que C necesita; D usa lo validado).
 
@@ -54,21 +55,42 @@ le toca a productos que comparten una categoría, así que **hoy los acotados no
 (nadie está clasificado). ABM de ambos en el panel, asignación de productos a una categoría **en masa**,
 endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gráfico (uno por día, estable).
 
-**Corte 24 — Clasificación del catálogo** (el dueño: «lo más probable es este release»).
+**Corte 24 — Zoom y rangos del gráfico** (pedido del dueño: con 5 años de precios el gráfico se vuelve
+inentendible). Por defecto sigue mostrando todo lo que hay. Selector de rango (última semana, mes, año, todo),
+zoom, y un **promedio por mes/año** cuando el rango es largo. Lo que se promedia se dice (principio 4:
+el límite de lo que se sabe): nada de un promedio que oculte que hay pocos datos. Los acontecimientos fuera
+del rango no se dibujan. Solo app (el endpoint de precios puede necesitar agregar por período).
+
+**Corte 25 — Clasificación del catálogo** (el dueño: «lo más probable es este release»).
+- **Asignar productos a una categoría en masa** desde el panel (pegando EANs o «todos los resultados» del buscador).
 - La categoría se puede cargar al **dar de alta** un producto (moderador por sugerencia, admin directo) pero es
   **opcional**.
 - Sin categoría, el producto queda etiquetado **incompleto**. Cuidado: hoy nadie tiene categoría, así que si
   entrara al puntaje de `estado_calidad` (Doc 7 §6) bajaría de golpe todo el catálogo. Propuesta: un
   **motivo `sin_categoria`** visible y filtrable en el panel, **sin cambiar** `estado_calidad` ni lo que la
   app muestra; decidirlo en el brainstorming del corte.
-- Entra la categoría en las sugerencias de moderadores y, si hace falta, en el intercambio (`docs/09`).
+- Revisar la categoría de prueba del 23 (quesos) y, si hace falta, el intercambio (`docs/09`).
 
-**Corte 25 — Envases normalizados.** Hoy `presentacion` es texto libre: cada persona escribe «spray»,
-«aerosol» o «atomizador», con otra ortografía. Idea: una tabla de **tipos de envase** (nombre canónico +
-sinónimos), con una carga inicial de los más vistos en los datos (arranca de `etl/comun/datos/envases.csv`
-y de los valores reales de `presentacion`), editable desde el panel; el alta/sugerencia elige de la lista y
-el ETL y el normalizador mapean los sinónimos. Se diseña en su propio brainstorming (migración de los
-valores actuales, qué pasa con los que no mapean, impacto en `docs/08` y `docs/09`).
+**Corte 26 — Parámetros editables** (Configuración › Parámetros). *Parámetros* = metadata que el sistema
+necesita para funcionar en un lugar concreto. Hoy viven en archivos de `etl/comun/datos/` (no en la base ni
+en el panel), salvo las categorías del 23:
+- **Envases**: hoy `presentacion` es texto libre («spray», «aerosol», «atomizador»). Tabla de tipos de envase
+  (canónico + sinónimos), precargada desde `envases.csv` y los valores reales de `presentacion`; el alta
+  elige de la lista y el ETL mapea los sinónimos.
+- **Marcas** (`marcas.csv`, alias → marca; el alta del panel ya sugiere mientras se escribe, extenderlo a
+  todos los formularios) y `marcas_prioritarias.txt`.
+- **Abreviaturas**: hoy hay dos archivos (`abreviaturas.csv`, inequívocas, y `abreviaturas_contexto.csv`,
+  que solo se expanden con palabras del contexto). Propuesta: **una sola tabla** con una columna opcional
+  «contexto»: vacío = inequívoca. Es lo que ya dice el dato y se edita en un solo lugar.
+- **Ambiguas** (`ambiguas.txt`): tokens que no se expanden; una tabla de una columna (o una marca
+  «ambigua» en la misma tabla de abreviaturas, a decidir).
+- Más parámetros que aparezcan. Se diseña en su propio brainstorming: pasar de archivos a tablas toca al
+  ETL, al normalizador, `docs/07`, `docs/08` y `docs/09` (qué es fuente de verdad: la base o el archivo).
+
+**Norte permanente: base confiable y de calidad** (dicho por el dueño). No se logra en un corte, pero todo
+lo que ayude a **detectar y hacer visibles** problemas de calidad para corregirlos cuanto antes cuenta, en
+cada corte. Después del 25 viene un corte con **utilidades de limpieza** (se define viendo qué dejó el 25).
+Anotado también en `docs/10-roadmap.md`.
 
 ### Parte A — decisiones tomadas (corte 21, 2026-11-26)
 
@@ -104,6 +126,19 @@ keystore con que se firma el APK: justo lo que se quiere cubrir). Va con **usuar
 la cuenta (GoTrue lo soporta), sin depender de un servidor SMTP. Costo a decidir: sin email no hay «olvidé mi
 contraseña», así que hace falta otra forma de recuperarla (p. ej. un admin la restablece) y evitar que alguien
 tome el usuario de otro.
+
+### Parte C — desvío de precios (pedido del dueño, 2026-11-28; se diseña con la validación)
+
+- Si el precio que alguien carga **se desvía mucho de lo cargado últimamente** en ese local (ej. $1200 → $12000,
+  un cero de más), la app **avisa** antes de guardar. Si la persona lo quiere cargar igual, puede; entra a la
+  cola de validación como **prioritaria**: lo valida o rechaza el grupo y, si nadie lo toma, **un admin**.
+- Varias cargas el mismo día, en el mismo local y con precios muy distintos: **por ahora se muestran todas**.
+  Más adelante: validación más dura y castigo de karma a quien desvía sin motivo (una variación de 100%, e
+  incluso saltos de 15%, entre carga y carga en el mismo local es raro). Primero la validación grupal (puede
+  haber un **acontecimiento** que lo explique: el corte 23 ayuda) y, si no hay explicación, el admin. **No se
+  aceptan todos los precios como si nada.**
+- Abiertas: umbral de desvío (¿por categoría? ¿relativo al historial del local?), qué se compara (última carga,
+  mediana de las últimas N) y cómo evitar que el aviso se use para ensayar el límite.
 
 ## Reglas que ya están decididas (de `docs/10-roadmap.md`)
 

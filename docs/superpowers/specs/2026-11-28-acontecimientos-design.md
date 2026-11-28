@@ -1,6 +1,6 @@
 # Acontecimientos en el gráfico (corte 23) — diseño
 
-Fecha: 2026-11-28. Estado: **propuesto, a la espera de que lo apruebe el dueño**. Release 0.2.x
+Fecha: 2026-11-28. Estado: **aprobado por el dueño el 2026-11-28, con los ajustes de abajo**. Release 0.2.x
 (`docs/04-plan-v0.2.md`). Se apoya en el corte 22 (`2026-11-26-historial-por-local-design.md`).
 
 ## Intención y por qué
@@ -19,14 +19,16 @@ sería sugerir una causa falsa; por eso los acontecimientos se pueden **acotar p
 1. Tabla `acontecimientos` (fecha, texto, activo), con **alta/edición/baja desde el panel de admin**.
 2. **Global por defecto**; acotable a una o varias categorías.
 3. **Categorías editables** (ABM en el panel) y un producto puede tener **varias** (muchos a muchos).
-4. **Asignar productos a una categoría en masa** desde el panel (no producto por producto).
+4. Una **categoría de prueba** («Lácteos y refrigerados») asignada a los quesos que ya hay en el catálogo, para
+   poder ver un acontecimiento acotado funcionando de punta a punta.
 5. Endpoint de lectura para la app y **líneas verticales** en el gráfico del historial por local (el
    lugar ya existe: `MarcaGrafico`, hoy con lista vacía).
 6. Dos acontecimientos el mismo día aplicables al mismo producto: **se muestra uno solo**.
 
 ## No metas (cortes aparte, ver `docs/04-plan-v0.2.md`)
-- Categoría al dar de alta un producto (moderador) y el «incompleto» por falta de categoría → **corte 24**.
-- Envases normalizados (tabla de tipos de envase) → **corte 25**.
+- **Asignar productos a una categoría en masa** (decidido: va al corte 25, con la clasificación).
+- Categoría al dar de alta un producto (moderador) y el «incompleto» por falta de categoría → **corte 25**.
+- Zoom y rangos del gráfico → **corte 24**. Envases, marcas y demás parámetros editables → **corte 26**.
 - Árbol de categorías, categorías sugeridas automáticamente, clasificación por ETL.
 - Que los usuarios propongan acontecimientos (solo admin).
 
@@ -76,10 +78,20 @@ Todas las altas/ediciones/bajas dejan rastro en `auditoria_admin` (como el resto
   (hash de `id` + fecha), no al azar en cada pedido: así la línea no cambia de texto cada vez que se
   abre el gráfico. *(Mi llamada; el dueño dijo «al azar».)*
 
-**Panel (`admin-web/`):** secciones «Acontecimientos» (lista por fecha, alta/edición, activar/desactivar,
-selector de categorías) y «Categorías» (ABM; al abrir una se ven sus productos y se agregan en masa:
-pegando EANs, o con «agregar todos los resultados» del buscador del catálogo; se quitan de a uno o en
-selección).
+**Panel (`admin-web/`):** dos lugares.
+- **Acontecimientos**: sección propia (es contenido editorial, no un parámetro): lista por fecha,
+  alta/edición, activar/desactivar, selector de categorías.
+- **Configuración › Parámetros** (decidido con el dueño: *parámetros* = metadata que el sistema necesita para
+  funcionar en un lugar concreto: categorías, envases, marcas, abreviaturas, ambiguas…). La vista «Configuración»
+  pasa a tener dos pestañas, «Ajustes» (lo de hoy) y «Parámetros». **Acá entra solo «Categorías»** (ABM: crear,
+  renombrar, borrar, con cuántos productos y acontecimientos tiene); el resto de los parámetros llegan en el
+  corte 26 y se acomodan en el mismo lugar.
+- Sin asignación en masa acá: se ve la lista de productos de una categoría (solo lectura, paginada).
+
+**Categoría de prueba:** migración que crea «Lácteos y refrigerados» y un **script idempotente**
+(`make categoria-quesos [APLICAR=1]`, simulacro por defecto) que le asigna los productos cuyo nombre contiene
+«queso» y reporta cuántos. Se corre sobre la base local del dueño (solo inserta; no borra ni modifica nada)
+y queda en la base. Es una **prueba, no la clasificación**: se revisa en el corte 25.
 
 **App:** `AcontecimientoRepository` (+ modelo), `historial_local_screen` los pide una vez por producto
 y los pasa como `marcas` al gráfico, filtrados al rango de fechas del gráfico. Línea vertical fina y
@@ -101,7 +113,6 @@ muestra texto, marca fuera del rango no se dibuja).
 Colores y grosor de la línea; formato del texto del acontecimiento al tocarlo; paginación del listado de
 productos de una categoría; textos de error del panel.
 
-## Preguntas que quedan para el dueño al aprobar
-1. ¿Tocar la línea para ver el texto está bien, o lo querés visible siempre sobre el gráfico?
-2. Con la asignación en masa dentro del 23 el corte crece un poco (lo veo razonable: sin clasificación
-   los acotados nunca se ven). Si preferís un 23 más chico, la masa pasa al 24.
+## Preguntas para el dueño
+Ninguna abierta. Resueltas: el texto se ve **al tocar la línea** (siempre visible taparía los puntos de
+precio); la asignación en masa va al corte 25 y en el 23 solo se siembran los quesos.
