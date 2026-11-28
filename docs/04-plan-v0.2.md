@@ -21,7 +21,9 @@ ya se sabe (la línea de ahorro en la ficha).
 | D | **Línea de ahorro en la ficha** | «Ahorrás 12% yendo a X». Solo con mínimos de datos, frescura y descontando la distancia. **No acumula nada.** | C (confianza del dato) |
 
 | 22 | **Historial de precios por local** | Pantalla desde la ficha: el precio de un producto en un local (el más cercano, cambiable) con gráfico lineal, mapa «Vos»/«Local» y variación contra el precio anterior. Transparencia: ver si un descuento es real. | — |
-| 23 | **Hitos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por rubro/categoría; varios el mismo día → la app toma uno al azar. | 22 |
+| 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM + asignar productos en masa). | 22 |
+| 24 | **Clasificación del catálogo** | Categoría al dar de alta/sugerir un producto (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
+| 25 | **Envases normalizados** | Tabla de tipos de envase (con sinónimos) para que la presentación no sea texto libre. | — |
 
 Orden sugerido: A → B → C → D (22 y 23 son independientes de ese orden) (A habilita la identidad que C necesita; D usa lo validado).
 
@@ -41,10 +43,32 @@ Diseño: `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`; plan
 5. Elegir un local sin precios: mensaje, «Ir al inicio» y «Escanear».
 6. «Escanear otro» (arriba a la derecha) y, con el GPS apagado, que igual cargue (sin distancia ni «Vos»).
 
-**Corte 23 (hitos), pendiente:** tabla `hitos` (fecha, texto, categorías), alta/edición en el panel de
-admin y lectura para la app. Las categorías/rubros del catálogo aún no existen: tendrán que ser
-editables y un producto podrá tener varias (muchos a muchos); hasta entonces el filtro se guarda pero no
-aplica.
+## Cortes 23, 24 y 25: acontecimientos, clasificación y envases (planificados, 2026-11-28)
+
+Diseño del 23: `docs/superpowers/specs/2026-11-28-acontecimientos-design.md`. Vocabulario decidido con el
+dueño: **acontecimiento** (no «hito») y **categoría = rubro** (un solo concepto, plano).
+
+**Corte 23 — Acontecimientos.** Tablas `categorias`, `productos_categorias` (muchos a muchos),
+`acontecimientos` y `acontecimientos_categorias`. Un acontecimiento sin categorías es global; acotado, solo
+le toca a productos que comparten una categoría, así que **hoy los acotados no se ven en ningún producto**
+(nadie está clasificado). ABM de ambos en el panel, asignación de productos a una categoría **en masa**,
+endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gráfico (uno por día, estable).
+
+**Corte 24 — Clasificación del catálogo** (el dueño: «lo más probable es este release»).
+- La categoría se puede cargar al **dar de alta** un producto (moderador por sugerencia, admin directo) pero es
+  **opcional**.
+- Sin categoría, el producto queda etiquetado **incompleto**. Cuidado: hoy nadie tiene categoría, así que si
+  entrara al puntaje de `estado_calidad` (Doc 7 §6) bajaría de golpe todo el catálogo. Propuesta: un
+  **motivo `sin_categoria`** visible y filtrable en el panel, **sin cambiar** `estado_calidad` ni lo que la
+  app muestra; decidirlo en el brainstorming del corte.
+- Entra la categoría en las sugerencias de moderadores y, si hace falta, en el intercambio (`docs/09`).
+
+**Corte 25 — Envases normalizados.** Hoy `presentacion` es texto libre: cada persona escribe «spray»,
+«aerosol» o «atomizador», con otra ortografía. Idea: una tabla de **tipos de envase** (nombre canónico +
+sinónimos), con una carga inicial de los más vistos en los datos (arranca de `etl/comun/datos/envases.csv`
+y de los valores reales de `presentacion`), editable desde el panel; el alta/sugerencia elige de la lista y
+el ETL y el normalizador mapean los sinónimos. Se diseña en su propio brainstorming (migración de los
+valores actuales, qué pasa con los que no mapean, impacto en `docs/08` y `docs/09`).
 
 ### Parte A — decisiones tomadas (corte 21, 2026-11-26)
 
