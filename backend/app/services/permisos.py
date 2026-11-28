@@ -58,6 +58,9 @@ CAPACIDADES: dict[str, frozenset[str]] = {
             "etl.programar",  # programaciones (cron) y prueba del almacén, corte 19c
             # Dashboard de admin (corte 19): solo admin
             "dashboard.ver",
+            # Acontecimientos del gráfico y categorías del catálogo (corte 23): solo admin
+            "acontecimiento.editar",
+            "categoria.editar",
         }
     ),
 }
