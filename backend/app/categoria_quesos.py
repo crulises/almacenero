@@ -16,11 +16,12 @@ from app.config import get_settings
 
 CATEGORIA = "Lácteos y refrigerados"
 
-# Productos cuyo nombre trae «queso» (o «quesos») como palabra, sin distinguir mayúsculas
-# ni acentos; sin los descartados (la app los trata como «no encontrados»).
+# Productos cuyo nombre EMPIEZA con «queso» (sin distinguir mayúsculas ni acentos): «Queso
+# Crema», «Queso Rallado»… Con «contiene queso» entrarían ravioles, snacks y milanesas (medido:
+# 1494 contra 920). Sin los descartados (la app los trata como «no encontrados»).
 _QUESOS = """
     from productos_canonicos p
-    where unaccent(lower(p.nombre)) ~ '\\mqueso'
+    where unaccent(lower(p.nombre)) ~ '^queso'
       and p.estado_calidad is distinct from 'descartado'
 """
 

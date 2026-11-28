@@ -101,6 +101,23 @@ void main() {
       expect(find.byKey(const ValueKey('marca-2026-11-25')), findsNothing);
     });
 
+    testWidgets(
+      'una marca del mismo día que el primer precio también se dibuja',
+      (tester) async {
+        // El precio es del 10/11 a las 12; el acontecimiento, del 10/11 (a las 00:00).
+        await _montar(
+          tester,
+          dos,
+          marcas: [
+            MarcaGrafico(fecha: DateTime(2026, 11, 10), texto: 'mismo día'),
+          ],
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(const ValueKey('marca-2026-11-10')), findsOneWidget);
+      },
+    );
+
     testWidgets('tocar la línea muestra el texto y el día', (tester) async {
       await _montar(tester, dos, marcas: [suba]);
       final origen = tester.getTopLeft(find.byType(GraficoPrecios));

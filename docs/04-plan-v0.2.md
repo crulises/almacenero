@@ -44,16 +44,28 @@ Diseño: `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`; plan
 5. Elegir un local sin precios: mensaje, «Ir al inicio» y «Escanear».
 6. «Escanear otro» (arriba a la derecha) y, con el GPS apagado, que igual cargue (sin distancia ni «Vos»).
 
-## Cortes 23, 24 y 25: acontecimientos, clasificación y envases (planificados, 2026-11-28)
+## Cortes 23 a 26: acontecimientos, rangos, clasificación y parámetros (2026-11-28)
 
 Diseño del 23: `docs/superpowers/specs/2026-11-28-acontecimientos-design.md`. Vocabulario decidido con el
 dueño: **acontecimiento** (no «hito») y **categoría = rubro** (un solo concepto, plano).
 
-**Corte 23 — Acontecimientos.** Tablas `categorias`, `productos_categorias` (muchos a muchos),
+**Corte 23 — Acontecimientos (hecho, falta probarlo en el celular).** Tablas `categorias`, `productos_categorias` (muchos a muchos),
 `acontecimientos` y `acontecimientos_categorias`. Un acontecimiento sin categorías es global; acotado, solo
 le toca a productos que comparten una categoría, así que **hoy los acotados no se ven en ningún producto**
 (nadie está clasificado). ABM de ambos en el panel, asignación de productos a una categoría **en masa**,
 endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gráfico (uno por día, estable).
+
+**Qué probar en el celular (corte 23):**
+1. Abrir un **queso** con precios (están en «Lácteos y refrigerados») → «Ver historial por local».
+2. En el gráfico se ve una línea tenue con un puntito arriba por cada acontecimiento que cae dentro del rango
+   de fechas de los precios. Hay dos de prueba, ambos de **hoy 28/11** (los precios de la base también son de
+   hoy): uno **global** y uno **acotado a lácteos**. Como es uno por día, en un queso se ve uno de los dos (el
+   mismo siempre); en un producto no lácteo, el global. Para ver ambos, cambiale la fecha a uno desde el
+   panel (Acontecimientos › Editar) y cargá precios de otro día.
+3. Tocar la línea: aparece el texto y el día. Tocar un punto de precio sigue mostrando el precio; si hay
+   un punto sobre la línea gana el punto.
+4. Abrir un producto que **no** es lácteo: se ve el global pero **no** el de lácteos.
+5. Desde el panel (Acontecimientos) apagar/borrar uno y ver que desaparece al reabrir la pantalla.
 
 **Corte 24 — Zoom y rangos del gráfico** (pedido del dueño: con 5 años de precios el gráfico se vuelve
 inentendible). Por defecto sigue mostrando todo lo que hay. Selector de rango (última semana, mes, año, todo),

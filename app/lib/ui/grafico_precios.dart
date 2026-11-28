@@ -97,12 +97,19 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
             for (var i = 0; i < cronologicos.length; i++)
               Offset(x(cronologicos[i].fecha), y(valores[i])),
           ];
-          // Solo las marcas dentro del rango de fechas del gráfico.
+          // Solo las marcas dentro del rango del gráfico, contado por días: un hecho del mismo
+          // día que el primer precio (que llega a medianoche, antes de la hora del precio)
+          // también entra, y se dibuja pegado al borde.
+          final dl = desde.toLocal();
+          final primerDia = DateTime(dl.year, dl.month, dl.day);
           final marcas = [
             for (final m in widget.marcas)
-              if (!m.fecha.isBefore(desde) && !m.fecha.isAfter(hasta)) m,
+              if (!m.fecha.isBefore(primerDia) && !m.fecha.isAfter(hasta)) m,
           ];
-          final marcasX = [for (final m in marcas) x(m.fecha)];
+          final marcasX = [
+            for (final m in marcas)
+              x(m.fecha.isBefore(desde) ? desde : m.fecha),
+          ];
           Widget rotulo(double v) => Positioned(
             left: 0,
             width: _izquierda - 6,

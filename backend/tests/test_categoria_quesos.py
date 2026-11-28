@@ -13,6 +13,7 @@ EANS = {
     "7790000230501": ("Queso Cremoso La Paulina", None),
     "7790000230502": ("QUESO RALLADO 40 G", None),
     "7790000230503": ("Fideos Tallarín", None),
+    "7790000230505": ("Ravioles 4 Quesos", None),
     "7790000230504": ("Queso descartado", "descartado"),
 }
 
@@ -70,8 +71,15 @@ def test_aplicar_asigna_y_es_idempotente():
     assert nuevos == 0 and _con_categoria() == 2
 
 
-def test_no_toca_productos_sin_queso_en_el_nombre():
+def test_no_toca_productos_que_solo_contienen_queso():
     _correr(True)
+    assert (
+        fila(
+            "select count(*) as n from productos_categorias pc join productos_canonicos p "
+            "on p.id = pc.producto_id where p.ean = '7790000230505'"
+        )["n"]
+        == 0
+    )
     assert (
         fila(
             "select count(*) as n from productos_categorias pc join productos_canonicos p "

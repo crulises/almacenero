@@ -85,6 +85,15 @@ kilo/litro y comparar productos de distinto tamaño.
 - Cada precio muestra su fecha y **cuánto subió o bajó contra el anterior en ese local**. El gráfico usa
   escala lineal: no exagera ni esconde un cambio.
 - Es una guía, no un tracker financiero: no acumula nada ni sigue gastos.
+- **Acontecimientos (corte 23).** Sobre el gráfico se dibujan, como líneas verticales, hechos con fecha que
+  un admin cargó («Aumento de combustibles 30%»), para que se vea qué pudo mover un precio. Al tocar la
+  línea se ve el texto y el día. Es **contexto, no causa**: la app no afirma que el hecho explique el salto.
+  Son **globales** o **acotados a categorías**; uno acotado solo se ve en productos de esas categorías y
+  **nunca en uno sin clasificar** (mostrarlo sugeriría una causa que no se sabe si aplica). Si hay dos el
+  mismo día se muestra uno. Cargarlos es cosa de un admin, desde el panel.
+- **Categorías (= rubros).** Un solo concepto, plano («Lácteos», «Combustibles»); un producto puede tener
+  varias. Las edita un admin (Configuración › Parámetros). Hoy casi no hay productos clasificados: asignarlos
+  en masa y pedir la categoría al dar de alta un producto son los próximos cortes (`docs/04-plan-v0.2.md`).
 
 ### Conflicto de precios
 
