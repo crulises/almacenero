@@ -47,6 +47,11 @@
         </button>
       </div>
 
+      <div class="filtros" x-show="vista === 'config'">
+        <button :class="{primario: subconfig === 'ajustes'}" @click="irConfig('ajustes')">Ajustes</button>
+        <button :class="{primario: subconfig === 'parametros'}" @click="irConfig('parametros')">Parámetros</button>
+      </div>
+
       <!-- ===================================================== DASHBOARD (inicio) -->
       <section x-show="vista === 'dashboard'">
         <div class="filtros">
@@ -742,7 +747,7 @@
       </section>
 
       <!-- ========================================================== CONFIG -->
-      <section x-show="vista === 'config'">
+      <section x-show="vista === 'config' && subconfig === 'ajustes'">
         <div class="tabla"><table>
           <thead><tr><th>Clave</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
           <tbody>
@@ -801,12 +806,103 @@
         </table></div>
       </section>
 
+      <!-- ============================================ CONFIG › PARÁMETROS -->
+      <section x-show="vista === 'config' && subconfig === 'parametros'">
+        <p class="suave">Los parámetros son lo que el sistema necesita para funcionar en este lugar. Acá van a ir también
+          envases, marcas y abreviaturas.</p>
+
+        <h3>Categorías</h3>
+        <p class="suave">Una categoría es lo mismo que un rubro (Lácteos, Combustibles…). Un producto puede tener varias.
+          Sirven para acotar los acontecimientos del gráfico: uno acotado solo se ve en productos de esa categoría.</p>
+        <form class="filtros" @submit.prevent="crearCategoria()">
+          <input type="text" maxlength="60" placeholder="Nueva categoría" x-model="catNueva" required>
+          <button class="primario" type="submit">Agregar</button>
+        </form>
+        <div class="tabla"><table>
+          <thead><tr><th>Nombre</th><th>Productos</th><th>Acontecimientos</th><th></th></tr></thead>
+          <tbody>
+            <template x-for="c in categorias" :key="c.id">
+              <tr>
+                <td><input type="text" maxlength="60" :value="c.nombre" @input="c.nuevo = $event.target.value"></td>
+                <td>
+                  <a href="#" @click.prevent="verProductosCategoria(c)" x-text="c.productos" title="Ver los productos"></a>
+                </td>
+                <td x-text="c.acontecimientos"></td>
+                <td>
+                  <button class="primario" @click="renombrarCategoria(c)">Guardar</button>
+                  <button class="peligro" @click="borrarCategoria(c)">Borrar</button>
+                </td>
+              </tr>
+            </template>
+            <tr x-show="!categorias.length"><td colspan="4" class="suave">Todavía no hay categorías.</td></tr>
+          </tbody>
+        </table></div>
+
+        <div class="caja" x-show="catProductos.cat">
+          <h3>Productos de «<span x-text="catProductos.cat?.nombre"></span>» <span class="suave" x-text="'(' + catProductos.total + ')'"></span></h3>
+          <div class="tabla"><table>
+            <thead><tr><th>EAN</th><th>Nombre</th><th>Marca</th></tr></thead>
+            <tbody>
+              <template x-for="p in catProductos.items" :key="p.ean">
+                <tr><td class="mono" x-text="p.ean"></td><td x-text="p.nombre"></td><td class="suave" x-text="p.marca || ''"></td></tr>
+              </template>
+              <tr x-show="!catProductos.items.length"><td colspan="3" class="suave">Ningún producto todavía. Asignarlos en masa llega en un próximo corte.</td></tr>
+            </tbody>
+          </table></div>
+          <button x-show="catProductos.items.length < catProductos.total" @click="masProductosCategoria()">Más</button>
+          <button @click="catProductos.cat = null">Cerrar</button>
+        </div>
+      </section>
+
+      <!-- ===================================================== ACONTECIMIENTOS -->
+      <section x-show="vista === 'acontecimientos'">
+        <p class="suave">Hechos con fecha («Aumento de combustibles 30%») que la app dibuja como una línea vertical en el
+          gráfico del historial. Sin categorías son <b>globales</b> (se ven en todos los productos); con categorías, solo en
+          productos de esas categorías. Si hay dos el mismo día, la app muestra uno.</p>
+        <form class="caja" @submit.prevent="guardarAcontecimiento()">
+          <h3 x-text="acForm.id ? 'Editar acontecimiento' : 'Nuevo acontecimiento'"></h3>
+          <div class="filtros">
+            <label>Fecha <input type="date" x-model="acForm.fecha" required></label>
+            <label>Texto <input type="text" maxlength="120" size="50" x-model="acForm.texto" required>
+              <span class="suave" x-text="acForm.texto.length + '/120'"></span></label>
+            <label><input type="checkbox" x-model="acForm.activo"> Activo</label>
+          </div>
+          <div class="filtros">
+            <span>Categorías:</span>
+            <template x-for="c in categorias" :key="c.id">
+              <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
+            </template>
+            <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna: global, aplica a todos los productos.</span>
+          </div>
+          <button class="primario" type="submit" x-text="acForm.id ? 'Guardar cambios' : 'Agregar'"></button>
+          <button type="button" x-show="acForm.id" @click="acNuevo()">Cancelar</button>
+        </form>
+        <div class="tabla"><table>
+          <thead><tr><th>Fecha</th><th>Texto</th><th>Alcance</th><th>Activo</th><th></th></tr></thead>
+          <tbody>
+            <template x-for="a in acontecimientos" :key="a.id">
+              <tr>
+                <td class="mono" x-text="a.fecha"></td>
+                <td x-text="a.texto"></td>
+                <td x-text="a.categorias.length ? a.categorias.map(c => c.nombre).join(', ') : 'Global'"></td>
+                <td><input type="checkbox" :checked="a.activo" @change="activarAcontecimiento(a, $event.target.checked)"></td>
+                <td>
+                  <button @click="editarAcontecimiento(a)">Editar</button>
+                  <button class="peligro" @click="borrarAcontecimiento(a)">Borrar</button>
+                </td>
+              </tr>
+            </template>
+            <tr x-show="!acontecimientos.length"><td colspan="5" class="suave">Todavía no hay acontecimientos.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
       <!-- ====================================================== AUDITORÍA -->
       <section x-show="vista === 'auditoria'">
         <div class="filtros">
           <select x-model="sec.auditoria.f.entidad" @change="cargar('auditoria', true)">
             <option value="">Todo</option>
-            <template x-for="e in ['local','precio','config','producto','conflicto','usuario','invitacion','sugerencia','etl']"><option :value="e" x-text="e"></option></template>
+            <template x-for="e in ['local','precio','config','producto','conflicto','usuario','invitacion','sugerencia','etl','categoria','acontecimiento']"><option :value="e" x-text="e"></option></template>
           </select>
           <span class="suave" x-text="rango('auditoria')"></span>
         </div>

@@ -18,7 +18,7 @@ const SECCIONES = {
 
 const TITULOS = {
   dashboard: "Inicio", locales: "Locales", usuarios: "Usuarios", invitaciones: "Invitaciones", precios: "Precios", catalogo: "Catálogo",
-  etl: "ETL", config: "Configuración", auditoria: "Auditoría", ayuda: "Ayuda",
+  acontecimientos: "Acontecimientos", etl: "ETL", config: "Configuración", auditoria: "Auditoría", ayuda: "Ayuda",
 };
 
 function leerSesion() {
@@ -37,6 +37,12 @@ function panel() {
     subcatalogo: "productos",  // dentro de Catálogo: productos | sugerencias | alta | conflictos
     login: { email: "", password: "", error: "", enviando: false },
     config: [],
+    subconfig: "ajustes",  // dentro de Configuración: ajustes | parametros
+    categorias: [],  // parámetro «Categorías» (corte 23)
+    catNueva: "",
+    catProductos: { cat: null, items: [], total: 0 },
+    acontecimientos: [],
+    acForm: { id: null, fecha: "", texto: "", activo: true, categoria_ids: [] },
     reglas: [],  // mensajes de error editables (docs/04 §10-E)
     estandares: [],  // ayuda: estándares de carga (Doc 8)
     calidad: null,  // tablero de calidad del catálogo (Doc 7)
@@ -165,7 +171,8 @@ function panel() {
       clearInterval(this._etlTimer);
       if (v === "etl") { this.iniciarEtl(); return; }
       if (v === "dashboard") { this.cargarDashboard(); return; }
-      if (v === "config") { this.cargarConfig(); this.cargarReglas(); }
+      if (v === "acontecimientos") { this.cargarAcontecimientos(); this.cargarCategorias(); return; }
+      if (v === "config") { this.cargarConfig(); this.cargarReglas(); this.cargarCategorias(); }
       else if (v === "ayuda") this.cargarAyuda();
       else if (!(v === "catalogo" && this.subcatalogo === "alta")) this.cargar(v === "catalogo" ? this.subcatalogo : v);
       if (v === "catalogo") { this.contarPendientes(); this.cargarTablero(); }
@@ -528,6 +535,83 @@ function panel() {
       const t = this.pines.nuevos.map((n) => (n.nota ? `${n.codigo}  ${n.nota}` : n.codigo)).join("\n");
       try { await navigator.clipboard.writeText(t); this.avisar("Copiado"); }
       catch { this.avisar("No pude copiar: seleccioná el texto a mano", true); }
+    },
+
+    // ------------------------------------------- categorías y acontecimientos (corte 23)
+    irConfig(sub) { this.subconfig = sub; },
+    async cargarCategorias() {
+      await this.intentar(async () => { this.categorias = await this.api("/admin/categorias"); });
+    },
+    async crearCategoria() {
+      await this.intentar(async () => {
+        await this.api("/admin/categorias", { method: "POST", body: { nombre: this.catNueva } });
+        this.catNueva = "";
+        await this.cargarCategorias();
+        this.avisar("Categoría creada");
+      });
+    },
+    async renombrarCategoria(c) {
+      if (c.nuevo === undefined || c.nuevo === c.nombre) return;
+      await this.intentar(async () => {
+        await this.api(`/admin/categorias/${c.id}`, { method: "PATCH", body: { nombre: c.nuevo } });
+        await this.cargarCategorias();
+        this.avisar("Guardado");
+      });
+    },
+    async borrarCategoria(c) {
+      if (!confirm(`¿Borrar la categoría «${c.nombre}»? Sus ${c.productos} productos quedan sin esta categoría.`)) return;
+      await this.intentar(async () => {
+        await this.api(`/admin/categorias/${c.id}`, { method: "DELETE" });
+        if (this.catProductos.cat?.id === c.id) this.catProductos.cat = null;
+        await this.cargarCategorias();
+        this.avisar("Categoría borrada");
+      });
+    },
+    async verProductosCategoria(c) {
+      this.catProductos = { cat: c, items: [], total: 0 };
+      await this.masProductosCategoria();
+    },
+    async masProductosCategoria() {
+      const cp = this.catProductos;
+      await this.intentar(async () => {
+        const r = await this.api(`/admin/categorias/${cp.cat.id}/productos?limit=50&offset=${cp.items.length}`);
+        cp.items = cp.items.concat(r.items);
+        cp.total = r.total;
+      });
+    },
+    async cargarAcontecimientos() {
+      await this.intentar(async () => { this.acontecimientos = await this.api("/admin/acontecimientos"); });
+    },
+    acNuevo() { this.acForm = { id: null, fecha: "", texto: "", activo: true, categoria_ids: [] }; },
+    editarAcontecimiento(a) {
+      this.acForm = { id: a.id, fecha: a.fecha, texto: a.texto, activo: a.activo, categoria_ids: a.categorias.map((c) => c.id) };
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    async guardarAcontecimiento() {
+      const f = this.acForm;
+      const body = { fecha: f.fecha, texto: f.texto, activo: f.activo, categoria_ids: f.categoria_ids };
+      await this.intentar(async () => {
+        if (f.id) await this.api(`/admin/acontecimientos/${f.id}`, { method: "PATCH", body });
+        else await this.api("/admin/acontecimientos", { method: "POST", body });
+        this.acNuevo();
+        await this.cargarAcontecimientos();
+        this.avisar("Guardado");
+      });
+    },
+    async activarAcontecimiento(a, activo) {
+      await this.intentar(async () => {
+        await this.api(`/admin/acontecimientos/${a.id}`, { method: "PATCH", body: { activo } });
+        await this.cargarAcontecimientos();
+      });
+    },
+    async borrarAcontecimiento(a) {
+      if (!confirm(`¿Borrar «${a.texto}»?`)) return;
+      await this.intentar(async () => {
+        await this.api(`/admin/acontecimientos/${a.id}`, { method: "DELETE" });
+        if (this.acForm.id === a.id) this.acNuevo();
+        await this.cargarAcontecimientos();
+        this.avisar("Borrado");
+      });
     },
 
     // ----------------------------------------------------------- config
