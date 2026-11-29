@@ -654,6 +654,7 @@ function panel() {
 
     async abrir(tipo, id) {
       this.ficha = { tipo, id, d: null, b: {}, x: {}, cargando: true };
+      if (tipo === "producto") this.cargarCategorias();
       await this.recargarFicha();
     },
     async recargarFicha() {
@@ -674,7 +675,27 @@ function panel() {
     extras(tipo, d) {
       if (tipo === "precio") return { motivo: "", revertir: false };
       if (tipo === "usuario") return { rol: d.rol === "usuario" ? "moderador" : "usuario", motivoRol: "", delta: 1, motivoKarma: "", motivoBaja: "" };
+      if (tipo === "producto") return { categoriaNueva: "" };
       return {};
+    },
+    // Categorías de un producto, desde su ficha (corte 23).
+    categoriasLibres() {
+      const f = this.ficha;
+      if (!f?.d?.categorias) return [];
+      const ya = new Set(f.d.categorias.map((c) => c.id));
+      return this.categorias.filter((c) => !ya.has(c.id));
+    },
+    async ponerCategoriasProducto(ids, aviso) {
+      await this.accion(async () => {
+        await this.api(`/admin/productos/${this.ficha.id}/categorias`, { method: "PUT", body: { categoria_ids: ids } });
+      }, aviso);
+    },
+    agregarCategoriaProducto() {
+      const f = this.ficha;
+      return this.ponerCategoriasProducto([...f.d.categorias.map((c) => c.id), f.x.categoriaNueva], "Categoría agregada");
+    },
+    quitarCategoriaProducto(id) {
+      return this.ponerCategoriasProducto(this.ficha.d.categorias.filter((c) => c.id !== id).map((c) => c.id), "Categoría quitada");
     },
     verPrecios(filtros) { this.ficha = null; this.ir('precios', filtros); },
     cerrarFicha() { this.ficha = null; this.cargar(this.actual); if (this.vista === "catalogo") this.cargarTablero(); },

@@ -1166,6 +1166,26 @@
               <span x-show="ficha.d.presentacion" x-text="'· ' + ficha.d.presentacion"></span></p>
             <p>En uso: <b x-text="ficha.d.precios"></b> precios en <b x-text="ficha.d.locales_con_precio"></b> locales</p>
           </section>
+          <section class="caja">
+            <h3>Categorías</h3>
+            <p class="suave" x-show="!ficha.d.categorias.length">Sin categoría todavía.</p>
+            <div class="filas">
+              <template x-for="c in ficha.d.categorias" :key="c.id">
+                <span class="badge">
+                  <span x-text="c.nombre"></span>
+                  <button title="Quitar" style="border:0;background:none;padding:0 2px;cursor:pointer" @click="quitarCategoriaProducto(c.id)">×</button>
+                </span>
+              </template>
+            </div>
+            <div class="filas" x-show="categoriasLibres().length">
+              <select x-model="ficha.x.categoriaNueva">
+                <option value="">Agregar categoría…</option>
+                <template x-for="c in categoriasLibres()" :key="c.id"><option :value="c.id" x-text="c.nombre"></option></template>
+              </select>
+              <button :disabled="!ficha.x.categoriaNueva" @click="agregarCategoriaProducto()">Agregar</button>
+            </div>
+            <p class="suave" x-show="!categorias.length">Todavía no hay categorías: se crean en Configuración › Parámetros.</p>
+          </section>
           <section class="caja" x-show="ficha.d.sugerencias.length">
             <h3>Sugerencias de este producto</h3>
             <table><tbody>

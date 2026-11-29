@@ -59,4 +59,4 @@ def test_texto_vacio_o_de_121_caracteres_falla(texto):
 
 
 def test_categoria_de_prueba_existe():
-    assert fila("select 1 as x from categorias where nombre = 'Lácteos y refrigerados'")
+    assert fila("select 1 as x from categorias where nombre = 'Lácteos'")

@@ -22,6 +22,15 @@ class CategoriaOut(BaseModel):
     acontecimientos: int
 
 
+class CategoriaChicaOut(BaseModel):
+    id: UUID
+    nombre: str
+
+
+class CategoriasDeProductoIn(BaseModel):
+    categoria_ids: list[UUID]
+
+
 class CategoriaIn(BaseModel):
     nombre: str
 
@@ -79,3 +88,14 @@ async def productos_de(
 ) -> Pagina[ProductoDeCategoriaOut]:
     total, rows = await categorias.productos(pool, categoria_id, limit, offset)
     return Pagina(total=total, items=[ProductoDeCategoriaOut(**dict(r)) for r in rows])
+
+
+@router.put("/productos/{producto_id}/categorias", response_model=list[CategoriaChicaOut])
+async def asignar_a_producto(
+    producto_id: UUID,
+    body: CategoriasDeProductoIn,
+    admin: Usuario = Depends(exigir("categoria.editar")),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> list[dict]:
+    """Las categorías de un producto (reemplaza el conjunto; vacío = sin categorías)."""
+    return await categorias.asignar_a_producto(pool, admin.id, producto_id, body.categoria_ids)

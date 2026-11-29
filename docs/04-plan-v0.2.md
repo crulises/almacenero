@@ -21,10 +21,11 @@ ya se sabe (la línea de ahorro en la ficha).
 | D | **Línea de ahorro en la ficha** | «Ahorrás 12% yendo a X». Solo con mínimos de datos, frescura y descontando la distancia. **No acumula nada.** | C (confianza del dato) |
 
 | 22 | **Historial de precios por local** | Pantalla desde la ficha: el precio de un producto en un local (el más cercano, cambiable) con gráfico lineal, mapa «Vos»/«Local» y variación contra el precio anterior. Transparencia: ver si un descuento es real. | — |
-| 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM + asignar productos en masa). | 22 |
+| 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM en el panel y asignarlas **producto por producto** desde su ficha; la asignación en masa es el corte 25). | 22 |
 | 24 | **Zoom y rangos del gráfico** | Elegir el período del historial (última semana, mes, año, todo), hacer zoom y ver un promedio por mes/año cuando hay años de datos. Solo app. | 22 |
 | 25 | **Clasificación del catálogo** | Asignar productos a categorías **en masa**, categoría al dar de alta/sugerir (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
 | 26 | **Parámetros editables** | Configuración › Parámetros: envases (normalizados), marcas, abreviaturas (+ contexto) y ambiguas pasan de archivos a tablas editables desde el panel. | 23 |
+| 27 | **Pulido del panel de admin** | Un componente de pestañas reutilizable (hoy cada subvista copia a mano botones + `x-show`), jerarquía visual y flujos más claros para quien administra. Conviene hacer lo de las pestañas **antes** del 26, que suma subvistas. | 23 |
 
 Orden sugerido: A → B → C → D (22 y 23 son independientes de ese orden) (A habilita la identidad que C necesita; D usa lo validado).
 
@@ -56,7 +57,7 @@ le toca a productos que comparten una categoría, así que **hoy los acotados no
 endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gráfico (uno por día, estable).
 
 **Qué probar en el celular (corte 23):**
-1. Abrir un **queso** con precios (están en «Lácteos y refrigerados») → «Ver historial por local».
+1. Abrir un **queso** con precios (están en «Lácteos») → «Ver historial por local».
 2. En el gráfico se ve una línea tenue con un puntito arriba por cada acontecimiento que cae dentro del rango
    de fechas de los precios. Hay dos de prueba, ambos de **hoy 28/11** (los precios de la base también son de
    hoy): uno **global** y uno **acotado a lácteos**. Como es uno por día, en un queso se ve uno de los dos (el
@@ -66,6 +67,8 @@ endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gr
    un punto sobre la línea gana el punto.
 4. Abrir un producto que **no** es lácteo: se ve el global pero **no** el de lácteos.
 5. Desde el panel (Acontecimientos) apagar/borrar uno y ver que desaparece al reabrir la pantalla.
+6. En el panel, abrir un producto (Catálogo › Productos): en **Categorías** se agrega y se quita una
+   categoría; queda en la auditoría del producto. Un queso ya trae «Lácteos».
 
 **Corte 24 — Zoom y rangos del gráfico** (pedido del dueño: con 5 años de precios el gráfico se vuelve
 inentendible). Por defecto sigue mostrando todo lo que hay. Selector de rango (última semana, mes, año, todo),
@@ -98,6 +101,10 @@ en el panel), salvo las categorías del 23:
   «ambigua» en la misma tabla de abreviaturas, a decidir).
 - Más parámetros que aparezcan. Se diseña en su propio brainstorming: pasar de archivos a tablas toca al
   ETL, al normalizador, `docs/07`, `docs/08` y `docs/09` (qué es fuente de verdad: la base o el archivo).
+
+**Corte 27 — Pulido del panel de admin** (pedido del dueño, menos prioritario que lo que ve el usuario de la
+app, pero importante para quien administra). Primero un **componente de pestañas** único (Catálogo, Configuración
+y las que vengan), después revisar jerarquía, textos y flujos de cada sección con el dueño.
 
 **Norte permanente: base confiable y de calidad** (dicho por el dueño). No se logra en un corte, pero todo
 lo que ayude a **detectar y hacer visibles** problemas de calidad para corregirlos cuanto antes cuenta, en

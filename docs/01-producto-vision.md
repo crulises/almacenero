@@ -91,7 +91,8 @@ kilo/litro y comparar productos de distinto tamaño.
   Son **globales** o **acotados a categorías**; uno acotado solo se ve en productos de esas categorías y
   **nunca en uno sin clasificar** (mostrarlo sugeriría una causa que no se sabe si aplica). Si hay dos el
   mismo día se muestra uno. Cargarlos es cosa de un admin, desde el panel.
-- **Categorías (= rubros).** Un solo concepto, plano («Lácteos», «Combustibles»); un producto puede tener
+- **Categorías (= rubros).** Un solo concepto, plano y **atómico** (una idea por categoría: «Lácteos» y
+  «Refrigerados» son dos, nunca «Lácteos y refrigerados»), como «Combustibles»; un producto puede tener
   varias. Las edita un admin (Configuración › Parámetros). Hoy casi no hay productos clasificados: asignarlos
   en masa y pedir la categoría al dar de alta un producto son los próximos cortes (`docs/04-plan-v0.2.md`).
 

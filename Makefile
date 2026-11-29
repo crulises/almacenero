@@ -136,7 +136,7 @@ db-restore: $(PY) ## REEMPLAZA la base por un respaldo: make db-restore ARCHIVO=
 	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
 	$(PY) -m etl.respaldo restaurar "$(ARCHIVO)" $(if $(APLICAR),--aplicar --confirmar "$(CONFIRMAR)")
 
-categoria-quesos: $(PY) ## Categoría de PRUEBA: asigna «Lácteos y refrigerados» a los quesos (corte 23). Simulacro; con APLICAR=1 escribe (solo inserta)
+categoria-quesos: $(PY) ## Categoría de PRUEBA: asigna «Lácteos» a los quesos (corte 23). Simulacro; con APLICAR=1 escribe (solo inserta)
 	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
 	cd backend && .venv/bin/python -m app.categoria_quesos $(if $(APLICAR),--aplicar)
 

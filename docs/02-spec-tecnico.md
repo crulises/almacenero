@@ -267,7 +267,7 @@ ya es la telemetría de `eventos`) y «categoría» = rubro: un concepto, plano.
   `date`: el **día calendario local**, no un instante; texto 1–120; `activo`), `acontecimientos_categorias`
   (N a N; **`on delete restrict`** en la categoría: no se borra la que acota acontecimientos, el panel
   recibe 409). Sin filas en `acontecimientos_categorias` = global. La migración crea la categoría de prueba
-  «Lácteos y refrigerados» y amplía `auditoria_admin_entidad_check` (`categoria`, `acontecimiento`).
+  «Lácteos» y amplía `auditoria_admin_entidad_check` (`categoria`, `acontecimiento`).
 - **Regla de aplicabilidad** (`services/acontecimientos.aplicables`): activo Y (global O comparte ≥ 1
   categoría con el producto). Un acotado **no** aplica a un producto sin clasificar. Como mucho uno por día:
   `distinct on (fecha)` ordenado por `md5(id || fecha)`, o sea «al azar» pero **estable** entre pedidos.
@@ -284,8 +284,11 @@ ya es la telemetría de `eventos`) y «categoría» = rubro: un concepto, plano.
   producto** (no por local) y si falla dibuja el historial sin líneas. `GraficoPrecios`: línea tenue con
   un marcador arriba, solo dentro del rango de fechas del gráfico; al tocar, un globo con el texto y el día.
   Si un toque está igual de cerca de un punto de precio y de una línea, gana el punto.
+- **Categorías de un producto, desde su ficha:** `PUT /v1/admin/productos/{id}/categorias` (`{categoria_ids}`, reemplaza el
+  conjunto; vacío = sin categorías; capacidad `categoria.editar`; auditoría `producto.categorias`). La ficha
+  (`GET /admin/productos/{id}`) trae `categorias`. La asignación en masa es el corte 25.
 - **Categoría de prueba:** `make categoria-quesos [APLICAR=1]` (`backend/app/categoria_quesos.py`) asigna
-  «Lácteos y refrigerados» a los productos cuyo nombre **empieza** con «queso» (≈ 920; «contiene queso» metería ravioles y snacks; sin descartados). Solo inserta, es
+  «Lácteos» a los productos cuyo nombre **empieza** con «queso» (≈ 920; «contiene queso» metería ravioles y snacks; sin descartados). Solo inserta, es
   idempotente y por defecto es simulacro. Es una prueba, no la clasificación (corte 25).
 
 ## Flujo de carga y «Recientes» (corte 20)

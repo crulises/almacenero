@@ -112,3 +112,42 @@ async def productos(
             offset,
         )
     return total, rows
+
+
+async def de_producto(conn: asyncpg.Connection | asyncpg.Pool, producto_id: UUID) -> list[dict]:
+    rows = await conn.fetch(
+        """
+        select c.id, c.nombre
+        from productos_categorias pc join categorias c on c.id = pc.categoria_id
+        where pc.producto_id = $1 order by lower(c.nombre)
+        """,
+        producto_id,
+    )
+    return [dict(r) for r in rows]
+
+
+async def asignar_a_producto(
+    pool: asyncpg.Pool, admin_id: UUID, producto_id: UUID, ids: list[UUID]
+) -> list[dict]:
+    """Reemplaza las categorías de un producto (vacío = sin categorías), con rastro."""
+    ids = list(dict.fromkeys(ids))
+    async with pool.acquire() as conn, conn.transaction():
+        if not await conn.fetchval("select 1 from productos_canonicos where id = $1", producto_id):
+            raise HTTPException(404, "producto no encontrado")
+        if ids and await conn.fetchval(
+            "select count(*) from categorias where id = any($1)", ids
+        ) != len(ids):
+            raise HTTPException(422, "categoría inexistente")
+        antes = await de_producto(conn, producto_id)
+        await conn.execute("delete from productos_categorias where producto_id = $1", producto_id)
+        if ids:
+            await conn.execute(
+                "insert into productos_categorias select $1, unnest($2::uuid[])", producto_id, ids
+            )
+        despues = await de_producto(conn, producto_id)
+        await auditoria.registrar(
+            conn, admin_id, "producto.categorias", "producto", producto_id,
+            {"categorias": [c["nombre"] for c in antes]},
+            {"categorias": [c["nombre"] for c in despues]},
+        )  # fmt: skip
+        return despues

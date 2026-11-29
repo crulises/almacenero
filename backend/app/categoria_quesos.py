@@ -1,4 +1,4 @@
-"""Categoría de prueba del corte 23: asigna «Lácteos y refrigerados» a los quesos del catálogo.
+"""Categoría de prueba del corte 23: asigna «Lácteos» a los quesos del catálogo.
 
     python -m app.categoria_quesos [--aplicar]      (o: make categoria-quesos [APLICAR=1])
 
@@ -14,7 +14,7 @@ import asyncpg
 
 from app.config import get_settings
 
-CATEGORIA = "Lácteos y refrigerados"
+CATEGORIA = "Lácteos"
 
 # Productos cuyo nombre EMPIEZA con «queso» (sin distinguir mayúsculas ni acentos): «Queso
 # Crema», «Queso Rallado»… Con «contiene queso» entrarían ravioles, snacks y milanesas (medido:

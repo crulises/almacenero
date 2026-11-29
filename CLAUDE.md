@@ -128,7 +128,7 @@ descripción (al agregar un target, ponele su `## descripción` en la misma lín
   locales verificados de una instalación a otra (Doc 9 §8).
 - `make almacen-probar` / `make s3-alt-up` / `make s3-alt-down` — prueba el almacén de exportaciones (S3 o
   disco; Doc 4 §11.4) / levanta o baja SeaweedFS, un S3 opcional para probar portabilidad.
-- `make categoria-quesos [APLICAR=1]` — categoría de PRUEBA del corte 23: asigna «Lácteos y refrigerados» a los
+- `make categoria-quesos [APLICAR=1]` — categoría de PRUEBA del corte 23: asigna «Lácteos» a los
   quesos del catálogo (simulacro por defecto; solo inserta).
 - `make db-dump` / `make db-lista` / `make db-restore ARCHIVO=... [APLICAR=1 CONFIRMAR=RESTAURAR]` — respaldo
   propio de toda la base (`etl/respaldo.py`) al almacén (disco o S3), también desde el panel; restaurar
