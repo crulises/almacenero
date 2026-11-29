@@ -70,11 +70,26 @@ endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gr
 6. En el panel, abrir un producto (Catálogo › Productos): en **Categorías** se agrega y se quita una
    categoría; queda en la auditoría del producto. Un queso ya trae «Lácteos».
 
-**Corte 24 — Zoom y rangos del gráfico** (pedido del dueño: con 5 años de precios el gráfico se vuelve
+**Corte 24 — Zoom y rangos del gráfico (hecho, falta probarlo en el celular).** Diseño en
+`docs/superpowers/specs/2026-11-29-zoom-rangos-grafico-design.md`. Pedido del dueño: con 5 años de precios el gráfico se vuelve
 inentendible). Por defecto sigue mostrando todo lo que hay. Selector de rango (última semana, mes, año, todo),
 zoom, y un **promedio por mes/año** cuando el rango es largo. Lo que se promedia se dice (principio 4:
 el límite de lo que se sabe): nada de un promedio que oculte que hay pocos datos. Los acontecimientos fuera
 del rango no se dibujan. Solo app (el endpoint de precios puede necesitar agregar por período).
+
+**Decidido en el brainstorming:** los promedios **no** los elige el sistema según el largo del rango: la persona
+elige «Ver: Precios / Por mes / Por año», independiente del rango (Semana / Mes / Año / Todo). Sin backend.
+
+**Qué probar en el celular (corte 24):**
+1. «Ver historial por local» de un producto: arriba del gráfico hay dos filas de fichas (Rango y Ver) y una
+   leyenda. Por defecto: Todo y Precios, igual que antes.
+2. Tocar **Por mes** / **Por año**: la línea pasa a un punto por período y la leyenda dice «Promedio simple
+   por mes · N precios». Tocar un punto: período, promedio, cantidad, mínimo y máximo.
+3. **Semana / Mes / Año**: se cuentan desde hoy. Si no hay precios en el rango se lee el último precio y su
+   fecha. «Todo» vuelve a verlo todo y reinicia el zoom.
+4. **Pellizco** para acercar y arrastre con un dedo para desplazarse (con zoom). Sin zoom, un dedo recorre los
+   puntos como antes.
+5. Los acontecimientos fuera de lo que se ve no aparecen; los de adentro se tocan igual.
 
 **Corte 25 — Clasificación del catálogo** (el dueño: «lo más probable es este release»).
 - **Asignar productos a una categoría en masa** desde el panel (pegando EANs o «todos los resultados» del buscador).

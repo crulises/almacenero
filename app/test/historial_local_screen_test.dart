@@ -329,7 +329,7 @@ void main() {
 
     expect(f.ubicacionPedida, isNull);
     expect(find.text('Super Uno'), findsOneWidget);
-    expect(find.textContaining(' m'), findsNothing);
+    expect(find.textContaining('de vos'), findsNothing);
 
     await tester.tap(find.text('Mapa'));
     await tester.pumpAndSettle();

@@ -257,6 +257,18 @@ Diseño en `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`.
 - **La ficha** ya no tiene la sección «Historial de precios» que mezclaba todos los locales.
 - El gráfico acepta `MarcaGrafico` (líneas verticales con texto): son los acontecimientos del corte 23 (abajo).
 
+### Rangos, zoom y promedios (corte 24, solo app)
+- `domain/ventana_grafico.dart` (lógica pura): `RangoGrafico` (semana/mes/año/todo) → `ventanaDeRango`;
+  `ModoGrafico` (precios/por mes/por año); `acotarVentana` (zoom dentro del rango, mínimo 2 días);
+  `puntosDelGrafico` (precios sueltos o **promedio simple** por mes/año calendario en hora local, con
+  cantidad, mínimo y máximo; períodos sin precios no tienen punto; los bordes promedian solo lo que cae en
+  la ventana); `leyendaGrafico` (lo que se dice sobre lo que se ve).
+- `ui/grafico_historial.dart` (`GraficoHistorial`): fichas Rango y Ver + leyenda + `GraficoPrecios`. El estado
+  (rango, modo, zoom) es de la pantalla y no se guarda entre sesiones. `GraficoPrecios` recibe `ventana`,
+  `base`, `modo` y `onVentana`; sin ellos se comporta como antes. Gestos con `onScale*`: un dedo sin zoom
+  recorre los puntos, con zoom los arrastra, dos dedos acercan.
+- No hay cambios de backend: el historial del local ya llega completo y se agrupa en la app.
+
 ## Acontecimientos y categorías (corte 23)
 
 Diseño en `docs/superpowers/specs/2026-11-28-acontecimientos-design.md`. «Acontecimiento» (no «hito»: «evento»
