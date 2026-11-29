@@ -132,6 +132,20 @@ void main() {
       expect(find.byKey(const ValueKey('punto-tocado')), findsNothing);
     });
 
+    testWidgets('al cambiar los datos (otro local) el globo se cierra', (
+      tester,
+    ) async {
+      await _montar(tester, dos, marcas: [suba]);
+      final origen = tester.getTopLeft(find.byType(GraficoPrecios));
+      await tester.tapAt(origen + const Offset(390, 100));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('marca-tocada')), findsOneWidget);
+
+      await _montar(tester, [_p('500', 10), _p('600', 20)], marcas: [suba]);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('marca-tocada')), findsNothing);
+    });
+
     testWidgets('un punto sobre la línea gana: se ve el precio, no el hecho', (
       tester,
     ) async {

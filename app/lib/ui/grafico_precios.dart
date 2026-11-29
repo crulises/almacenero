@@ -48,6 +48,20 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
   static const _abajo = 24.0;
   static const _anchoGlobo = 132.0;
 
+  static String _firma(GraficoPrecios g) =>
+      '${g.precios.map((p) => '${p.id}|${p.fecha.toIso8601String()}|${p.precio}').join(',')}'
+      '#${g.marcas.map((m) => '${m.fecha.toIso8601String()}|${m.texto}').join(',')}';
+
+  @override
+  void didUpdateWidget(GraficoPrecios anterior) {
+    super.didUpdateWidget(anterior);
+    // Otros datos (otro local): lo tocado era un índice de la lista vieja, no vale más.
+    if (_firma(anterior) != _firma(widget)) {
+      _tocado = null;
+      _marcaTocada = null;
+    }
+  }
+
   String _clave(DateTime f) {
     final l = f.toLocal();
     String dos(int n) => n.toString().padLeft(2, '0');

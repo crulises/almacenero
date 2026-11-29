@@ -94,7 +94,8 @@ async def crear(
 
 
 async def editar(pool: asyncpg.Pool, admin_id: UUID, aid: UUID, cambios: dict) -> dict:
-    """`cambios` trae solo los campos que vinieron en el pedido."""
+    """`cambios`: solo los campos que vinieron; un `null` explícito es «no tocar»."""
+    cambios = {k: v for k, v in cambios.items() if v is not None}
     async with pool.acquire() as conn, conn.transaction():
         antes = await _uno(conn, aid)
         if "texto" in cambios:
@@ -103,7 +104,7 @@ async def editar(pool: asyncpg.Pool, admin_id: UUID, aid: UUID, cambios: dict) -
             ids = await _verificar_categorias(conn, cambios.pop("categoria_ids"))
             await _poner_categorias(conn, aid, ids)
         for campo in ("fecha", "texto", "activo"):
-            if campo in cambios and cambios[campo] is not None:
+            if campo in cambios:
                 await conn.execute(
                     f"update acontecimientos set {campo} = $2 where id = $1",  # noqa: S608
                     aid,

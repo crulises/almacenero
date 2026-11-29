@@ -69,6 +69,19 @@ def test_editar_reemplaza_categorias_y_vacio_lo_vuelve_global(client, admin):
     assert r.json()["categorias"] == []
 
 
+def test_patch_con_null_explicito_no_rompe_ni_cambia_nada(client, admin):
+    c = _categoria(client, admin, "adm-Nulos")
+    a = _alta(client, admin, categoria_ids=[c])
+    r = client.patch(
+        f"/v1/admin/acontecimientos/{a['id']}",
+        headers=admin,
+        json={"texto": None, "fecha": None, "activo": None, "categoria_ids": None},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["texto"] == a["texto"] and r.json()["fecha"] == a["fecha"]
+    assert r.json()["activo"] is True and [x["id"] for x in r.json()["categorias"]] == [c]
+
+
 def test_desactivar_y_borrar(client, admin):
     a = _alta(client, admin)
     r = client.patch(f"/v1/admin/acontecimientos/{a['id']}", headers=admin, json={"activo": False})

@@ -78,7 +78,13 @@ async def borrar(pool: asyncpg.Pool, admin_id: UUID, categoria_id: UUID) -> None
                 f"la categoría acota {n} acontecimiento{'s' if n != 1 else ''}: "
                 "sacala de ahí antes de borrarla",
             )
-        await conn.execute("delete from categorias where id = $1", categoria_id)
+        try:
+            await conn.execute("delete from categorias where id = $1", categoria_id)
+        except asyncpg.ForeignKeyViolationError:
+            # Alguien acotó un acontecimiento a esta categoría entre el chequeo y el borrado.
+            raise HTTPException(
+                409, "la categoría acaba de quedar acotando un acontecimiento: no se borra"
+            ) from None
         await auditoria.registrar(
             conn, admin_id, "categoria.borrar", "categoria", categoria_id,
             {"nombre": antes["nombre"], "productos": antes["productos"]}, None,

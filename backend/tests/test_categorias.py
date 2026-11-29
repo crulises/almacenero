@@ -77,6 +77,29 @@ def test_borrar_con_acontecimiento_da_409_y_no_borra(client, admin):
     assert next(x for x in lista if x["id"] == c["id"])["acontecimientos"] == 1
 
 
+def test_borrar_en_carrera_con_un_acontecimiento_nuevo_da_409(client, admin, monkeypatch):
+    """Si entre el chequeo y el borrado alguien acota un acontecimiento a la categoría, la
+    llave foránea frena el borrado y la respuesta es 409, no 500."""
+    from app.services import categorias
+
+    c = _crear(client, admin, "cat-Carrera")
+    sql("insert into acontecimientos (fecha, texto) values ('2026-11-20', 'cat-carrera')")
+    sql(
+        "insert into acontecimientos_categorias select a.id, $1::uuid from acontecimientos a "
+        "where a.texto = 'cat-carrera'",
+        c["id"],
+    )
+    original = categorias._una
+
+    async def _sin_acontecimientos(conn, categoria_id):
+        return {**dict(await original(conn, categoria_id)), "acontecimientos": 0}
+
+    monkeypatch.setattr(categorias, "_una", _sin_acontecimientos)
+    r = client.delete(f"/v1/admin/categorias/{c['id']}", headers=admin)
+    assert r.status_code == 409
+    assert fila("select 1 as x from categorias where id = $1::uuid", c["id"])
+
+
 def test_productos_de_la_categoria_paginados(client, admin):
     c = _crear(client, admin, "cat-Con productos")
     for i in range(3):
