@@ -9,6 +9,7 @@ import 'data/product_repository.dart';
 import 'data/recientes.dart';
 import 'data/sugerencia_repository.dart';
 import 'data/user_repository.dart';
+import 'domain/acontecimiento.dart';
 import 'ui/scan_screen.dart';
 
 /// Lo que las pantallas necesitan del backend, como funciones. Así los tests
@@ -50,6 +51,8 @@ Future<List<PrecioHistorial>> _sinHistorialLocal(
   String localId,
 ) async => const [];
 
+Future<List<Acontecimiento>> _sinAcontecimientos(String ean) async => const [];
+
 Future<void> _sinGoogle() async {}
 
 Future<void> _sinEntrarGoogle({String? codigoInvitacion}) async {}
@@ -63,6 +66,7 @@ class AppDeps {
     this.pantallaEscaneo = _escaner,
     this.loadLocalesDelProducto = _sinLocalesDelProducto,
     this.loadHistorialLocal = _sinHistorialLocal,
+    this.loadAcontecimientos = _sinAcontecimientos,
     this.leerRecientes = _sinRecientes,
     this.guardarReciente = _sinGuardar,
     this.refrescarReciente = _sinRefrescar,
@@ -177,6 +181,9 @@ class AppDeps {
   loadLocalesDelProducto;
   final Future<List<PrecioHistorial>> Function(String ean, String localId)
   loadHistorialLocal;
+
+  /// Los acontecimientos de un producto, para las líneas del gráfico del historial.
+  final Future<List<Acontecimiento>> Function(String ean) loadAcontecimientos;
   final Future<List<PrecioVigente>> Function(
     String ean, {
     Ubicacion? ubicacion,

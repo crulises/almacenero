@@ -28,6 +28,8 @@ Además:
   tiene su plan: `docs/04-plan-v0.1.md` (el cerrado), `04-plan-v0.2.md`, `04-plan-v0.3.md`…
 - `docs/superpowers/specs/2026-11-26-cuentas-ligables-design.md` — corte 21 (0.2.x, parte A): ligar la cuenta
   anónima a Google, entrar desde otro celular y reclamo de huérfanas por un admin (resumen en Doc 2).
+- `docs/superpowers/specs/2026-11-28-acontecimientos-design.md` — corte 23 (0.2.x): acontecimientos en el gráfico del
+  historial y categorías (vocabulario: «acontecimiento», no «hito»; categoría = rubro). Resumen en Doc 2.
 - `docs/03-problemas-soluciones.md` — cómo armar el entorno desde cero y los
   problemas ya vividos (con su solución). **Leelo antes de debuggear un problema
   de entorno, de build o de auth**, y agregale lo nuevo que aparezca (formato
@@ -126,6 +128,8 @@ descripción (al agregar un target, ponele su `## descripción` en la misma lín
   locales verificados de una instalación a otra (Doc 9 §8).
 - `make almacen-probar` / `make s3-alt-up` / `make s3-alt-down` — prueba el almacén de exportaciones (S3 o
   disco; Doc 4 §11.4) / levanta o baja SeaweedFS, un S3 opcional para probar portabilidad.
+- `make categoria-quesos [APLICAR=1]` — categoría de PRUEBA del corte 23: asigna «Lácteos» a los
+  quesos del catálogo (simulacro por defecto; solo inserta).
 - `make db-dump` / `make db-lista` / `make db-restore ARCHIVO=... [APLICAR=1 CONFIRMAR=RESTAURAR]` — respaldo
   propio de toda la base (`etl/respaldo.py`) al almacén (disco o S3), también desde el panel; restaurar
   es simulacro salvo `APLICAR=1` (docs/03, «Respaldar y restaurar sin dramas»). `make backup` (pg_dump) sigue.

@@ -18,6 +18,7 @@ from app.auth import Usuario
 from app.db import get_pool
 from app.services import auditoria, calidad
 from app.services import catalogo as escritura
+from app.services import categorias as svc_categorias
 from app.services.catalogo import Cambios
 from app.services.permisos import exigir
 
@@ -86,6 +87,7 @@ class ProductoDetalle(ProductoAdminOut):
     locales_con_precio: int
     historial: list[AuditoriaOut]
     sugerencias: list[SugerenciaAdminOut] = []
+    categorias: list[dict] = []  # [{id, nombre}] (corte 23)
 
 
 class DesbloquearIn(BaseModel):
@@ -491,6 +493,7 @@ async def _detalle(pool: asyncpg.Pool, donde: str, valor) -> ProductoDetalle:
         conflictos=[ConflictoOut(**dict(c)) for c in conflictos],
         historial=await historial(pool, "producto", row["id"]),
         sugerencias=await de_producto(pool, row["ean"]),
+        categorias=await svc_categorias.de_producto(pool, row["id"]),
     )
 
 

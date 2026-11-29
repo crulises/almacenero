@@ -4,8 +4,8 @@ import '../data/price_repository.dart';
 import '../domain/historial.dart';
 import '../domain/precio.dart';
 
-/// Una marca vertical con un texto sobre una fecha (los «hitos» del corte 23). Por ahora
-/// el gráfico las acepta pero nadie las pasa.
+/// Una marca vertical con un texto sobre una fecha: un acontecimiento (corte 23). Se dibuja
+/// como una línea tenue con un marcador arriba; al tocarla se ve el texto y el día.
 class MarcaGrafico {
   const MarcaGrafico({required this.fecha, required this.texto});
 
@@ -33,6 +33,12 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
   /// Índice (en orden cronológico) del punto tocado; nulo si no hay ninguno.
   int? _tocado;
 
+  /// Índice (entre las marcas que se dibujan) de la marca tocada; nulo si no hay ninguna.
+  int? _marcaTocada;
+
+  /// Hasta dónde (en píxeles, en horizontal) un toque «agarra» una línea de acontecimiento.
+  static const _alcanceMarca = 14.0;
+
   /// Hasta dónde (en píxeles) un toque «agarra» el punto más cercano.
   static const _alcance = 32.0;
 
@@ -41,6 +47,26 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
   static const _arriba = 12.0;
   static const _abajo = 24.0;
   static const _anchoGlobo = 132.0;
+
+  static String _firma(GraficoPrecios g) =>
+      '${g.precios.map((p) => '${p.id}|${p.fecha.toIso8601String()}|${p.precio}').join(',')}'
+      '#${g.marcas.map((m) => '${m.fecha.toIso8601String()}|${m.texto}').join(',')}';
+
+  @override
+  void didUpdateWidget(GraficoPrecios anterior) {
+    super.didUpdateWidget(anterior);
+    // Otros datos (otro local): lo tocado era un índice de la lista vieja, no vale más.
+    if (_firma(anterior) != _firma(widget)) {
+      _tocado = null;
+      _marcaTocada = null;
+    }
+  }
+
+  String _clave(DateTime f) {
+    final l = f.toLocal();
+    String dos(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${dos(l.month)}-${dos(l.day)}';
+  }
 
   String _dia(DateTime f) {
     final l = f.toLocal();
@@ -51,7 +77,6 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
   @override
   Widget build(BuildContext context) {
     final precios = widget.precios;
-    final marcas = widget.marcas;
     if (precios.isEmpty) return const SizedBox.shrink();
     final cronologicos = [...precios]
       ..sort((a, b) => a.fecha.compareTo(b.fecha));
@@ -86,6 +111,19 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
             for (var i = 0; i < cronologicos.length; i++)
               Offset(x(cronologicos[i].fecha), y(valores[i])),
           ];
+          // Solo las marcas dentro del rango del gráfico, contado por días: un hecho del mismo
+          // día que el primer precio (que llega a medianoche, antes de la hora del precio)
+          // también entra, y se dibuja pegado al borde.
+          final dl = desde.toLocal();
+          final primerDia = DateTime(dl.year, dl.month, dl.day);
+          final marcas = [
+            for (final m in widget.marcas)
+              if (!m.fecha.isBefore(primerDia) && !m.fecha.isAfter(hasta)) m,
+          ];
+          final marcasX = [
+            for (final m in marcas)
+              x(m.fecha.isBefore(desde) ? desde : m.fecha),
+          ];
           Widget rotulo(double v) => Positioned(
             left: 0,
             width: _izquierda - 6,
@@ -99,28 +137,50 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
             ),
           );
 
-          int? masCercano(Offset toque) {
-            int? mejor;
-            var distancia = _alcance;
+          // Lo más cercano a un toque: un punto de precio o una línea de acontecimiento. Si
+          // están igual de cerca gana el punto (el precio es lo principal); una línea sola se
+          // agarra solo cerca en horizontal.
+          void tocar(Offset toque) {
+            int? punto;
+            var dPunto = _alcance;
             for (var i = 0; i < puntos.length; i++) {
               final d = (puntos[i] - toque).distance;
-              if (d <= distancia) {
-                distancia = d;
-                mejor = i;
+              if (d <= dPunto) {
+                dPunto = d;
+                punto = i;
               }
             }
-            return mejor;
-          }
-
-          void tocar(Offset toque) {
-            final i = masCercano(toque);
-            if (i != _tocado) setState(() => _tocado = i);
+            int? marca;
+            var dMarca = _alcanceMarca;
+            for (var i = 0; i < marcasX.length; i++) {
+              final d = (marcasX[i] - toque.dx).abs();
+              if (d <= dMarca) {
+                dMarca = d;
+                marca = i;
+              }
+            }
+            if (punto != null && (marca == null || dPunto <= dMarca)) {
+              marca = null;
+            } else {
+              punto = null;
+            }
+            if (punto != _tocado || marca != _marcaTocada) {
+              setState(() {
+                _tocado = punto;
+                _marcaTocada = marca;
+              });
+            }
           }
 
           // Un índice viejo (la lista cambió de local) no debe salirse del rango.
           final tocado = _tocado != null && _tocado! < puntos.length
               ? _tocado
               : null;
+          final marcaTocada =
+              _marcaTocada != null && _marcaTocada! < marcas.length
+              ? _marcaTocada
+              : null;
+          final anchoGloboMarca = (c.maxWidth - 16).clamp(0.0, 280.0);
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -138,15 +198,26 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
                       derecha: c.maxWidth - _derecha,
                       abajo: _arriba + alto,
                       tocado: tocado == null ? null : puntos[tocado],
-                      marcas: [
-                        for (final m in marcas)
-                          if (!m.fecha.isBefore(desde) &&
-                              !m.fecha.isAfter(hasta))
-                            x(m.fecha),
-                      ],
+                      marcas: marcasX,
                     ),
                   ),
                 ),
+                for (final (i, m) in marcas.indexed)
+                  Positioned(
+                    left: marcasX[i] - 4,
+                    top: 2,
+                    child: Container(
+                      key: ValueKey('marca-${_clave(m.fecha)}'),
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: color.withValues(
+                          alpha: marcaTocada == i ? 1 : 0.6,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
                 rotulo(maximo),
                 if (minimo != maximo) rotulo(minimo),
                 Positioned(
@@ -159,6 +230,22 @@ class _GraficoPreciosState extends State<GraficoPrecios> {
                     right: _derecha - 16,
                     bottom: 0,
                     child: Text(_dia(hasta), style: texto),
+                  ),
+                if (marcaTocada != null)
+                  Positioned(
+                    left: (marcasX[marcaTocada] - anchoGloboMarca / 2).clamp(
+                      0.0,
+                      c.maxWidth - anchoGloboMarca,
+                    ),
+                    top: 16,
+                    width: anchoGloboMarca,
+                    child: _Globo(
+                      key: const ValueKey('marca-tocada'),
+                      maxLineas: 3,
+                      texto:
+                          '${marcas[marcaTocada].texto} · '
+                          '${_dia(marcas[marcaTocada].fecha)}',
+                    ),
                   ),
                 if (tocado != null)
                   Positioned(
@@ -260,9 +347,10 @@ class _PintorLinea extends CustomPainter {
 
 /// El cartelito con el precio y el día del punto tocado.
 class _Globo extends StatelessWidget {
-  const _Globo({super.key, required this.texto});
+  const _Globo({super.key, required this.texto, this.maxLineas = 1});
 
   final String texto;
+  final int maxLineas;
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +364,9 @@ class _Globo extends StatelessWidget {
       ),
       child: Text(
         texto,
-        maxLines: 1,
+        maxLines: maxLineas,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
         style: TextStyle(
           color: colores.onInverseSurface,
           fontWeight: FontWeight.bold,

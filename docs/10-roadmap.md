@@ -23,6 +23,10 @@ se detallan en su plan (`docs/04`) y en los diseños de `docs/superpowers/specs/
 5. **Sin fricción ni spam.** Pocas notificaciones, con tope; el usuario aprecia la app, no la sufre.
 6. **Densidad antes que cantidad.** Con pocos usuarios importan pocos locales bien cubiertos y
    frescos, no muchos datos dispersos.
+7. **Una base confiable y de calidad es el norte.** No se logra de una vez, pero todo lo que ayude a
+   detectar y hacer visibles los problemas de calidad (precios fuera de rango, catálogo incompleto o
+   inconsistente) para corregirlos cuanto antes se tiene en cuenta en cada corte. No se acepta todo
+   dato como si nada.
 
 ## Releases
 

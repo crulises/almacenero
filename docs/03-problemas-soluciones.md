@@ -1350,3 +1350,24 @@ un `.zip` con un CSV por tabla de `public` + `manifest.json` (filas y sha256) + 
   de la carpeta donde hiciste `make up`/`make build`, y no se actualiza sola al cambiar de rama.
 - **Solución:** parado en la rama de la app, `make build && make up` (reconstruye el backend). Para verificar:
   `docker exec almacenero-backend-1 grep -c '/locales"' /srv/app/api/v1/productos.py` tiene que dar 1 o más.
+
+### Probar el panel de un worktree sin tocar la base real
+
+**Síntoma:** querés ver en el navegador un cambio del panel (o de un endpoint nuevo) que está en una rama/worktree, pero
+el stack que corre (`make up`) es el de `main`, y aplicarle una migración nueva a tu base real es prematuro.
+**Solución:** base descartable aparte. Con `backend/tests/base_temporal.py` se crea una base nueva con migraciones y
+seed (`_crear`), se inserta un usuario con `rol = 'admin'` y se firma un JWT HS256 con `JWT_SECRET` (como `make_token`
+de los tests). Se levanta `uvicorn app.main:app --port 8001` con `DATABASE_URL` apuntando a esa base y
+`CORS_ORIGINS=http://localhost:8082` (sin eso el navegador bloquea el fetch: «No hay respuesta del backend»), se sirve
+una copia de `admin-web/public` con `python3 -m http.server 8082` y un `config.js` con
+`window.API_URL = "http://localhost:8001"`, y en la consola del navegador se guarda la sesión en
+`localStorage["almacenero_admin_sesion"]` (`{access_token, refresh_token, usuario:{email}}`). Al terminar, se
+bajan los procesos y se borra la base (`drop database ... with (force)`).
+
+### Un ABM nuevo falla con «auditoria_admin_entidad_check»
+
+**Síntoma:** al crear/editar algo desde el panel el backend responde 422 `dato_invalido` con la restricción
+`auditoria_admin_entidad_check`.
+**Causa:** `auditoria_admin.entidad` es una lista cerrada; cada entidad nueva que se audita hay que sumarla.
+**Solución:** en la migración de la feature, `drop constraint` + `add constraint` con la lista completa (ver
+`20261205000001_acontecimientos.sql`), y la entidad en el filtro de Auditoría del panel.

@@ -190,6 +190,23 @@ void main() {
     });
   });
 
+  group('acontecimientosDelProducto', () {
+    test('pide la ruta del producto y parsea la lista', () async {
+      estado = (_) => 200;
+      cuerpo = [
+        {'fecha': '2026-11-20', 'texto': 'Suba de combustibles'},
+        {'fecha': '2026-10-01', 'texto': 'Otro'},
+      ];
+
+      final r = await PriceRepository(api: build())
+          .acontecimientosDelProducto('779');
+
+      expect(pedidos.last.url.path, '/v1/productos/779/acontecimientos');
+      expect(r.map((a) => a.texto), ['Suba de combustibles', 'Otro']);
+      expect(r.first.fecha, DateTime(2026, 11, 20));
+    });
+  });
+
   group('localesDelProducto', () {
     final conPrecio = {
       'local_id': 'l1',

@@ -1,4 +1,4 @@
-.PHONY: almacen-probar s3-alt-up s3-alt-down help backup restore-test up down migrate seed demo demo-borrar admin admin-crear admin-web invitacion test lint build venv apk etl-off etl-off-muestra etl-off-descargar etl-sepa etl-sepa-descargar etl-sepa-locales etl-osm etl-osm-descargar conflictos catalogo-calidad catalogo-renormalizar catalogo-csv-exportar catalogo-csv-exportar-base catalogo-csv-importar locales-exportar locales-importar etl-worker db-dump db-restore db-lista
+.PHONY: almacen-probar s3-alt-up s3-alt-down help backup restore-test up down migrate seed demo demo-borrar admin admin-crear admin-web invitacion test lint build venv apk etl-off etl-off-muestra etl-off-descargar etl-sepa etl-sepa-descargar etl-sepa-locales etl-osm etl-osm-descargar conflictos catalogo-calidad catalogo-renormalizar catalogo-csv-exportar catalogo-csv-exportar-base catalogo-csv-importar locales-exportar locales-importar etl-worker db-dump db-restore db-lista categoria-quesos
 
 SHELL := /bin/bash
 VENV := backend/.venv
@@ -135,6 +135,10 @@ db-restore: $(PY) ## REEMPLAZA la base por un respaldo: make db-restore ARCHIVO=
 	@test -n "$(ARCHIVO)" || { echo "Uso: make db-restore ARCHIVO=<.zip o almacen:<clave>> [APLICAR=1 CONFIRMAR=RESTAURAR]  (sin APLICAR es un simulacro)"; exit 1; }
 	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
 	$(PY) -m etl.respaldo restaurar "$(ARCHIVO)" $(if $(APLICAR),--aplicar --confirmar "$(CONFIRMAR)")
+
+categoria-quesos: $(PY) ## Categoría de PRUEBA: asigna «Lácteos» a los quesos (corte 23). Simulacro; con APLICAR=1 escribe (solo inserta)
+	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
+	cd backend && .venv/bin/python -m app.categoria_quesos $(if $(APLICAR),--aplicar)
 
 # --- calidad ---------------------------------------------------------------
 $(PY):

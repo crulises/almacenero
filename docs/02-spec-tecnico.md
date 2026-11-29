@@ -255,7 +255,41 @@ Diseño en `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`.
 - **«Escanear otro»** quedó en `ui/escanear_otro.dart`, compartido por la ficha (reemplaza la ficha) y el
   historial (vuelve al inicio y apila la ficha nueva).
 - **La ficha** ya no tiene la sección «Historial de precios» que mezclaba todos los locales.
-- El gráfico acepta `MarcaGrafico` (líneas verticales con texto): las usará el corte 23 (hitos).
+- El gráfico acepta `MarcaGrafico` (líneas verticales con texto): son los acontecimientos del corte 23 (abajo).
+
+## Acontecimientos y categorías (corte 23)
+
+Diseño en `docs/superpowers/specs/2026-11-28-acontecimientos-design.md`. «Acontecimiento» (no «hito»: «evento»
+ya es la telemetría de `eventos`) y «categoría» = rubro: un concepto, plano.
+
+- **Tablas** (`20261205000001_acontecimientos.sql`): `categorias` (nombre único sin distinguir
+  mayúsculas), `productos_categorias` (N a N con `productos_canonicos`), `acontecimientos` (`fecha` es
+  `date`: el **día calendario local**, no un instante; texto 1–120; `activo`), `acontecimientos_categorias`
+  (N a N; **`on delete restrict`** en la categoría: no se borra la que acota acontecimientos, el panel
+  recibe 409). Sin filas en `acontecimientos_categorias` = global. La migración crea la categoría de prueba
+  «Lácteos» y amplía `auditoria_admin_entidad_check` (`categoria`, `acontecimiento`).
+- **Regla de aplicabilidad** (`services/acontecimientos.aplicables`): activo Y (global O comparte ≥ 1
+  categoría con el producto). Un acotado **no** aplica a un producto sin clasificar. Como mucho uno por día:
+  `distinct on (fecha)` ordenado por `md5(id || fecha)`, o sea «al azar» pero **estable** entre pedidos.
+- **Lectura para la app:** `GET /v1/productos/{ean}/acontecimientos` → `[{fecha, texto}]` por fecha. Un EAN
+  desconocido devuelve los globales, no un error (el gráfico no debe romperse).
+- **Panel** (`/v1/admin`, capacidades `acontecimiento.editar` y `categoria.editar`, solo admin; todo
+  audita): `GET/POST /acontecimientos`, `PATCH/DELETE /acontecimientos/{id}` (`categoria_ids` en el PATCH
+  **reemplaza** el conjunto; `[]` lo vuelve global); `GET/POST /categorias`, `PATCH/DELETE /categorias/{id}`,
+  `GET /categorias/{id}/productos` (solo lectura, paginado). Pantallas: «Acontecimientos» y **Configuración ›
+  Parámetros › Categorías** (los *parámetros* son la metadata que el sistema necesita para funcionar en un
+  lugar; el corte 26 suma envases, marcas, abreviaturas y ambiguas).
+- **App:** `domain/acontecimiento.dart` (la fecha se parsea como día **local**), `PriceRepository.
+  acontecimientosDelProducto`, `AppDeps.loadAcontecimientos`. `HistorialLocalScreen` los pide **una vez por
+  producto** (no por local) y si falla dibuja el historial sin líneas. `GraficoPrecios`: línea tenue con
+  un marcador arriba, solo dentro del rango de fechas del gráfico; al tocar, un globo con el texto y el día.
+  Si un toque está igual de cerca de un punto de precio y de una línea, gana el punto.
+- **Categorías de un producto, desde su ficha:** `PUT /v1/admin/productos/{id}/categorias` (`{categoria_ids}`, reemplaza el
+  conjunto; vacío = sin categorías; capacidad `categoria.editar`; auditoría `producto.categorias`). La ficha
+  (`GET /admin/productos/{id}`) trae `categorias`. La asignación en masa es el corte 25.
+- **Categoría de prueba:** `make categoria-quesos [APLICAR=1]` (`backend/app/categoria_quesos.py`) asigna
+  «Lácteos» a los productos cuyo nombre **empieza** con «queso» (≈ 920; «contiene queso» metería ravioles y snacks; sin descartados). Solo inserta, es
+  idempotente y por defecto es simulacro. Es una prueba, no la clasificación (corte 25).
 
 ## Flujo de carga y «Recientes» (corte 20)
 
