@@ -77,10 +77,12 @@ async def _calidad(p: dict, ctx) -> dict:
 
 
 async def _probar(p: dict, ctx) -> dict:
+    from etl.comun.catalogo import conectar
     from etl.comun.normalizar import Entrada, normalizar
     from etl.comun.reglas_texto import MOTIVOS, TRANSFORMACIONES, base
     from etl.comun.tamano import parsear_tamano
 
+    await (await conectar()).close()  # al conectar se cargan los parámetros vigentes
     tam = parsear_tamano(p["tamano"]) if p.get("tamano") else None
     s = normalizar(Entrada(p["nombre"], p.get("marca") or None, tam))
     ctx.log(

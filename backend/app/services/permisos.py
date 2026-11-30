@@ -61,6 +61,8 @@ CAPACIDADES: dict[str, frozenset[str]] = {
             # Acontecimientos del gráfico y categorías del catálogo (corte 23): solo admin
             "acontecimiento.editar",
             "categoria.editar",
+            # Parámetros del normalizador: envases, marcas, abreviaturas (corte 26): solo admin
+            "parametros.editar",
         }
     ),
 }
