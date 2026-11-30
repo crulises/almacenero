@@ -23,7 +23,7 @@ ya se sabe (la línea de ahorro en la ficha).
 | 22 | **Historial de precios por local** | Pantalla desde la ficha: el precio de un producto en un local (el más cercano, cambiable) con gráfico lineal, mapa «Vos»/«Local» y variación contra el precio anterior. Transparencia: ver si un descuento es real. | — |
 | 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM en el panel y asignarlas **producto por producto** desde su ficha; la asignación en masa es el corte 25). | 22 |
 | 24 | **Zoom y rangos del gráfico** | Elegir el período del historial (última semana, mes, año, todo), hacer zoom y ver un promedio por mes/año cuando hay años de datos. Solo app. | 22 |
-| 25 | **Clasificación del catálogo** | Asignar productos a categorías **en masa**, categoría al dar de alta/sugerir (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
+| 25 | **Clasificación del catálogo** (hecho) | Asignar productos a categorías **en masa**, categoría al dar de alta/sugerir (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
 | 26 | **Parámetros editables** | Configuración › Parámetros: envases (normalizados), marcas, abreviaturas (+ contexto) y ambiguas pasan de archivos a tablas editables desde el panel. | 23 |
 | 27 | **Pulido del panel de admin** | Un componente de pestañas reutilizable (hoy cada subvista copia a mano botones + `x-show`), jerarquía visual y flujos más claros para quien administra. Conviene hacer lo de las pestañas **antes** del 26, que suma subvistas. | 23 |
 
@@ -53,7 +53,7 @@ dueño: **acontecimiento** (no «hito») y **categoría = rubro** (un solo conce
 **Corte 23 — Acontecimientos (hecho, falta probarlo en el celular).** Tablas `categorias`, `productos_categorias` (muchos a muchos),
 `acontecimientos` y `acontecimientos_categorias`. Un acontecimiento sin categorías es global; acotado, solo
 le toca a productos que comparten una categoría, así que **hoy los acotados no se ven en ningún producto**
-(nadie está clasificado). ABM de ambos en el panel, asignación de productos a una categoría **en masa**,
+(nadie está clasificado). ABM de ambos en el panel, asignación de productos a una categoría **producto por producto** desde su ficha,
 endpoint `GET /v1/productos/{ean}/acontecimientos` y líneas verticales en el gráfico (uno por día, estable).
 
 **Qué probar en el celular (corte 23):**
@@ -95,15 +95,28 @@ elige «Ver: Precios / Por mes / Por año», independiente del rango (Semana / M
    puntos como antes.
 5. Los acontecimientos fuera de lo que se ve no aparecen; los de adentro se tocan igual.
 
-**Corte 25 — Clasificación del catálogo** (el dueño: «lo más probable es este release»).
-- **Asignar productos a una categoría en masa** desde el panel (pegando EANs o «todos los resultados» del buscador).
-- La categoría se puede cargar al **dar de alta** un producto (moderador por sugerencia, admin directo) pero es
-  **opcional**.
-- Sin categoría, el producto queda etiquetado **incompleto**. Cuidado: hoy nadie tiene categoría, así que si
-  entrara al puntaje de `estado_calidad` (Doc 7 §6) bajaría de golpe todo el catálogo. Propuesta: un
-  **motivo `sin_categoria`** visible y filtrable en el panel, **sin cambiar** `estado_calidad` ni lo que la
-  app muestra; decidirlo en el brainstorming del corte.
-- Revisar la categoría de prueba del 23 (quesos) y, si hace falta, el intercambio (`docs/09`).
+**Corte 25 — Clasificación del catálogo (hecho, falta que el dueño lo pruebe en el panel).** Diseño:
+`docs/superpowers/specs/2026-11-30-clasificacion-catalogo-design.md`; plan:
+`docs/superpowers/plans/2026-11-30-clasificacion-catalogo.md`; detalle técnico en el Doc 2. Solo panel y backend;
+la app no cambia (no hay interruptor).
+- **Asignar y quitar en masa** (Configuración › Parámetros › Categorías › «Asignar productos»): buscador con filtros,
+  selección por página o «los X que coinciden», «Pegar lista de EANs» (hasta 5 000), barra con el conteo exacto.
+  Aditivo e idempotente; los descartados entran por defecto.
+- **Categoría al alta:** el admin la carga directo, el moderador la sugiere (columna `categoria_ids`); opcional.
+- **`sin_categoria`**: motivo **calculado** (no guardado), visible y filtrable en el panel, **sin tocar**
+  `estado_calidad` ni la app (hoy casi nadie está clasificado: entrar al puntaje bajaría todo el catálogo).
+- La categoría de prueba del 23 (`make categoria-quesos`) se retiró; «Lácteos» quedó como categoría real.
+- **Pendiente obligatorio antes de cerrar el release 0.2.x:** `categorias_intercambio_v1` (llevar las categorías
+  al formato de intercambio: EAN + nombre; export/import, convergencia, hash, `make` y panel). El
+  `catalogo_curado` no las lleva (Doc 9 §7.1).
+
+**Qué probar en el panel (corte 25):**
+1. Configuración › Parámetros › Categorías › «Asignar productos» en «Lácteos»: buscar «queso», marcar la página,
+   «Seleccionar los X que coinciden», desmarcar alguno y «Asignar». Ver el aviso con las cantidades.
+2. Repetirlo: no duplica («ya la tenían»). Probar «Quitar de…» y «Pegar lista de EANs».
+3. Catálogo › Productos: columna «Categorías» y el motivo `sin_categoria` en el tablero (clic = filtrar).
+4. Alta de un producto nuevo con categorías (Catálogo › Alta); como moderador, sugerir con categorías y
+   aprobarlas desde la cola.
 
 **Corte 26 — Parámetros editables** (Configuración › Parámetros). *Parámetros* = metadata que el sistema
 necesita para funcionar en un lugar concreto. Hoy viven en archivos de `etl/comun/datos/` (no en la base ni

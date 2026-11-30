@@ -20,6 +20,7 @@ from app.auth import Usuario
 from app.db import get_pool
 from app.services import auditoria, karma, reglas
 from app.services import catalogo as escritura
+from app.services import categorias as svc_categorias
 from app.services import config as tunables
 from app.services.catalogo import Cambios
 from app.services.permisos import exigir
@@ -38,6 +39,7 @@ class SugerenciaAdminOut(BaseModel):
     usuario_id: UUID
     usuario_alias: str
     cambios: dict  # lo sugerido
+    categorias: list[dict] = []  # [{id, nombre}] sugeridas (las borradas no salen)
     actual: dict | None  # lo que hay hoy en el catálogo en esos mismos campos
     motivo: str | None
     estado: str
@@ -76,7 +78,10 @@ SELECT = """
            s.estado, s.resuelto_en, s.nota_resolucion, s.created_at,
            u.alias as usuario_alias, r.alias as resuelto_por_alias,
            p.id as pid, p.nombre, p.marca, p.tamano_valor, p.tamano_unidad,
-           p.pack_cantidad, p.presentacion
+           p.pack_cantidad, p.presentacion, s.categoria_ids,
+           (select coalesce(json_agg(json_build_object('id', k.id, 'nombre', k.nombre)
+                                     order by lower(k.nombre)), '[]')::text
+              from categorias k where k.id = any (s.categoria_ids)) as categorias
     from sugerencias_catalogo s
     join usuarios u on u.id = s.usuario_id
     left join usuarios r on r.id = s.resuelto_por
@@ -97,6 +102,7 @@ def salida(r: asyncpg.Record) -> SugerenciaAdminOut:
         usuario_id=r["usuario_id"],
         usuario_alias=r["usuario_alias"],
         cambios=cambios,
+        categorias=json.loads(r["categorias"]),
         actual=actual if existe else None,
         motivo=r["motivo"],
         estado=r["estado"],
@@ -146,7 +152,8 @@ async def _resolver(
 ) -> None:
     """Aprueba o rechaza UNA sugerencia (en la transacción de quien llama)."""
     s = await conn.fetchrow(
-        "select id, ean, usuario_id, estado, cambios::text as cambios from sugerencias_catalogo "
+        "select id, ean, usuario_id, estado, cambios::text as cambios, categoria_ids "
+        "from sugerencias_catalogo "
         "where id = $1 for update",
         sugerencia_id,
     )
@@ -178,7 +185,18 @@ async def _resolver(
         producto_id = await escritura.crear(conn, s["ean"], cambios)
         antes: dict = {}
     else:  # corrección (también un alta cuyo EAN apareció mientras tanto)
-        antes, _ = await escritura.aplicar(conn, producto_id, cambios)
+        antes = {}
+        if cambios:  # puede ser solo de categorías
+            antes, _ = await escritura.aplicar(conn, producto_id, cambios)
+    # Categorías: aditivas. Las que se borraron entre la sugerencia y hoy se ignoran (y se avisa).
+    existentes = [
+        r["id"]
+        for r in await conn.fetch(
+            "select id from categorias where id = any($1)", list(s["categoria_ids"])
+        )
+    ]
+    agregadas = await svc_categorias.agregar_a_producto(conn, producto_id, existentes)
+    borradas = len(s["categoria_ids"]) - len(existentes)
     premio = int(await tunables.leer(conn, "karma_sugerencia_aprobada") or 0)
     if premio:
         await karma.sumar_karma(conn, s["usuario_id"], premio)
@@ -197,8 +215,9 @@ async def _resolver(
         "sugerencia",
         s["id"],
         {"ean": s["ean"], **antes},
-        cambios,
-        nota=f"producto {producto_id}; karma +{premio} al autor",
+        {**cambios, **({"categorias": agregadas} if agregadas else {})},
+        nota=f"producto {producto_id}; karma +{premio} al autor"
+        + (f"; {borradas} categoría(s) borrada(s) ignorada(s)" if borradas else ""),
     )
 
 

@@ -305,10 +305,45 @@ ya es la telemetría de `eventos`) y «categoría» = rubro: un concepto, plano.
   Si un toque está igual de cerca de un punto de precio y de una línea, gana el punto.
 - **Categorías de un producto, desde su ficha:** `PUT /v1/admin/productos/{id}/categorias` (`{categoria_ids}`, reemplaza el
   conjunto; vacío = sin categorías; capacidad `categoria.editar`; auditoría `producto.categorias`). La ficha
-  (`GET /admin/productos/{id}`) trae `categorias`. La asignación en masa es el corte 25.
-- **Categoría de prueba:** `make categoria-quesos [APLICAR=1]` (`backend/app/categoria_quesos.py`) asigna
-  «Lácteos» a los productos cuyo nombre **empieza** con «queso» (≈ 920; «contiene queso» metería ravioles y snacks; sin descartados). Solo inserta, es
-  idempotente y por defecto es simulacro. Es una prueba, no la clasificación (corte 25).
+  (`GET /admin/productos/{id}`) trae `categorias`. La asignación en masa es el corte 25 (abajo).
+- La categoría de prueba del corte 23 (`make categoria-quesos`) se retiró en el 25: «Lácteos» quedó como
+  categoría real y los quesos se asignan buscando «queso» en la pantalla de asignación en masa.
+
+## Clasificación del catálogo (corte 25)
+
+Diseño: `docs/superpowers/specs/2026-11-30-clasificacion-catalogo-design.md`. Solo panel y backend: la app no
+cambia (no hay interruptor en `config`).
+
+- **`sin_categoria` es un motivo *calculado*, no guardado:** `not exists` sobre `productos_categorias`
+  (no está en `calidad_motivos`; el ETL no lo pisa y nunca queda desactualizado). **No toca `estado_calidad`
+  ni el puntaje** (hoy casi nadie está clasificado: entrar al puntaje bajaría de golpe todo el catálogo) ni lo
+  que muestra la app. Se ve en la lista y la ficha del panel (`sin_categoria` en la respuesta), cuenta en el
+  tablero (`por_motivo.sin_categoria`) y filtra con `motivo=sin_categoria` o `sin_categoria=true` en
+  `GET /v1/admin/productos`.
+- **Filtros compartidos:** `api/v1/admin/filtros_catalogo.py` (`FiltrosProductos`, `construir`) los usa la lista
+  y la asignación en masa, así lo que se ve es lo que se asigna. Nuevos: `marca`, `sin_categoria`,
+  `sin_esta_categoria={id}` y `categoria_id={id}` (marca `ya_en_categoria` en cada fila). Cada producto trae
+  `categorias [{id, nombre}]`, `sin_categoria` e `imagen_url`.
+- **Asignar / quitar en masa** (`categoria.editar`): `POST /v1/admin/categorias/{id}/asignar` y `/quitar`,
+  cuerpo `{modo: "eans", eans: [...]}` (máx. 5 000; se limpian y deduplican) o `{modo: "query", filtros: {...},
+  excluir_eans: [...]}` («todos los resultados» menos los desmarcados). Respuesta `{encontrados, afectados,
+  sin_cambio, no_encontrados}`. **Aditivo** (no toca las otras categorías) e **idempotente**
+  (`insert … select … on conflict do nothing`, un solo SQL aunque sean 100 000), **incluye descartados**.
+  Una sola fila de auditoría por operación (`categoria.asignar_masa` / `categoria.quitar_masa`; cantidades y
+  filtros, no una fila por producto). Servicio: `services/clasificacion.py`.
+- **Alta con categorías:** `POST /v1/admin/productos` acepta `categoria_ids` (opcional; una inexistente es 422 y
+  no crea nada). El moderador las **sugiere** con `categoria_ids` en `POST /v1/catalogo/sugerencias`
+  (columna propia `sugerencias_catalogo.categoria_ids uuid[]`, migración `20261206000001_clasificacion.sql`,
+  que además deja que `cambios` quede vacío si hay categorías: una sugerencia puede ser solo de categorías).
+  Al aprobar se agregan (aditivo); las que se borraron entre la sugerencia y la aprobación se ignoran y la
+  nota de auditoría lo dice. Las sugerencias (de usuario y de admin) traen `categorias`.
+- **Panel:** Configuración › Parámetros › Categorías › «Asignar productos»: buscador y filtros, tabla paginada
+  (50), selección por página o «los X que coinciden con el filtro» (estado del cliente = intención
+  `todos` + `excluidos`, nunca los 100 000), «Pegar lista de EANs», barra inferior con el conteo exacto,
+  «Asignar a / Quitar de». La lista de productos muestra las categorías y «sin categoría» (clic = filtrar); el
+  alta de un producto nuevo ofrece las categorías.
+- **Intercambio:** `catalogo_curado_v*` **no lleva categorías** (Doc 9). El respaldo propio (`make db-dump`) sí.
+  **Pendiente antes de cerrar el release 0.2.x:** `categorias_intercambio_v1`.
 
 ## Flujo de carga y «Recientes» (corte 20)
 

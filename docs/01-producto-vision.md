@@ -101,8 +101,12 @@ kilo/litro y comparar productos de distinto tamaño.
   mismo día se muestra uno. Cargarlos es cosa de un admin, desde el panel.
 - **Categorías (= rubros).** Un solo concepto, plano y **atómico** (una idea por categoría: «Lácteos» y
   «Refrigerados» son dos, nunca «Lácteos y refrigerados»), como «Combustibles»; un producto puede tener
-  varias. Las edita un admin (Configuración › Parámetros). Hoy casi no hay productos clasificados: asignarlos
-  en masa y pedir la categoría al dar de alta un producto son los próximos cortes (`docs/04-plan-v0.2.md`).
+  varias. Las edita un admin (Configuración › Parámetros).
+  **Clasificar el catálogo (corte 25):** un admin asigna (o quita) una categoría a muchos productos a la vez
+  desde el panel —pegando EANs o con «todos los resultados» de una búsqueda— y la categoría se puede cargar
+  al dar de alta un producto (el admin directo, el moderador como sugerencia), siempre **opcional**. Un
+  producto sin categoría **no se esconde ni baja de calidad**: solo queda marcado «sin categoría» para quien
+  administra, que lo ve y lo filtra en el panel. A la persona que usa la app no le cambia nada.
 
 ### Conflicto de precios
 

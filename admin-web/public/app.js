@@ -41,6 +41,9 @@ function panel() {
     categorias: [],  // parámetro «Categorías» (corte 23)
     catNueva: "",
     catProductos: { cat: null, items: [], total: 0 },
+    // Asignar productos a una categoría en masa (corte 25). Estado mínimo: solo la página visible
+    // y la intención de selección (marcados a mano / «todos los que coinciden» menos excluidos).
+    asig: null,
     acontecimientos: [],
     acForm: { id: null, fecha: "", texto: "", activo: true, categoria_ids: [] },
     reglas: [],  // mensajes de error editables (docs/04 §10-E)
@@ -50,7 +53,7 @@ function panel() {
     pendientesConflictos: 0,
     pendientesSugerencias: 0,
     // Alta / corrección simple por EAN (Doc 7 §5.1): buscar → formulario corto.
-    alta: { ean: "", buscado: false, d: null, b: {}, marcas: [], enviando: false },
+    alta: { ean: "", buscado: false, d: null, b: {}, marcas: [], cats: [], enviando: false },
     destino: "",
     // Generador de PINs de invitación (un solo uso). `nuevos` = los recién creados.
     pines: { cantidad: 1, nota: "", n: 24, unidad: "h", sinVencimiento: false, nuevos: [], enviando: false },
@@ -464,7 +467,8 @@ function panel() {
         if (e.status !== 404) return this.avisar(e.message, true);
         a.d = null; a.b = this.formVacio();  // no existe: es un alta
       }
-      a.ean = ean; a.buscado = true;
+      a.ean = ean; a.buscado = true; a.cats = [];
+      if (!this.categorias.length) this.cargarCategorias();
     },
     async marcasLike() {
       const q = (this.alta.b.marca || "").trim();
@@ -496,7 +500,7 @@ function panel() {
           await this.api(`/admin/productos/${d.id}`, { method: "PATCH", body: c });
           this.avisar("Corregido y bloqueado contra el ETL");
         } else {
-          await this.api("/admin/productos", { method: "POST", body: { ean: a.ean, ...cuerpo } });
+          await this.api("/admin/productos", { method: "POST", body: { ean: a.ean, ...cuerpo, categoria_ids: a.cats } });
           this.avisar("Producto dado de alta");
         }
         this.cargarTablero();
@@ -578,6 +582,80 @@ function panel() {
         cp.items = cp.items.concat(r.items);
         cp.total = r.total;
       });
+    },
+    // ---- asignar en masa (corte 25)
+    abrirAsignar(c) {
+      this.asig = {
+        cat: c, items: [], total: 0, offset: 0, limit: 50, cargando: false, enviando: false,
+        f: { q: "", origen: "", estado: "", marca: "", sinCategoria: false, excluirYa: false },
+        sel: [], todos: false, excl: [], pegar: false, texto: "", resultado: null,
+      };
+      this.asigBuscar(true);
+    },
+    asigFiltros() {  // solo lo que tiene valor: el backend valida patrones y no acepta "" en ellos
+      const f = this.asig.f, o = {};
+      if (f.q.trim()) o.q = f.q.trim();
+      if (f.origen) o.origen = f.origen;
+      if (f.estado) o.estado = f.estado;
+      if (f.marca.trim()) o.marca = f.marca.trim();
+      if (f.sinCategoria) o.sin_categoria = true;
+      if (f.excluirYa) o.sin_esta_categoria = this.asig.cat.id;
+      return o;
+    },
+    async asigBuscar(reiniciar = false) {
+      const A = this.asig;
+      if (reiniciar) { A.offset = 0; A.sel = []; A.todos = false; A.excl = []; }  // otro filtro, otra selección
+      A.cargando = true;
+      await this.intentar(async () => {
+        const q = new URLSearchParams({ ...this.asigFiltros(), categoria_id: A.cat.id, orden: "nombre", limit: A.limit, offset: A.offset });
+        const r = await this.api(`/admin/productos?${q}`);
+        A.items = r.items; A.total = r.total;
+      });
+      A.cargando = false;
+    },
+    asigPagina(d) { this.asig.offset = Math.max(0, this.asig.offset + d * this.asig.limit); this.asigBuscar(); },
+    asigMarcado(ean) { const A = this.asig; return A.todos ? !A.excl.includes(ean) : A.sel.includes(ean); },
+    asigAlternar(ean) {
+      const A = this.asig, lista = A.todos ? A.excl : A.sel, i = lista.indexOf(ean);
+      if (i >= 0) lista.splice(i, 1); else lista.push(ean);
+    },
+    asigPaginaCompleta() { return this.asig.items.length > 0 && this.asig.items.every((p) => this.asigMarcado(p.ean)); },
+    asigMarcarPagina(on) {
+      const A = this.asig;
+      if (A.todos) { A.excl = on ? A.excl.filter((e) => !A.items.some((p) => p.ean === e)) : [...new Set([...A.excl, ...A.items.map((p) => p.ean)])]; return; }
+      const eans = A.items.map((p) => p.ean);
+      A.sel = on ? [...new Set([...A.sel, ...eans])] : A.sel.filter((e) => !eans.includes(e));
+    },
+    asigCantidad() { const A = this.asig; return A.todos ? A.total - A.excl.length : A.sel.length; },
+    asigLimpiar() { Object.assign(this.asig, { sel: [], todos: false, excl: [] }); },
+    async asigEjecutar(quitar) {
+      const A = this.asig, n = this.asigCantidad(), verbo = quitar ? "Quitar" : "Asignar";
+      if (!n) return;
+      if (!confirm(`¿${verbo} «${A.cat.nombre}» ${quitar ? "de" : "a"} ${n.toLocaleString("es-AR")} producto${n !== 1 ? "s" : ""}?`)) return;
+      const body = A.todos ? { modo: "query", filtros: this.asigFiltros(), excluir_eans: A.excl } : { modo: "eans", eans: A.sel };
+      await this.asigEnviar(body, quitar);
+    },
+    async asigPegados(quitar) {
+      const eans = [...new Set(this.asig.texto.split(/[\s,;]+/).filter(Boolean))];
+      if (!eans.length) return this.avisar("Pegá al menos un EAN", true);
+      await this.asigEnviar({ modo: "eans", eans }, quitar);
+    },
+    async asigEnviar(body, quitar) {
+      const A = this.asig;
+      A.enviando = true;
+      await this.intentar(async () => {
+        const r = await this.api(`/admin/categorias/${A.cat.id}/${quitar ? "quitar" : "asignar"}`, { method: "POST", body });
+        const n = (x) => x.toLocaleString("es-AR");
+        this.avisar(`${n(r.afectados)} producto${r.afectados !== 1 ? "s" : ""} ${quitar ? "sin" : "en"} «${A.cat.nombre}»` +
+          (r.sin_cambio ? ` (${n(r.sin_cambio)} ${quitar ? "no la tenían" : "ya la tenían"})` : "") +
+          (r.no_encontrados.length ? ` · ${n(r.no_encontrados.length)} EAN no encontrados` : ""));
+        A.resultado = r.no_encontrados.length ? r.no_encontrados : null;
+        this.asigLimpiar();
+        if (body.modo === "eans" && A.pegar) A.texto = r.no_encontrados.join("\n");
+        await Promise.all([this.asigBuscar(), this.cargarCategorias()]);
+        this.cargarTablero();
+      });
+      A.enviando = false;
     },
     async cargarAcontecimientos() {
       await this.intentar(async () => { this.acontecimientos = await this.api("/admin/acontecimientos"); });

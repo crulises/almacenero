@@ -187,6 +187,15 @@ Los volcados enormes de OFF/SEPA/OSM no se suben así: se leen de la máquina de
 Cambios futuros: columnas nuevas **al final** y sin cambiar el significado de las existentes
 (v2 sigue válido); cualquier cambio de significado o de forma = `v3`.
 
+## 7.1 Lo que este formato NO lleva: categorías
+
+`catalogo_curado_v1/v2` describe **productos** y no incluye las **categorías** (rubros) ni qué producto está en
+cuál: son por instalación (ids propios) y se asignan desde el panel (corte 25). Un catálogo importado llega sin
+clasificar. **Pendiente obligatorio antes de cerrar el release 0.2.x:** un intercambio propio,
+`categorias_intercambio_v1` (EAN + nombre de categoría, por nombre sin distinguir mayúsculas, parecido a
+`locales_intercambio_v1`), con export, import en simulacro, reglas de convergencia, hash, comandos `make`,
+panel y tests. El respaldo propio de la base (`make db-dump`) sí las incluye.
+
 ## 8. Locales (`locales_intercambio_v1`)
 
 Los **locales validados** también se pueden llevar de una instalación a otra con el mismo criterio
