@@ -493,7 +493,7 @@
           </select>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>EAN</th><th>Nombre</th><th>Marca</th><th>Tamaño</th><th>Unidad</th><th>Origen</th><th>Calidad</th><th>Bloqueados</th><th>Conflictos</th><th></th></tr></thead>
+          <thead><tr><th>EAN</th><th>Nombre</th><th>Marca</th><th>Tamaño</th><th>Unidad</th><th>Origen</th><th>Calidad</th><th>Categorías</th><th>Bloqueados</th><th>Conflictos</th><th></th></tr></thead>
           <tbody>
             <template x-for="p in sec.productos.items" :key="p.id">
               <tr>
@@ -509,6 +509,10 @@
                 <td x-text="p.origen"></td>
                 <td><span class="badge" :class="{ok: p.estado_calidad === 'completo', aviso: p.estado_calidad === 'parcial', baja: p.estado_calidad === 'dudoso' || p.estado_calidad === 'descartado'}"
                       :title="p.calidad_motivos.join(', ')" x-text="p.estado_calidad ? p.estado_calidad + ' ' + p.calidad : 'sin evaluar'"></span></td>
+                <td>
+                  <template x-for="c in p.categorias" :key="c.id"><span class="badge" x-text="c.nombre"></span></template>
+                  <a href="#" class="suave" x-show="p.sin_categoria" @click.prevent="verCalidad({motivo: 'sin_categoria'})" title="Ver todos los que no tienen categoría">sin categoría</a>
+                </td>
                 <td class="suave" x-text="p.campos_bloqueados.join(', ')"></td>
                 <td><a href="#" x-show="p.conflictos_pendientes" @click.prevent="irCatalogo('conflictos')" x-text="p.conflictos_pendientes"></a></td>
                 <td><button class="primario" @click="abrir('producto', p.id)">Ficha</button></td>
@@ -554,6 +558,7 @@
                   <template x-for="c in diffSug(s)" :key="c.campo">
                     <div><b x-text="c.campo"></b>: <span class="suave" x-show="s.tipo !== 'alta'" x-text="(c.actual ?? '—') + ' →'"></span> <span x-text="c.nuevo ?? '—'"></span></div>
                   </template>
+                  <div x-show="s.categorias.length"><b>categorías</b>: <span x-text="s.categorias.map((c) => c.nombre).join(', ')"></span></div>
                 </td>
                 <td><span x-text="s.motivo"></span>
                   <div class="suave" x-show="s.estado !== 'pendiente'" x-text="s.estado + (s.resuelto_por_alias ? ' por ' + s.resuelto_por_alias : '') + (s.nota_resolucion ? ': ' + s.nota_resolucion : '')"></div></td>
@@ -598,6 +603,12 @@
                 <label>Unidad <select x-model="alta.b.tamano_unidad"><option value="">—</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>u</option></select></label>
                 <label>Pack de <input type="number" min="1" step="1" x-model="alta.b.pack_cantidad"></label>
                 <label>Presentación <input type="text" x-model="alta.b.presentacion" placeholder="botella, lata, caja…"></label>
+              </div>
+              <div class="filas" x-show="!alta.d && categorias.length">
+                <span>Categorías (opcional):</span>
+                <template x-for="c in categorias" :key="c.id">
+                  <label><input type="checkbox" :value="c.id" x-model="alta.cats"> <span x-text="c.nombre"></span></label>
+                </template>
               </div>
               <div class="filas">
                 <button class="primario" :disabled="alta.enviando || !(alta.b.nombre || '').trim()" @click="guardarAlta()" x-text="alta.d ? 'Guardar corrección' : 'Dar de alta'"></button>
@@ -829,6 +840,7 @@
                 </td>
                 <td x-text="c.acontecimientos"></td>
                 <td>
+                  <button @click="abrirAsignar(c)">Asignar productos</button>
                   <button class="primario" @click="renombrarCategoria(c)">Guardar</button>
                   <button class="peligro" @click="borrarCategoria(c)">Borrar</button>
                 </td>
@@ -838,6 +850,88 @@
           </tbody>
         </table></div>
 
+        <!-- ---- Asignar productos a una categoría en masa (corte 25) -->
+        <div class="caja" x-show="asig" x-cloak>
+          <template x-if="asig">
+            <div>
+              <h3>Asignar productos a «<span x-text="asig.cat.nombre"></span>»
+                <span class="suave" x-text="asig.total.toLocaleString('es-AR') + ' productos coinciden'"></span></h3>
+              <div class="filtros">
+                <input type="search" placeholder="Nombre, marca o EAN" x-model="asig.f.q" @input.debounce.400ms="asigBuscar(true)">
+                <input type="text" placeholder="Marca exacta" x-model="asig.f.marca" @input.debounce.400ms="asigBuscar(true)">
+                <select x-model="asig.f.origen" @change="asigBuscar(true)">
+                  <option value="">Cualquier origen</option><option value="off">OFF</option><option value="sepa">SEPA</option><option value="manual">Manual</option>
+                </select>
+                <select x-model="asig.f.estado" @change="asigBuscar(true)">
+                  <option value="">Cualquier calidad (incluye descartados)</option><option value="dudoso">Dudoso</option><option value="descartado">Descartado</option>
+                  <option value="parcial">Parcial</option><option value="completo">Completo</option><option value="sin_evaluar">Sin evaluar</option>
+                </select>
+                <label><input type="checkbox" x-model="asig.f.sinCategoria" @change="asigBuscar(true)"> Solo sin ninguna categoría</label>
+                <label><input type="checkbox" x-model="asig.f.excluirYa" @change="asigBuscar(true)"> Ocultar los que ya la tienen</label>
+                <button @click="asig.pegar = !asig.pegar" x-text="asig.pegar ? 'Cerrar lista de EANs' : 'Pegar lista de EANs'"></button>
+              </div>
+
+              <div class="caja" x-show="asig.pegar">
+                <p class="suave">Pegá los EAN separados por saltos de línea, comas o espacios (hasta 5.000). Asigna o quita sin mirar los filtros de arriba.</p>
+                <textarea rows="5" style="width:100%" class="mono" x-model="asig.texto" placeholder="7790001000011&#10;7790001000028"></textarea>
+                <div class="filas">
+                  <button class="primario" :disabled="asig.enviando" @click="asigPegados(false)">Asignar a esta categoría</button>
+                  <button class="peligro" :disabled="asig.enviando" @click="asigPegados(true)">Quitar de esta categoría</button>
+                  <span class="suave" x-show="asig.resultado" x-text="asig.resultado ? asig.resultado.length + ' EAN no existen: quedaron en la caja' : ''"></span>
+                </div>
+              </div>
+
+              <p class="masivas" x-show="asigPaginaCompleta() && !asig.todos && asig.total > asig.items.length">
+                <span x-text="'Los ' + asig.items.length + ' productos de esta página están seleccionados.'"></span>
+                <button class="primario" @click="asig.todos = true; asig.sel = []" x-text="'Seleccionar los ' + asig.total.toLocaleString('es-AR') + ' que coinciden con el filtro'"></button>
+              </p>
+              <p class="masivas" x-show="asig.todos">
+                <span x-text="'Están seleccionados los ' + asig.total.toLocaleString('es-AR') + ' que coinciden con el filtro' + (asig.excl.length ? ' menos ' + asig.excl.length : '') + '.'"></span>
+                <button @click="asigLimpiar()">Limpiar selección</button>
+              </p>
+
+              <div class="tabla"><table>
+                <thead><tr>
+                  <th><input type="checkbox" :checked="asigPaginaCompleta()" @change="asigMarcarPagina($event.target.checked)" title="Marcar esta página"></th>
+                  <th></th><th>EAN</th><th>Nombre</th><th>Marca</th><th>Calidad</th><th>Categorías</th>
+                </tr></thead>
+                <tbody>
+                  <template x-for="p in asig.items" :key="p.id">
+                    <tr>
+                      <td><input type="checkbox" :checked="asigMarcado(p.ean)" @change="asigAlternar(p.ean)"></td>
+                      <td><img x-show="p.imagen_url" :src="p.imagen_url" alt="" loading="lazy" style="width:32px;height:32px;object-fit:contain"></td>
+                      <td class="mono" x-text="p.ean"></td>
+                      <td x-text="p.nombre"></td>
+                      <td class="suave" x-text="p.marca || ''"></td>
+                      <td><span class="badge" :class="{ok: p.estado_calidad === 'completo', aviso: p.estado_calidad === 'parcial', baja: p.estado_calidad === 'dudoso' || p.estado_calidad === 'descartado'}"
+                            x-text="p.estado_calidad || 'sin evaluar'"></span></td>
+                      <td>
+                        <span class="badge ok" x-show="p.ya_en_categoria">Ya en esta categoría</span>
+                        <template x-for="c in p.categorias.filter((c) => c.id !== asig.cat.id)" :key="c.id"><span class="badge" x-text="c.nombre"></span></template>
+                        <span class="suave" x-show="p.sin_categoria">sin categoría</span>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!asig.items.length && !asig.cargando"><td colspan="7" class="suave">Ningún producto coincide con el filtro.</td></tr>
+                </tbody>
+              </table></div>
+              <div class="pag">
+                <button @click="asigPagina(-1)" :disabled="asig.offset === 0">←</button>
+                <span class="suave" x-text="(asig.total ? asig.offset + 1 : 0) + '–' + (asig.offset + asig.items.length) + ' de ' + asig.total.toLocaleString('es-AR')"></span>
+                <button @click="asigPagina(1)" :disabled="asig.offset + asig.limit >= asig.total">→</button>
+              </div>
+
+              <div class="masivas" x-show="asigCantidad() > 0" style="position:sticky;bottom:0">
+                <b x-text="asigCantidad().toLocaleString('es-AR') + ' producto' + (asigCantidad() !== 1 ? 's' : '') + ' seleccionado' + (asigCantidad() !== 1 ? 's' : '')"></b>
+                <button @click="asigLimpiar()">Limpiar selección</button>
+                <button class="primario" :disabled="asig.enviando" @click="asigEjecutar(false)" x-text="'Asignar a ' + asig.cat.nombre"></button>
+                <button class="peligro" :disabled="asig.enviando" @click="asigEjecutar(true)" x-text="'Quitar de ' + asig.cat.nombre"></button>
+              </div>
+              <button @click="asig = null">Cerrar</button>
+            </div>
+          </template>
+        </div>
+
         <div class="caja" x-show="catProductos.cat">
           <h3>Productos de «<span x-text="catProductos.cat?.nombre"></span>» <span class="suave" x-text="'(' + catProductos.total + ')'"></span></h3>
           <div class="tabla"><table>
@@ -846,7 +940,7 @@
               <template x-for="p in catProductos.items" :key="p.ean">
                 <tr><td class="mono" x-text="p.ean"></td><td x-text="p.nombre"></td><td class="suave" x-text="p.marca || ''"></td></tr>
               </template>
-              <tr x-show="!catProductos.items.length"><td colspan="3" class="suave">Ningún producto todavía. Asignarlos en masa llega en un próximo corte.</td></tr>
+              <tr x-show="!catProductos.items.length"><td colspan="3" class="suave">Ningún producto todavía. Usá «Asignar productos» para clasificarlos en masa.</td></tr>
             </tbody>
           </table></div>
           <button x-show="catProductos.items.length < catProductos.total" @click="masProductosCategoria()">Más</button>
@@ -1160,7 +1254,7 @@
               <span class="suave">Lo que cambies a mano queda bloqueado contra el ETL.</span></div>
             <p>Calidad: <span class="badge" :class="{ok: ficha.d.estado_calidad === 'completo', aviso: ficha.d.estado_calidad === 'parcial', baja: ['dudoso', 'descartado'].includes(ficha.d.estado_calidad)}"
                 x-text="ficha.d.estado_calidad ? ficha.d.estado_calidad + ' ' + ficha.d.calidad + '/100' : 'sin evaluar'"></span>
-              <span class="suave" x-text="ficha.d.calidad_motivos.join(', ')"></span></p>
+              <span class="suave" x-text="ficha.d.calidad_motivos.concat(ficha.d.sin_categoria ? ['sin_categoria'] : []).join(', ')"></span></p>
             <p class="suave" x-show="ficha.d.pack_cantidad || ficha.d.presentacion">
               <span x-show="ficha.d.pack_cantidad" x-text="'Pack de ' + ficha.d.pack_cantidad"></span>
               <span x-show="ficha.d.presentacion" x-text="'· ' + ficha.d.presentacion"></span></p>
