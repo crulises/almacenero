@@ -267,7 +267,14 @@ Diseño en `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`.
   (rango, modo, zoom) es de la pantalla y no se guarda entre sesiones. `GraficoPrecios` recibe `ventana`,
   `base`, `modo` y `onVentana`; sin ellos se comporta como antes. Gestos con `onScale*`: un dedo sin zoom
   recorre los puntos, con zoom los arrastra, dos dedos acercan.
-- No hay cambios de backend: el historial del local ya llega completo y se agrupa en la app.
+- **Interruptores** (`config`, editables en el panel › Configuración › Ajustes, apagados por defecto):
+  `grafico_zoom_activo` (fichas de Rango + pellizco/desplazamiento) y `grafico_promedios_activo` (fichas
+  «Ver» con promedio por mes/año). La app los lee de `GET /config` al abrir el historial
+  (`data/flags_grafico.dart`, `AppDeps.loadFlagsGrafico`); sin red o con error quedan apagados. Con los dos
+  apagados el gráfico es el de antes (sin fichas ni leyenda). El único cambio de backend son esas dos claves
+  en `services/config.py` (y en `seed.sql`); el agrupamiento sigue siendo de la app.
+- `make demo-historial [EAN=...] [LAT=... LNG=...]` carga 2 locales `demo-hist-*` con ~5 años de precios para
+  probar (`supabase/demo_historial.sql`, idempotente); `make demo-historial-borrar` los saca.
 
 ## Acontecimientos y categorías (corte 23)
 

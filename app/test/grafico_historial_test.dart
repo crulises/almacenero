@@ -18,6 +18,8 @@ Future<void> _montar(
   WidgetTester tester,
   List<PrecioHistorial> precios, {
   List<MarcaGrafico> marcas = const [],
+  bool zoom = true,
+  bool promedios = true,
 }) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
@@ -27,6 +29,8 @@ Future<void> _montar(
           precios: precios,
           marcas: marcas,
           ahora: _ahora,
+          zoomActivo: zoom,
+          promediosActivo: promedios,
         ),
       ),
     ),
@@ -173,5 +177,32 @@ void main() {
     await tester.tap(_ficha('Rango', 'Todo'));
     await tester.pump();
     expect(_leyenda(tester), antes);
+  });
+
+  testWidgets('con los dos interruptores apagados no hay fichas ni leyenda', (
+    tester,
+  ) async {
+    await _montar(tester, varios, zoom: false, promedios: false);
+
+    expect(_ficha('Rango', 'Mes'), findsNothing);
+    expect(_ficha('Ver', 'Por mes'), findsNothing);
+    expect(find.byKey(const ValueKey('leyenda-grafico')), findsNothing);
+    expect(find.byType(GraficoPrecios), findsOneWidget);
+    expect(find.text('\$ 1.300'), findsOneWidget);
+  });
+
+  testWidgets('apagar un interruptor deja de valer lo que se había elegido', (
+    tester,
+  ) async {
+    await _montar(tester, varios);
+    await tester.tap(_ficha('Ver', 'Por mes'));
+    await tester.tap(_ficha('Rango', 'Año'));
+    await tester.pump();
+    expect(_leyenda(tester), startsWith('Promedio simple por mes'));
+
+    await _montar(tester, varios, zoom: false, promedios: false);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('leyenda-grafico')), findsNothing);
+    expect(find.text('\$ 900'), findsOneWidget);
   });
 }

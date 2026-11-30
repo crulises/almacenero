@@ -15,6 +15,8 @@ class GraficoHistorial extends StatefulWidget {
     required this.precios,
     this.marcas = const [],
     this.ahora,
+    this.zoomActivo = true,
+    this.promediosActivo = true,
   });
 
   final List<PrecioHistorial> precios;
@@ -22,6 +24,11 @@ class GraficoHistorial extends StatefulWidget {
 
   /// «Hoy», para los rangos que se cuentan hacia atrás; en los tests se fija.
   final DateTime? ahora;
+
+  /// Interruptores del panel: sin `zoomActivo` no hay fichas de rango ni pellizco; sin
+  /// `promediosActivo` no se puede elegir el promedio. Los dos apagados = el gráfico de antes.
+  final bool zoomActivo;
+  final bool promediosActivo;
 
   @override
   State<GraficoHistorial> createState() => _GraficoHistorialState();
@@ -34,8 +41,14 @@ class _GraficoHistorialState extends State<GraficoHistorial> {
   /// El zoom actual dentro del rango; nulo = el rango entero.
   VentanaGrafico? _zoom;
 
+  // Apagado un interruptor, lo que quedó elegido deja de valer.
+  RangoGrafico get _rangoVigente =>
+      widget.zoomActivo ? _rango : RangoGrafico.todo;
+  ModoGrafico get _modoVigente =>
+      widget.promediosActivo ? _modo : ModoGrafico.precios;
+
   VentanaGrafico get _base => ventanaDeRango(
-    _rango,
+    _rangoVigente,
     ahora: widget.ahora ?? DateTime.now(),
     precios: widget.precios,
   );
@@ -52,41 +65,46 @@ class _GraficoHistorialState extends State<GraficoHistorial> {
     final texto = Theme.of(context).textTheme;
     final gris = Theme.of(context).colorScheme.onSurfaceVariant;
     final base = _base;
-    final ventana = _zoom ?? base;
-    final puntos = puntosDelGrafico(widget.precios, _modo, ventana);
+    final ventana = widget.zoomActivo ? (_zoom ?? base) : base;
+    final modo = _modoVigente;
+    final puntos = puntosDelGrafico(widget.precios, modo, ventana);
+    final conControles = widget.zoomActivo || widget.promediosActivo;
     final ultimo = widget.precios.isEmpty
         ? null
         : widget.precios.reduce((a, b) => a.fecha.isAfter(b.fecha) ? a : b);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Fichas<RangoGrafico>(
-          rotulo: 'Rango',
-          valores: RangoGrafico.values,
-          elegido: _rango,
-          etiqueta: (r) => r.etiqueta,
-          alElegir: (r) => setState(() {
-            _rango = r;
-            _zoom = null;
-          }),
-        ),
-        _Fichas<ModoGrafico>(
-          rotulo: 'Ver',
-          valores: ModoGrafico.values,
-          elegido: _modo,
-          etiqueta: (m) => m.etiqueta,
-          alElegir: (m) => setState(() => _modo = m),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(2, 2, 0, 4),
-          child: Text(
-            puntos.isEmpty
-                ? 'Sin precios en este rango'
-                : leyendaGrafico(_modo, puntos, ventana),
-            key: const ValueKey('leyenda-grafico'),
-            style: texto.bodySmall?.copyWith(color: gris),
+        if (widget.zoomActivo)
+          _Fichas<RangoGrafico>(
+            rotulo: 'Rango',
+            valores: RangoGrafico.values,
+            elegido: _rangoVigente,
+            etiqueta: (r) => r.etiqueta,
+            alElegir: (r) => setState(() {
+              _rango = r;
+              _zoom = null;
+            }),
           ),
-        ),
+        if (widget.promediosActivo)
+          _Fichas<ModoGrafico>(
+            rotulo: 'Ver',
+            valores: ModoGrafico.values,
+            elegido: modo,
+            etiqueta: (m) => m.etiqueta,
+            alElegir: (m) => setState(() => _modo = m),
+          ),
+        if (conControles)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 2, 0, 4),
+            child: Text(
+              puntos.isEmpty
+                  ? 'Sin precios en este rango'
+                  : leyendaGrafico(modo, puntos, ventana),
+              key: const ValueKey('leyenda-grafico'),
+              style: texto.bodySmall?.copyWith(color: gris),
+            ),
+          ),
         Expanded(
           child: puntos.isEmpty
               ? Center(
@@ -103,10 +121,12 @@ class _GraficoHistorialState extends State<GraficoHistorial> {
               : GraficoPrecios(
                   precios: widget.precios,
                   marcas: widget.marcas,
-                  modo: _modo,
-                  ventana: ventana,
-                  base: base,
-                  onVentana: (v) => setState(() => _zoom = v),
+                  modo: modo,
+                  ventana: widget.zoomActivo ? ventana : null,
+                  base: widget.zoomActivo ? base : null,
+                  onVentana: widget.zoomActivo
+                      ? (v) => setState(() => _zoom = v)
+                      : null,
                 ),
         ),
       ],

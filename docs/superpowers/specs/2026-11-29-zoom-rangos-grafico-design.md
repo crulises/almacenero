@@ -27,6 +27,12 @@ Arriba del gráfico, dos controles independientes y una línea que dice qué se 
 - Ventana sin precios (p. ej. «Semana» y el último precio es de hace 3 meses): no se muestra un gráfico
   vacío sino «Sin precios en este rango. Último: $X el dd/mm».
 
+## Interruptores (pedido posterior del dueño)
+
+Dos claves de `config`, apagadas por defecto y editables en el panel: `grafico_zoom_activo` (fichas de
+Rango y zoom) y `grafico_promedios_activo` (fichas «Ver»). Con ambas apagadas el gráfico es el de antes. La
+app las lee de `/config` al abrir el historial; sin red quedan apagadas. Datos de prueba: `make demo-historial`.
+
 ## Reglas del promedio (mi llamado)
 
 - Promedio **simple** de los precios cargados dentro del período (mes calendario local / año calendario

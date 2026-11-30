@@ -54,7 +54,10 @@ insert into config (clave, valor, rubro) values
     -- Alias: quién puede cambiarlo (sumar "usuario" para abrirlo a todos), tope diario, bloqueados
     ('alias_editable_por_rol',    '["moderador", "admin"]', null),
     ('alias_max_cambios_por_dia', '3', null),
-    ('alias_bloqueados',          '[]', null)
+    ('alias_bloqueados',          '[]', null),
+    -- Gráfico del historial (corte 24): se prenden desde el panel cuando se quiere mostrar
+    ('grafico_zoom_activo',       'false', null),
+    ('grafico_promedios_activo',  'false', null)
 on conflict do nothing;
 
 -- Invitación de desarrollo (en producción se crea otra: `make invitacion`).

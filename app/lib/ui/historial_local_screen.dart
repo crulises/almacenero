@@ -10,6 +10,7 @@ import '../data/product_repository.dart';
 import '../domain/historial.dart';
 import '../domain/precio.dart';
 import 'escanear_otro.dart';
+import '../data/flags_grafico.dart';
 import 'grafico_historial.dart';
 import 'grafico_precios.dart';
 import 'mapa_local.dart';
@@ -91,9 +92,22 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
         _elegido = locales.isEmpty ? null : locales.first;
       });
       unawaited(_cargarMarcas());
+      unawaited(_cargarFlags());
       if (_elegido != null) await _cargarHistorial();
     } on Object {
       if (mounted) setState(() => _error = true);
+    }
+  }
+
+  /// Interruptores del gráfico (corte 24): hasta saberlos, apagados.
+  FlagsGrafico _flags = FlagsGrafico.apagados;
+
+  Future<void> _cargarFlags() async {
+    try {
+      final flags = await widget.deps.loadFlagsGrafico();
+      if (mounted) setState(() => _flags = flags);
+    } on Object {
+      // Sin saberlo, el gráfico se ve como siempre.
     }
   }
 
@@ -258,7 +272,12 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: GraficoHistorial(precios: historial, marcas: _marcas),
+              child: GraficoHistorial(
+                precios: historial,
+                marcas: _marcas,
+                zoomActivo: _flags.zoom,
+                promediosActivo: _flags.promedios,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 6),

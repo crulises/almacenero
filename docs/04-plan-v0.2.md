@@ -81,6 +81,10 @@ del rango no se dibujan. Solo app (el endpoint de precios puede necesitar agrega
 elige «Ver: Precios / Por mes / Por año», independiente del rango (Semana / Mes / Año / Todo). Sin backend.
 
 **Qué probar en el celular (corte 24):**
+0. Cargar datos con `make demo-historial` (2 locales `demo-hist-*` con 5 años de precios del «Alcohol En
+   Aerosol»; `make demo-historial-borrar` los saca) y, en el panel (Configuración › Ajustes), **prender**
+   `grafico_zoom_activo` y `grafico_promedios_activo` (apagados por defecto: sin eso el gráfico es el de antes).
+   Probar también cada uno por separado.
 1. «Ver historial por local» de un producto: arriba del gráfico hay dos filas de fichas (Rango y Ver) y una
    leyenda. Por defecto: Todo y Precios, igual que antes.
 2. Tocar **Por mes** / **Por año**: la línea pasa a un punto por período y la leyenda dice «Promedio simple
