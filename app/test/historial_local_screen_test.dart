@@ -1,5 +1,6 @@
 import 'package:almacenero/app_deps.dart';
 import 'package:almacenero/data/api_client.dart';
+import 'package:almacenero/data/flags_grafico.dart';
 import 'package:almacenero/data/location_service.dart';
 import 'package:almacenero/data/price_repository.dart';
 import 'package:almacenero/data/product_repository.dart';
@@ -64,6 +65,7 @@ class _Falso {
   final pedidosAcontecimientos = <String>[];
   Object? errorAcontecimientos;
   List<Acontecimiento> acontecimientos = [];
+  FlagsGrafico flags = FlagsGrafico.apagados;
   Ubicacion? ubicacionPedida;
   String? escaneo;
 
@@ -97,6 +99,7 @@ class _Falso {
       }
       return locales;
     },
+    loadFlagsGrafico: () async => flags,
     loadAcontecimientos: (ean) async {
       pedidosAcontecimientos.add(ean);
       final e = errorAcontecimientos;
@@ -329,7 +332,7 @@ void main() {
 
     expect(f.ubicacionPedida, isNull);
     expect(find.text('Super Uno'), findsOneWidget);
-    expect(find.textContaining(' m'), findsNothing);
+    expect(find.textContaining('de vos'), findsNothing);
 
     await tester.tap(find.text('Mapa'));
     await tester.pumpAndSettle();
@@ -406,4 +409,38 @@ void main() {
       expect(grafico.marcas, isEmpty);
     },
   );
+
+  group('interruptores del gráfico (corte 24)', () {
+    testWidgets('apagados (lo normal): el gráfico de siempre, sin fichas', (
+      tester,
+    ) async {
+      await _abrir(tester, _Falso());
+
+      expect(find.byType(GraficoPrecios), findsOneWidget);
+      expect(find.byKey(const ValueKey('ficha-Rango-Mes')), findsNothing);
+      expect(find.byKey(const ValueKey('ficha-Ver-Por mes')), findsNothing);
+      expect(find.byKey(const ValueKey('leyenda-grafico')), findsNothing);
+    });
+
+    testWidgets('con zoom encendido y promedios apagados: solo el rango', (
+      tester,
+    ) async {
+      await _abrir(tester, _Falso()..flags = const FlagsGrafico(zoom: true));
+
+      expect(find.byKey(const ValueKey('ficha-Rango-Mes')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ficha-Ver-Por mes')), findsNothing);
+    });
+
+    testWidgets('con promedios encendidos y zoom apagado: solo el modo', (
+      tester,
+    ) async {
+      await _abrir(
+        tester,
+        _Falso()..flags = const FlagsGrafico(promedios: true),
+      );
+
+      expect(find.byKey(const ValueKey('ficha-Rango-Mes')), findsNothing);
+      expect(find.byKey(const ValueKey('ficha-Ver-Por mes')), findsOneWidget);
+    });
+  });
 }

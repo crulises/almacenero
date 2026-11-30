@@ -56,6 +56,11 @@ DEFAULTS: dict[str, Any] = {
     "alias_editable_por_rol": ["moderador", "admin"],
     "alias_max_cambios_por_dia": 3,
     "alias_bloqueados": [],
+    # Interruptores del gráfico del historial (corte 24). Apagados por defecto: la función se
+    # enciende desde el panel (Configuración › Ajustes) cuando se quiere mostrar. `zoom` = fichas
+    # de rango y zoom; `promedios` = elegir ver promedio por mes o año.
+    "grafico_zoom_activo": False,
+    "grafico_promedios_activo": False,
 }
 
 

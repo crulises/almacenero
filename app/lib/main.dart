@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_deps.dart';
+import 'data/flags_grafico.dart';
 import 'data/api_client.dart';
 import 'data/app_info.dart';
 import 'data/auth_repository.dart';
@@ -115,6 +116,7 @@ void main() {
         loadLocalesDelProducto: precios.localesDelProducto,
         loadHistorialLocal: precios.historialDeLocal,
         loadAcontecimientos: precios.acontecimientosDelProducto,
+        loadFlagsGrafico: () => FlagsGrafico.leer(authed),
         loadVigentes: precios.vigentes,
       ),
     ),

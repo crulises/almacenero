@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
 
 import 'data/app_info.dart';
+import 'data/flags_grafico.dart';
 import 'data/local_repository.dart';
 import 'data/location_service.dart';
 import 'data/price_repository.dart';
@@ -53,6 +54,8 @@ Future<List<PrecioHistorial>> _sinHistorialLocal(
 
 Future<List<Acontecimiento>> _sinAcontecimientos(String ean) async => const [];
 
+Future<FlagsGrafico> _sinFlags() async => FlagsGrafico.apagados;
+
 Future<void> _sinGoogle() async {}
 
 Future<void> _sinEntrarGoogle({String? codigoInvitacion}) async {}
@@ -67,6 +70,7 @@ class AppDeps {
     this.loadLocalesDelProducto = _sinLocalesDelProducto,
     this.loadHistorialLocal = _sinHistorialLocal,
     this.loadAcontecimientos = _sinAcontecimientos,
+    this.loadFlagsGrafico = _sinFlags,
     this.leerRecientes = _sinRecientes,
     this.guardarReciente = _sinGuardar,
     this.refrescarReciente = _sinRefrescar,
@@ -184,6 +188,9 @@ class AppDeps {
 
   /// Los acontecimientos de un producto, para las líneas del gráfico del historial.
   final Future<List<Acontecimiento>> Function(String ean) loadAcontecimientos;
+
+  /// Qué partes del gráfico del historial están encendidas (se prenden desde el panel).
+  final Future<FlagsGrafico> Function() loadFlagsGrafico;
   final Future<List<PrecioVigente>> Function(
     String ean, {
     Ubicacion? ubicacion,

@@ -84,6 +84,14 @@ kilo/litro y comparar productos de distinto tamaño.
   tiene precios de ese producto se dice claro, nunca queda un vacío.
 - Cada precio muestra su fecha y **cuánto subió o bajó contra el anterior en ese local**. El gráfico usa
   escala lineal: no exagera ni esconde un cambio.
+- **Rangos, zoom y promedios (corte 24).** El gráfico muestra por defecto todo lo que hay, con cada precio
+  cargado. La persona puede acotar el rango (semana, mes, año, todo, contados desde hoy), acercar con
+  pellizco y desplazarse, y **elegir** ver un promedio por mes o por año en vez de los precios sueltos. La app
+  nunca cambia sola de uno a otro. Siempre dice qué se está viendo («Precios sueltos · 3 entre 31/10 y
+  29/11», «Promedio simple por mes · 212 precios»); el promedio es simple (no pondera por cuánto duró cada
+  precio) y un período sin precios no tiene punto. Un rango sin precios no queda vacío: dice el último
+  precio conocido y su fecha. Los acontecimientos fuera de lo que se ve no se dibujan. Cada parte (rango y
+  zoom; promedios) tiene un **interruptor en el panel**, apagado por defecto: se muestra cuando se decide.
 - Es una guía, no un tracker financiero: no acumula nada ni sigue gastos.
 - **Acontecimientos (corte 23).** Sobre el gráfico se dibujan, como líneas verticales, hechos con fecha que
   un admin cargó («Aumento de combustibles 30%»), para que se vea qué pudo mover un precio. Al tocar la
