@@ -91,3 +91,13 @@ b.error { color: var(--mal); }
 .barra .eti { font-size: 10px; color: var(--suave); white-space: nowrap; }
 .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
 .aviso-caja { border-color: var(--aviso); }
+
+/* Pestañas (componente único, corte 26) */
+.pestanas { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--borde); margin-bottom: 12px; }
+.pestanas button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 14px; margin-bottom: -1px; cursor: pointer; color: inherit; font: inherit; }
+.pestanas button:hover { background: var(--panel); }
+.pestanas button.activa { border-bottom-color: var(--acento); font-weight: 600; }
+.fila-codigo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
+.fila-codigo input[type="text"], .fila-codigo select { width: auto; }
+.fila-codigo input[type="text"] { width: 10em; }
+.fila-codigo { flex-wrap: nowrap; }

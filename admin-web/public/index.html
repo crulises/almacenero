@@ -36,21 +36,17 @@
 
     <main>
       <h1 x-text="TITULOS[vista]"></h1>
-      <div class="filtros" x-show="vista === 'catalogo'">
-        <button :class="{primario: subcatalogo === 'productos'}" @click="irCatalogo('productos')">Productos</button>
-        <button :class="{primario: subcatalogo === 'sugerencias'}" @click="irCatalogo('sugerencias')">
-          Sugerencias <span class="badge mal" x-show="pendientesSugerencias > 0" x-text="pendientesSugerencias + ' pendientes'"></span>
-        </button>
-        <button :class="{primario: subcatalogo === 'alta'}" @click="irCatalogo('alta')">Alta / corrección por EAN</button>
-        <button :class="{primario: subcatalogo === 'conflictos'}" @click="irCatalogo('conflictos')">
-          Conflictos del ETL <span class="badge mal" x-show="pendientesConflictos > 0" x-text="pendientesConflictos + ' pendientes'"></span>
-        </button>
-      </div>
-
-      <div class="filtros" x-show="vista === 'config'">
-        <button :class="{primario: subconfig === 'ajustes'}" @click="irConfig('ajustes')">Ajustes</button>
-        <button :class="{primario: subconfig === 'parametros'}" @click="irConfig('parametros')">Parámetros</button>
-      </div>
+      <!-- Pestañas (componente único, corte 26): cada grupo sale de `pestanas(grupo)` en app.js. -->
+      <template x-for="g in gruposDePestanas" :key="g">
+        <div class="pestanas" role="tablist">
+          <template x-for="t in pestanas(g)" :key="t.id">
+            <button role="tab" :class="{activa: subActiva(g) === t.id}" :aria-selected="subActiva(g) === t.id" @click="irPestana(g, t.id)">
+              <span x-text="t.titulo"></span>
+              <span class="badge mal" x-show="t.badge > 0" x-text="t.badge + ' pendientes'"></span>
+            </button>
+          </template>
+        </div>
+      </template>
 
       <!-- ===================================================== DASHBOARD (inicio) -->
       <section x-show="vista === 'dashboard'">
@@ -597,12 +593,13 @@
               </template>
               <div class="form">
                 <label>Nombre <input type="text" x-model="alta.b.nombre"></label>
-                <label>Marca <input type="text" list="marcas-sug" x-model="alta.b.marca" @input.debounce.300ms="marcasLike()"></label>
-                <datalist id="marcas-sug"><template x-for="m in alta.marcas" :key="m"><option :value="m"></option></template></datalist>
+                <label>Marca <input type="text" list="marcas-sug" x-model="alta.b.marca" @input.debounce.300ms="sugerirMarca(alta.b.marca)"></label>
+                <datalist id="marcas-sug"><template x-for="m in marcasSug" :key="m"><option :value="m"></option></template></datalist>
+                <datalist id="lista-envases"><template x-for="n in envasesLista" :key="n"><option :value="n"></option></template></datalist>
                 <label>Tamaño <input type="number" step="any" x-model="alta.b.tamano_valor"></label>
                 <label>Unidad <select x-model="alta.b.tamano_unidad"><option value="">—</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>u</option></select></label>
                 <label>Pack de <input type="number" min="1" step="1" x-model="alta.b.pack_cantidad"></label>
-                <label>Presentación <input type="text" x-model="alta.b.presentacion" placeholder="botella, lata, caja…"></label>
+                <label>Presentación <input type="text" list="lista-envases" x-model="alta.b.presentacion" placeholder="botella, lata, caja…"></label>
               </div>
               <div class="filas" x-show="!alta.d && categorias.length">
                 <span>Categorías (opcional):</span>
@@ -656,11 +653,11 @@
               <p class="suave">Conflicto en <b x-text="edicion.c.campo"></b>: A = <b x-text="edicion.c.valor_a"></b>, B = <b x-text="edicion.c.valor_b"></b>. Corregí los datos; lo que cargues queda <b>bloqueado</b> contra el ETL y se cierran los conflictos de ese campo.</p>
               <div class="form">
               <label><span>Nombre</span><input type="text" x-model="edicion.f.nombre" maxlength="200"></label>
-              <label><span>Marca</span><input type="text" x-model="edicion.f.marca" maxlength="100"></label>
+              <label><span>Marca</span><input type="text" list="marcas-sug" x-model="edicion.f.marca" maxlength="100" @input.debounce.300ms="sugerirMarca(edicion.f.marca)"></label>
               <label><span>Tamaño</span><input type="number" step="any" min="0" x-model="edicion.f.tamano_valor"></label>
               <label><span>Unidad</span><select x-model="edicion.f.tamano_unidad"><option value="">—</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">l</option><option value="u">u</option></select></label>
               <label><span>Pack de</span><input type="number" min="2" x-model="edicion.f.pack_cantidad"></label>
-              <label><span>Presentación</span><input type="text" x-model="edicion.f.presentacion" maxlength="40"></label>
+              <label><span>Presentación</span><input type="text" list="lista-envases" x-model="edicion.f.presentacion" maxlength="40"></label>
               <label><span>Motivo (opcional)</span><input type="text" x-model="edicion.f.motivo" maxlength="300"></label>
               <div>
                 <button class="primario" @click="guardarEdicion()">Guardar y resolver</button>
@@ -819,9 +816,15 @@
 
       <!-- ============================================ CONFIG › PARÁMETROS -->
       <section x-show="vista === 'config' && subconfig === 'parametros'">
-        <p class="suave">Los parámetros son lo que el sistema necesita para funcionar en este lugar. Acá van a ir también
-          envases, marcas y abreviaturas.</p>
+        <p class="suave">Los parámetros son lo que el sistema necesita para funcionar en este lugar: categorías y los
+          diccionarios con los que se normaliza el catálogo (envases, marcas, abreviaturas).</p>
+        <div class="caja aviso-caja" x-show="par.estado && par.estado.pendiente && subparametros !== 'categorias'" x-cloak>
+          <p><b>Hay cambios que todavía no se aplicaron al catálogo.</b> Los productos ya cargados siguen como estaban hasta
+            correr <b>Renormalizar</b> (probá primero el simulacro y mirá cuántos cambiarían).
+            <a href="#" @click.prevent="cambiarVista('etl')">Ir a ETL</a></p>
+        </div>
 
+        <div x-show="subparametros === 'categorias'">
         <h3>Categorías</h3>
         <p class="suave">Una categoría es lo mismo que un rubro (Lácteos, Combustibles…). Un producto puede tener varias.
           Sirven para acotar los acontecimientos del gráfico: uno acotado solo se ve en productos de esa categoría.</p>
@@ -945,6 +948,148 @@
           </table></div>
           <button x-show="catProductos.items.length < catProductos.total" @click="masProductosCategoria()">Más</button>
           <button @click="catProductos.cat = null">Cerrar</button>
+        </div>
+        </div>
+
+        <!-- ================================================== Envases (corte 26) -->
+        <div x-show="subparametros === 'envases'" x-cloak>
+          <p class="suave">Un <b>tipo de envase</b> es cómo se llama la presentación de un producto («botella», «lata»).
+            Cada tipo tiene los <b>códigos y palabras</b> que el normalizador reconoce: los códigos de la fuente (SEPA: <code>bot</code>,
+            <code>lat</code>) y las palabras sueltas en el nombre («spray», «aerosol»). La columna «En el nombre» dice cómo se usa:
+            <b>0</b> solo es código de la fuente; <b>1</b> la palabra suelta también es el envase si el nombre trae un tamaño (se saca del
+            nombre y pasa a presentación); <b>2</b> igual, y además si es la última palabra del nombre.
+            Los formularios de presentación sugieren esta lista.</p>
+          <form class="filtros" @submit.prevent="parCrearTipo()">
+            <input type="text" maxlength="40" placeholder="Nuevo tipo de envase" x-model="par.tipoNuevo" required>
+            <button class="primario" type="submit">Agregar</button>
+          </form>
+          <div class="tabla"><table>
+            <thead><tr><th>Tipo</th><th>Productos</th><th>Códigos y palabras</th><th></th></tr></thead>
+            <tbody>
+              <template x-for="t in par.envases" :key="t.id">
+                <tr>
+                  <td><input type="text" maxlength="40" x-model="t.nombre"></td>
+                  <td x-text="t.productos"></td>
+                  <td>
+                    <template x-for="c in t.codigos" :key="c.id">
+                      <div class="fila-codigo">
+                        <input type="text" maxlength="30" size="10" x-model="c.codigo">
+                        <label class="suave">En el nombre
+                          <select x-model.number="c.en_nombre"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+                        </label>
+                        <button @click="parGuardarCodigo(t, c)">Guardar</button>
+                        <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
+                      </div>
+                    </template>
+                    <form class="fila-codigo" @submit.prevent="parCrearCodigo(t)">
+                      <input type="text" maxlength="30" size="10" placeholder="código o palabra" x-model="t.codNuevo" required>
+                      <select x-model.number="t.enNuevo"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+                      <button type="submit">Agregar código</button>
+                    </form>
+                  </td>
+                  <td>
+                    <button class="primario" @click="parGuardarTipo(t)">Guardar</button>
+                    <button class="peligro" @click="parBorrarTipo(t)">Borrar</button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="!par.envases.length"><td colspan="4" class="suave">Todavía no hay tipos de envase.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <!-- ================================================== Marcas (corte 26) -->
+        <div x-show="subparametros === 'marcas'" x-cloak>
+          <p class="suave">Cada <b>alias</b> apunta a una <b>marca</b> canónica. Se compara sin mayúsculas, acentos ni signos:
+            «Nestlé.» y «NESTLE» son el mismo alias. Una marca solo se corrige si está acá; los formularios la sugieren mientras se escribe.</p>
+          <form class="filtros" @submit.prevent="parCrearMarca()">
+            <input type="text" maxlength="80" placeholder="Alias (como llega)" x-model="par.marNueva.alias" required>
+            <input type="text" maxlength="80" placeholder="Marca canónica" x-model="par.marNueva.marca" required>
+            <button class="primario" type="submit">Agregar</button>
+          </form>
+          <div class="filtros">
+            <input type="search" placeholder="Buscar alias o marca" x-model="par.marcas.q" @input.debounce.400ms="parMarcas(true)">
+            <span class="suave" x-text="par.marcas.total.toLocaleString('es-AR') + ' alias'"></span>
+          </div>
+          <div class="tabla"><table>
+            <thead><tr><th>Alias</th><th>Marca</th><th></th></tr></thead>
+            <tbody>
+              <template x-for="m in par.marcas.items" :key="m.id">
+                <tr>
+                  <td><input type="text" maxlength="80" x-model="m.alias"></td>
+                  <td><input type="text" maxlength="80" x-model="m.marca"></td>
+                  <td>
+                    <button class="primario" @click="parGuardarMarca(m)">Guardar</button>
+                    <button class="peligro" @click="parBorrarMarca(m)">Borrar</button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="!par.marcas.items.length"><td colspan="3" class="suave">Sin resultados.</td></tr>
+            </tbody>
+          </table></div>
+          <div class="filtros">
+            <button :disabled="par.marcas.offset === 0" @click="parMarcasPagina(-1)">‹ Anterior</button>
+            <span class="suave" x-text="'Página ' + (Math.floor(par.marcas.offset / par.marcas.limit) + 1)"></span>
+            <button :disabled="par.marcas.offset + par.marcas.limit >= par.marcas.total" @click="parMarcasPagina(1)">Siguiente ›</button>
+          </div>
+
+          <h3>Marcas prioritarias</h3>
+          <p class="suave">Si el <b>nombre</b> del producto trae una de estas marcas, manda sobre la marca que informa la fuente cuando esa
+            no está en la lista de alias (típico: la razón comercial o un rubro, «Scj Aire» → Lysoform). Escribila tal como figura en «Marca».</p>
+          <form class="filtros" @submit.prevent="parCrearPrioritaria()">
+            <input type="text" maxlength="80" placeholder="Marca" x-model="par.priNueva" required>
+            <button class="primario" type="submit">Agregar</button>
+          </form>
+          <div class="tabla"><table>
+            <tbody>
+              <template x-for="p in par.prioritarias" :key="p.id">
+                <tr><td x-text="p.marca"></td><td><button class="peligro" @click="parBorrarPrioritaria(p)">Borrar</button></td></tr>
+              </template>
+              <tr x-show="!par.prioritarias.length"><td class="suave">No hay marcas prioritarias.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <!-- ================================================== Abreviaturas (corte 26) -->
+        <div x-show="subparametros === 'abreviaturas'" x-cloak>
+          <p class="suave">Palabras recortadas que el normalizador expande («desinf» → «desinfectante»).
+            <b>Inequívoca</b>: se expande siempre. <b>Con contexto</b>: solo si el nombre trae esas palabras (grupos separados por <code>+</code>,
+            alternativas por <code>|</code>; ej. <code>caf|cafe+mol|molido</code> = «caf» o «cafe» <i>y</i> «mol» o «molido»).
+            <b>Ambigua</b>: si queda sin expandir, el producto queda con el motivo «abreviado» para que lo mire una persona.
+            Un token sin expansión tiene que ser ambiguo.</p>
+          <form class="filtros" @submit.prevent="parCrearAbrev()">
+            <input type="text" maxlength="40" size="10" placeholder="Token" x-model="par.abNueva.token" required>
+            <input type="text" maxlength="80" placeholder="Expansión (vacía = ambigua)" x-model="par.abNueva.expansion">
+            <input type="text" maxlength="200" placeholder="Contexto (opcional)" x-model="par.abNueva.contexto">
+            <label><input type="checkbox" x-model="par.abNueva.ambigua"> Ambigua</label>
+            <button class="primario" type="submit">Agregar</button>
+          </form>
+          <div class="filtros">
+            <input type="search" placeholder="Buscar token o expansión" x-model="par.abQ" @input.debounce.400ms="parAbrev()">
+            <select x-model="par.abTipo" @change="parAbrev()">
+              <option value="">Todas</option><option value="inequivoca">Inequívocas</option>
+              <option value="contexto">Con contexto</option><option value="ambigua">Ambiguas</option>
+            </select>
+            <span class="suave" x-text="par.abrev.length + ' abreviaturas'"></span>
+          </div>
+          <div class="tabla"><table>
+            <thead><tr><th>Token</th><th>Expansión</th><th>Contexto</th><th>Ambigua</th><th></th></tr></thead>
+            <tbody>
+              <template x-for="a in par.abrev" :key="a.id">
+                <tr>
+                  <td><input type="text" maxlength="40" size="10" x-model="a.token"></td>
+                  <td><input type="text" maxlength="80" x-model="a.expansion"></td>
+                  <td><input type="text" maxlength="200" x-model="a.contexto"></td>
+                  <td><input type="checkbox" x-model="a.ambigua"></td>
+                  <td>
+                    <button class="primario" @click="parGuardarAbrev(a)">Guardar</button>
+                    <button class="peligro" @click="parBorrarAbrev(a)">Borrar</button>
+                  </td>
+                </tr>
+              </template>
+              <tr x-show="!par.abrev.length"><td colspan="5" class="suave">Sin resultados.</td></tr>
+            </tbody>
+          </table></div>
         </div>
       </section>
 
@@ -1244,11 +1389,11 @@
             <h3>Datos <span class="mono suave" x-text="ficha.d.ean"></span> <span class="badge" x-text="'origen: ' + ficha.d.origen"></span></h3>
             <div class="form">
               <label>Nombre <input type="text" x-model="ficha.b.nombre"></label>
-              <label>Marca <input type="text" x-model="ficha.b.marca"></label>
+              <label>Marca <input type="text" list="marcas-sug" x-model="ficha.b.marca" @input.debounce.300ms="sugerirMarca(ficha.b.marca)"></label>
               <label>Tamaño <input type="number" step="any" x-model="ficha.b.tamano_valor"></label>
               <label>Unidad <select x-model="ficha.b.tamano_unidad"><option value="">—</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>u</option></select></label>
               <label>Pack de <input type="number" min="1" step="1" x-model="ficha.b.pack_cantidad"></label>
-              <label>Presentación <input type="text" x-model="ficha.b.presentacion" placeholder="botella, lata, caja…"></label>
+              <label>Presentación <input type="text" list="lista-envases" x-model="ficha.b.presentacion" placeholder="botella, lata, caja…"></label>
             </div>
             <div class="filas"><button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar cambios</button>
               <span class="suave">Lo que cambies a mano queda bloqueado contra el ETL.</span></div>
@@ -1307,11 +1452,11 @@
                   <p class="suave">Conflicto en <b x-text="edicion.c.campo"></b>: A = <b x-text="edicion.c.valor_a"></b>, B = <b x-text="edicion.c.valor_b"></b>. Corregí los datos; lo que cargues queda <b>bloqueado</b> contra el ETL y se cierran los conflictos de ese campo.</p>
                   <div class="form">
                   <label><span>Nombre</span><input type="text" x-model="edicion.f.nombre" maxlength="200"></label>
-                  <label><span>Marca</span><input type="text" x-model="edicion.f.marca" maxlength="100"></label>
+                  <label><span>Marca</span><input type="text" list="marcas-sug" x-model="edicion.f.marca" maxlength="100" @input.debounce.300ms="sugerirMarca(edicion.f.marca)"></label>
                   <label><span>Tamaño</span><input type="number" step="any" min="0" x-model="edicion.f.tamano_valor"></label>
                   <label><span>Unidad</span><select x-model="edicion.f.tamano_unidad"><option value="">—</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">l</option><option value="u">u</option></select></label>
                   <label><span>Pack de</span><input type="number" min="2" x-model="edicion.f.pack_cantidad"></label>
-                  <label><span>Presentación</span><input type="text" x-model="edicion.f.presentacion" maxlength="40"></label>
+                  <label><span>Presentación</span><input type="text" list="lista-envases" x-model="edicion.f.presentacion" maxlength="40"></label>
                   <label><span>Motivo (opcional)</span><input type="text" x-model="edicion.f.motivo" maxlength="300"></label>
                   <div>
                     <button class="primario" @click="guardarEdicion()">Guardar y resolver</button>
