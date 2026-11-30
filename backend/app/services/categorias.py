@@ -151,3 +151,30 @@ async def asignar_a_producto(
             {"categorias": [c["nombre"] for c in despues]},
         )  # fmt: skip
         return despues
+
+
+async def agregar_a_producto(
+    conn: asyncpg.Connection, producto_id: UUID, ids: list[UUID]
+) -> list[str]:
+    """Suma categorías a un producto SIN tocar las que ya tiene (alta, sugerencia aprobada).
+    No audita: quien llama lo anota en su propio registro. -> nombres de las agregadas.
+    Una categoría inexistente es un 422."""
+    ids = list(dict.fromkeys(ids))
+    if not ids:
+        return []
+    if await conn.fetchval("select count(*) from categorias where id = any($1)", ids) != len(ids):
+        raise HTTPException(422, "categoría inexistente")
+    nuevas = await conn.fetch(
+        "insert into productos_categorias (producto_id, categoria_id) "
+        "select $1, unnest($2::uuid[]) on conflict do nothing returning categoria_id",
+        producto_id,
+        ids,
+    )
+    nombres = [
+        r["nombre"]
+        for r in await conn.fetch(
+            "select nombre from categorias where id = any($1) order by lower(nombre)",
+            [n["categoria_id"] for n in nuevas],
+        )
+    ]
+    return nombres

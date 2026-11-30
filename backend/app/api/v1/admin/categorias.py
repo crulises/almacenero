@@ -1,15 +1,17 @@
 """Categorías (rubros) desde el panel: `/v1/admin/categorias` (corte 23)."""
 
+from typing import Literal
 from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.api.v1.admin.filtros_catalogo import FiltrosProductos, construir
 from app.api.v1.admin.paginas import Pagina
 from app.auth import Usuario
 from app.db import get_pool
-from app.services import categorias
+from app.services import categorias, clasificacion
 from app.services.permisos import exigir
 
 router = APIRouter(tags=["admin"])
@@ -99,3 +101,55 @@ async def asignar_a_producto(
 ) -> list[dict]:
     """Las categorías de un producto (reemplaza el conjunto; vacío = sin categorías)."""
     return await categorias.asignar_a_producto(pool, admin.id, producto_id, body.categoria_ids)
+
+
+class MasaIn(BaseModel):
+    """Qué productos: una lista de EANs (`eans`) o los resultados de un filtro (`query`)."""
+
+    modo: Literal["eans", "query"]
+    eans: list[str] = Field(default_factory=list)
+    filtros: FiltrosProductos = Field(default_factory=FiltrosProductos)
+    excluir_eans: list[str] = Field(default_factory=list)
+
+
+class MasaOut(BaseModel):
+    encontrados: int  # productos que cumplen lo pedido
+    afectados: int  # a los que de verdad se les agregó / quitó la categoría
+    sin_cambio: int  # ya la tenían (asignar) o no la tenían (quitar)
+    no_encontrados: list[str]  # EAN que no existen (solo modo `eans`)
+
+
+async def _masa(
+    categoria_id: UUID, body: MasaIn, admin: Usuario, pool: asyncpg.Pool, quitar: bool
+) -> MasaOut:
+    if body.modo == "eans":
+        r = await clasificacion.por_eans(pool, admin.id, categoria_id, body.eans, quitar)
+    else:
+        c = construir(body.filtros)
+        r = await clasificacion.por_filtro(
+            pool, admin.id, categoria_id, c.condiciones, c.args, body.excluir_eans, quitar,
+            body.filtros.model_dump(mode="json", exclude_defaults=True),
+        )  # fmt: skip
+    return MasaOut(**r)
+
+
+@router.post("/categorias/{categoria_id}/asignar", response_model=MasaOut)
+async def asignar_en_masa(
+    categoria_id: UUID,
+    body: MasaIn,
+    admin: Usuario = Depends(exigir("categoria.editar")),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> MasaOut:
+    """Agrega la categoría a muchos productos (aditivo e idempotente; los descartados entran)."""
+    return await _masa(categoria_id, body, admin, pool, quitar=False)
+
+
+@router.post("/categorias/{categoria_id}/quitar", response_model=MasaOut)
+async def quitar_en_masa(
+    categoria_id: UUID,
+    body: MasaIn,
+    admin: Usuario = Depends(exigir("categoria.editar")),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> MasaOut:
+    """Saca la categoría de muchos productos (las otras categorías no se tocan)."""
+    return await _masa(categoria_id, body, admin, pool, quitar=True)

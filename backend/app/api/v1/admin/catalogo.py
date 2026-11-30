@@ -8,10 +8,11 @@ from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.api.v1.admin.auditoria import AuditoriaOut, historial
-from app.api.v1.admin.consulta import Consulta, escapar_like
+from app.api.v1.admin.consulta import escapar_like
+from app.api.v1.admin.filtros_catalogo import FiltrosProductos, construir
 from app.api.v1.admin.paginas import Pagina
 from app.api.v1.admin.sugerencias import SugerenciaAdminOut, de_producto
 from app.auth import Usuario
@@ -40,15 +41,25 @@ class ProductoAdminOut(BaseModel):
     calidad: int | None = None
     estado_calidad: str | None = None
     calidad_motivos: list[str] = []
+    imagen_url: str | None = None
+    categorias: list[dict] = []  # [{id, nombre}]
+    sin_categoria: bool = False  # calculado, no es un motivo guardado (corte 25)
+    ya_en_categoria: bool | None = None  # solo con `categoria_id` en la lista
+
+    @field_validator("categorias", mode="before")
+    @classmethod
+    def _json(cls, v):
+        return json.loads(v) if isinstance(v, str) else v
 
 
 ProductoPatch = Cambios  # la corrección directa y la sugerencia dicen lo mismo
 
 
 class ProductoNuevo(Cambios):
-    """Alta simple (Doc 7 §5.1): el EAN y, como mínimo, el nombre."""
+    """Alta simple (Doc 7 §5.1): el EAN y, como mínimo, el nombre. Las categorías, opcionales."""
 
     ean: str = Field(pattern="^[0-9]{8,14}$")
+    categoria_ids: list[UUID] = Field(default_factory=list, max_length=50)
 
     @model_validator(mode="after")
     def _nombre(self):
@@ -87,7 +98,6 @@ class ProductoDetalle(ProductoAdminOut):
     locales_con_precio: int
     historial: list[AuditoriaOut]
     sugerencias: list[SugerenciaAdminOut] = []
-    categorias: list[dict] = []  # [{id, nombre}] (corte 23)
 
 
 class DesbloquearIn(BaseModel):
@@ -124,9 +134,15 @@ _CAMPO_DE_CONFLICTO = {
 _SELECT_PRODUCTO = """
     select p.id, p.ean, p.nombre, p.marca, p.tamano_valor, p.tamano_unidad, p.origen,
            p.campos_bloqueados, p.pack_cantidad, p.presentacion, p.calidad,
-           p.estado_calidad, p.calidad_motivos,
+           p.estado_calidad, p.calidad_motivos, p.imagen_url,
            (select count(*) from conflictos_catalogo c
-             where c.ean = p.ean and c.estado = 'pendiente') as conflictos_pendientes
+             where c.ean = p.ean and c.estado = 'pendiente') as conflictos_pendientes,
+           (select coalesce(json_agg(json_build_object('id', k.id, 'nombre', k.nombre)
+                                     order by lower(k.nombre)), '[]')::text
+              from productos_categorias pc join categorias k on k.id = pc.categoria_id
+             where pc.producto_id = p.id) as categorias,
+           not exists (select 1 from productos_categorias pc
+                        where pc.producto_id = p.id) as sin_categoria
     from productos_canonicos p
 """
 
@@ -138,31 +154,36 @@ async def listar_productos(
     con_conflictos: bool = False,
     estado: str | None = Query(None, pattern="^(completo|parcial|dudoso|descartado|sin_evaluar)$"),
     motivo: str | None = Query(None, max_length=40, pattern="^[a-z_]+$"),
+    marca: str | None = Query(None, max_length=100),
+    sin_categoria: bool = False,
+    sin_esta_categoria: UUID | None = None,
+    categoria_id: UUID | None = Query(None, description="marca `ya_en_categoria` en cada fila"),
     orden: str = Query("nombre", pattern="^(nombre|calidad)$"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     _: Usuario = Depends(exigir("catalogo.editar")),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> Pagina[ProductoAdminOut]:
-    c = Consulta()
-    if origen:
-        c.donde("p.origen = {}", origen)
-    if q and q.strip():
-        t = c.param(f"%{escapar_like(q.strip().lower())}%")
-        c.condiciones.append(
-            f"(lower(p.nombre) like {t} or lower(coalesce(p.marca, '')) like {t} or p.ean like {t})"
+    c = construir(
+        FiltrosProductos(
+            q=q,
+            origen=origen,
+            con_conflictos=con_conflictos,
+            estado=estado,
+            motivo=motivo,
+            marca=marca,
+            sin_categoria=sin_categoria,
+            sin_esta_categoria=sin_esta_categoria,
         )
-    if con_conflictos:
-        c.condiciones.append(
-            "exists (select 1 from conflictos_catalogo c "
-            "where c.ean = p.ean and c.estado = 'pendiente')"
+    )
+    donde = c.where
+    total = await pool.fetchval(f"select count(*) from productos_canonicos p {donde}", *c.args)
+    extra = ""
+    if categoria_id:
+        extra = (
+            ", exists (select 1 from productos_categorias pc where pc.producto_id = p.id "
+            f"and pc.categoria_id = {c.param(categoria_id)}) as ya_en_categoria"
         )
-    if estado == "sin_evaluar":
-        c.condiciones.append("p.estado_calidad is null")
-    elif estado:
-        c.donde("p.estado_calidad = {}", estado)
-    if motivo:
-        c.donde("{} = any (p.calidad_motivos)", motivo)
     # «Dudosos primero»: dudoso, descartado, parcial, completo; en cada uno, el de menor puntaje.
     ordenar = (
         "case p.estado_calidad when 'dudoso' then 0 when 'descartado' then 1 "
@@ -170,11 +191,12 @@ async def listar_productos(
         if orden == "calidad"
         else ""
     )
-    total = await pool.fetchval(f"select count(*) from productos_canonicos p {c.where}", *c.args)
     lim, off = c.param(limit), c.param(offset)
+    select = _SELECT_PRODUCTO.replace(
+        "    from productos_canonicos p", f"{extra}\n    from productos_canonicos p"
+    )
     rows = await pool.fetch(
-        f"{_SELECT_PRODUCTO} {c.where} "
-        f"order by {ordenar}lower(p.nombre), p.id limit {lim} offset {off}",
+        f"{select} {donde} order by {ordenar}lower(p.nombre), p.id limit {lim} offset {off}",
         *c.args,
     )
     return Pagina(total=total, items=[ProductoAdminOut(**dict(r)) for r in rows])
@@ -200,12 +222,17 @@ async def tablero_calidad(
         "select m, count(*) as n from productos_canonicos, unnest(calidad_motivos) m "
         "group by m order by n desc"
     )
+    sin_categoria = await pool.fetchval(
+        "select count(*) from productos_canonicos p where not exists "
+        "(select 1 from productos_categorias pc where pc.producto_id = p.id)"
+    )
     por_estado = {e: 0 for e in (*calidad.ESTADOS, "sin_evaluar")}
     por_estado.update({r["e"]: r["n"] for r in estados})
     return CalidadResumen(
         total=sum(por_estado.values()),
         por_estado=por_estado,
-        por_motivo={r["m"]: r["n"] for r in motivos},
+        # `sin_categoria` se calcula acá, no está en `calidad_motivos` (corte 25).
+        por_motivo={**{r["m"]: r["n"] for r in motivos}, "sin_categoria": sin_categoria},
     )
 
 
@@ -252,6 +279,7 @@ async def crear_producto(
         if await conn.fetchval("select 1 from productos_canonicos where ean = $1", body.ean):
             raise HTTPException(409, "ese EAN ya existe: corregilo en vez de darlo de alta")
         producto_id = await escritura.crear(conn, body.ean, nuevos)
+        nombres = await svc_categorias.agregar_a_producto(conn, producto_id, body.categoria_ids)
         await auditoria.registrar(
             conn,
             admin.id,
@@ -259,7 +287,7 @@ async def crear_producto(
             "producto",
             producto_id,
             None,
-            {"ean": body.ean, **nuevos},
+            {"ean": body.ean, **nuevos, **({"categorias": nombres} if nombres else {})},
             nota="alta manual",
         )
         row = await conn.fetchrow(f"{_SELECT_PRODUCTO} where p.id = $1", producto_id)
@@ -461,7 +489,7 @@ async def editar_y_resolver_conflicto(
 async def _detalle(pool: asyncpg.Pool, donde: str, valor) -> ProductoDetalle:
     row = await pool.fetchrow(
         f"""
-        select x.*, p.imagen_url,
+        select x.*,
                (select count(*) from precios r where r.producto_canonico_id = x.id) as precios,
                (select count(distinct r.local_id) from precios r
                  where r.producto_canonico_id = x.id) as locales_con_precio
@@ -493,7 +521,6 @@ async def _detalle(pool: asyncpg.Pool, donde: str, valor) -> ProductoDetalle:
         conflictos=[ConflictoOut(**dict(c)) for c in conflictos],
         historial=await historial(pool, "producto", row["id"]),
         sugerencias=await de_producto(pool, row["ean"]),
-        categorias=await svc_categorias.de_producto(pool, row["id"]),
     )
 
 
