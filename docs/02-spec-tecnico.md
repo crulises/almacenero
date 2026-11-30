@@ -257,6 +257,25 @@ Diseño en `docs/superpowers/specs/2026-11-26-historial-por-local-design.md`.
 - **La ficha** ya no tiene la sección «Historial de precios» que mezclaba todos los locales.
 - El gráfico acepta `MarcaGrafico` (líneas verticales con texto): son los acontecimientos del corte 23 (abajo).
 
+### Rangos, zoom y promedios (corte 24, solo app)
+- `domain/ventana_grafico.dart` (lógica pura): `RangoGrafico` (semana/mes/año/todo) → `ventanaDeRango`;
+  `ModoGrafico` (precios/por mes/por año); `acotarVentana` (zoom dentro del rango, mínimo 2 días);
+  `puntosDelGrafico` (precios sueltos o **promedio simple** por mes/año calendario en hora local, con
+  cantidad, mínimo y máximo; períodos sin precios no tienen punto; los bordes promedian solo lo que cae en
+  la ventana); `leyendaGrafico` (lo que se dice sobre lo que se ve).
+- `ui/grafico_historial.dart` (`GraficoHistorial`): fichas Rango y Ver + leyenda + `GraficoPrecios`. El estado
+  (rango, modo, zoom) es de la pantalla y no se guarda entre sesiones. `GraficoPrecios` recibe `ventana`,
+  `base`, `modo` y `onVentana`; sin ellos se comporta como antes. Gestos con `onScale*`: un dedo sin zoom
+  recorre los puntos, con zoom los arrastra, dos dedos acercan.
+- **Interruptores** (`config`, editables en el panel › Configuración › Ajustes, apagados por defecto):
+  `grafico_zoom_activo` (fichas de Rango + pellizco/desplazamiento) y `grafico_promedios_activo` (fichas
+  «Ver» con promedio por mes/año). La app los lee de `GET /config` al abrir el historial
+  (`data/flags_grafico.dart`, `AppDeps.loadFlagsGrafico`); sin red o con error quedan apagados. Con los dos
+  apagados el gráfico es el de antes (sin fichas ni leyenda). El único cambio de backend son esas dos claves
+  en `services/config.py` (y en `seed.sql`); el agrupamiento sigue siendo de la app.
+- `make demo-historial [EAN=...] [LAT=... LNG=...]` carga 2 locales `demo-hist-*` con ~5 años de precios para
+  probar (`supabase/demo_historial.sql`, idempotente); `make demo-historial-borrar` los saca.
+
 ## Acontecimientos y categorías (corte 23)
 
 Diseño en `docs/superpowers/specs/2026-11-28-acontecimientos-design.md`. «Acontecimiento» (no «hito»: «evento»

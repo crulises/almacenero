@@ -135,6 +135,8 @@ descripción (al agregar un target, ponele su `## descripción` en la misma lín
   es simulacro salvo `APLICAR=1` (docs/03, «Respaldar y restaurar sin dramas»). `make backup` (pg_dump) sigue.
 - `make etl-worker` — worker local: toma de la cola (DATABASE_URL) los ETL pesados que se lanzan desde el
   panel web (sección ETL; Doc 4 §10-A).
+- `make demo-historial [EAN=...]` / `make demo-historial-borrar` — 2 locales con 5 años de precios para probar el
+  gráfico del historial (corte 24; `supabase/demo_historial.sql`).
 - `make admin-crear EMAIL=...` — crea/promueve un admin con email y contraseña para el panel
   web (http://localhost:8080; `make admin-web` lo reconstruye).
 - `make apk` — APK debug para probar en un celular de la misma red (apunta a la

@@ -1,4 +1,4 @@
-.PHONY: almacen-probar s3-alt-up s3-alt-down help backup restore-test up down migrate seed demo demo-borrar admin admin-crear admin-web invitacion test lint build venv apk etl-off etl-off-muestra etl-off-descargar etl-sepa etl-sepa-descargar etl-sepa-locales etl-osm etl-osm-descargar conflictos catalogo-calidad catalogo-renormalizar catalogo-csv-exportar catalogo-csv-exportar-base catalogo-csv-importar locales-exportar locales-importar etl-worker db-dump db-restore db-lista
+.PHONY: demo-historial demo-historial-borrar almacen-probar s3-alt-up s3-alt-down help backup restore-test up down migrate seed demo demo-borrar admin admin-crear admin-web invitacion test lint build venv apk etl-off etl-off-muestra etl-off-descargar etl-sepa etl-sepa-descargar etl-sepa-locales etl-osm etl-osm-descargar conflictos catalogo-calidad catalogo-renormalizar catalogo-csv-exportar catalogo-csv-exportar-base catalogo-csv-importar locales-exportar locales-importar etl-worker db-dump db-restore db-lista
 
 SHELL := /bin/bash
 VENV := backend/.venv
@@ -57,6 +57,21 @@ demo: ## Datos de demo (3 locales con precios) cerca de LAT/LNG o del último lo
 	[ -n "$$lat" ] || { lat=-34.6037; lng=-58.3816; }; \
 	echo "Demo cerca de $$lat, $$lng"; \
 	psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -v lat=$$lat -v lng=$$lng -f supabase/demo.sql
+
+demo-historial: ## Demo del gráfico: 2 locales con 5 años de precios de EAN=... (default: alcohol en aerosol) cerca de LAT/LNG
+	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
+	lat="$(LAT)"; lng="$(LNG)"; ean="$(EAN)"; [ -n "$$ean" ] || ean=7791905023623; \
+	if [ -z "$$lat" ] || [ -z "$$lng" ]; then \
+		p=$$(psql "$$DATABASE_URL" -tA -F' ' -c "select st_y(ubicacion::geometry), st_x(ubicacion::geometry) from locales where creado_por is not null and nombre not like 'demo-%' order by created_at desc limit 1"); \
+		lat=$$(echo $$p | cut -d' ' -f1); lng=$$(echo $$p | cut -d' ' -f2); \
+	fi; \
+	[ -n "$$lat" ] || { lat=-34.6037; lng=-58.3816; }; \
+	echo "Demo del historial ($$ean) cerca de $$lat, $$lng"; \
+	psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -v lat=$$lat -v lng=$$lng -v ean=$$ean -f supabase/demo_historial.sql
+
+demo-historial-borrar: ## Borra solo la demo del historial (locales demo-hist-*)
+	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \
+	psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -c "delete from precios where local_id in (select id from locales where nombre like 'demo-hist-%'); delete from locales where nombre like 'demo-hist-%';"
 
 demo-borrar: ## Borra los datos de demo
 	@set -a; . ./.env 2>/dev/null || . ./.env.example; set +a; \

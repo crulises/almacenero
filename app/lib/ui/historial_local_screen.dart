@@ -10,6 +10,8 @@ import '../data/product_repository.dart';
 import '../domain/historial.dart';
 import '../domain/precio.dart';
 import 'escanear_otro.dart';
+import '../data/flags_grafico.dart';
+import 'grafico_historial.dart';
 import 'grafico_precios.dart';
 import 'mapa_local.dart';
 
@@ -33,10 +35,10 @@ class HistorialLocalScreen extends StatefulWidget {
 class _HistorialLocalScreenState extends State<HistorialLocalScreen>
     with SingleTickerProviderStateMixin {
   /// Alto de los tabs: el mismo que el del mapa de la ficha.
-  static const _altoTabs = 240.0;
+  static const _altoTabs = 330.0;
 
   /// Alto mínimo del cuerpo para fijar la cabecera y desplazar solo la lista.
-  static const _altoMinimoFijo = 640.0;
+  static const _altoMinimoFijo = 730.0;
 
   // «Gráfico» (la principal) es el primer tab y el que se abre; «Mapa» va a la derecha.
   late final _tabs = TabController(length: 2, vsync: this);
@@ -90,9 +92,22 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
         _elegido = locales.isEmpty ? null : locales.first;
       });
       unawaited(_cargarMarcas());
+      unawaited(_cargarFlags());
       if (_elegido != null) await _cargarHistorial();
     } on Object {
       if (mounted) setState(() => _error = true);
+    }
+  }
+
+  /// Interruptores del gráfico (corte 24): hasta saberlos, apagados.
+  FlagsGrafico _flags = FlagsGrafico.apagados;
+
+  Future<void> _cargarFlags() async {
+    try {
+      final flags = await widget.deps.loadFlagsGrafico();
+      if (mounted) setState(() => _flags = flags);
+    } on Object {
+      // Sin saberlo, el gráfico se ve como siempre.
     }
   }
 
@@ -257,7 +272,12 @@ class _HistorialLocalScreenState extends State<HistorialLocalScreen>
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: GraficoPrecios(precios: historial, marcas: _marcas),
+              child: GraficoHistorial(
+                precios: historial,
+                marcas: _marcas,
+                zoomActivo: _flags.zoom,
+                promediosActivo: _flags.promedios,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 6),
