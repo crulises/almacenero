@@ -206,6 +206,10 @@ estado y por motivo, con enlace al listado filtrado): «dudosos primero», para 
 que vale la pena corregir a mano aparezca arriba. Lo corregido a mano queda bloqueado y su
 puntaje se recalcula.
 
+**`sin_categoria` (corte 25) no es parte de la calidad:** es un motivo que el panel *calcula* al consultar
+(el producto no está en ninguna categoría), no se guarda en `calidad_motivos` y **no cambia el puntaje ni
+`estado_calidad`**. Se muestra y se filtra junto a los otros motivos para ir clasificando el catálogo.
+
 ## 7. Idiomas y escrituras no latinas
 
 **Se cargan y se muestran tal cual.** `8801043004398` («시원한 메밀소바», Nongshim, un fideo

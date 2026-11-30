@@ -58,7 +58,10 @@ solo fija el orden y los principios.
 - **Configuración por secciones** (estilo settings de GitHub o el inicio de fly.io): hoy los parámetros
   están sueltos; haría falta una estructura con niveles, lugar para explicaciones, formularios y
   acciones. Proyecto aparte.
-- **Categorías/rubros del catálogo, editables y muchos a muchos** (un producto en varias). Hoy
-  `productos_canonicos` no tiene categoría; los hitos del corte 23 la necesitan para acotarse.
+- **Categorías/rubros del catálogo, editables y muchos a muchos** (un producto en varias): hechas en los cortes
+  23 y 25 (clasificación en masa desde el panel).
+- **Pendiente obligatorio antes de cerrar el release 0.2.x:** llevar las **categorías al formato de intercambio**
+  (`categorias_intercambio_v1`: EAN + nombre, como `locales_intercambio_v1`) con export/import, reglas de
+  convergencia, hash, comandos `make`, panel y tests. Hoy `catalogo_curado_v*` no las lleva (Doc 9).
 - **Marca y paleta de colores:** la define otra sesión; la app usa el tema actual, que se cambia en un
   solo lugar.
