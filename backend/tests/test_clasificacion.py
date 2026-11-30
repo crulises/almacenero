@@ -342,7 +342,7 @@ def test_aprobar_con_categoria_borrada_se_ignora_y_se_avisa(client, admin, moder
     r = client.post(f"/v1/admin/sugerencias/{sid}/aprobar", headers=admin)
     assert r.status_code == 200, r.text
     nota = fila(
-        "select nota from auditoria_admin where accion = 'sugerencia.aprobar' order by created_at desc "
-        "limit 1"
+        "select nota from auditoria_admin where accion = 'sugerencia.aprobar' "
+        "order by created_at desc limit 1"
     )[0]
     assert "categoría" in nota
