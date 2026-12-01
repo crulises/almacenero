@@ -136,7 +136,7 @@ nombre y queda `tamano_en_conflicto`.
    expanden solo si el nombre trae palabras que las desambiguan (`ev` → extra virgen con
    «aceite/oliva»; `me`/`su` → medio/suave solo junto a «café molido»; `gira/oliv` →
    `Girasol/Oliva`; `cep dent` → cepillo dental). Sin contexto se dejan como están.
-   **Lo que no se pudo resolver** (un token de `ambiguas.txt` que sigue en el nombre)
+   **Lo que no se pudo resolver** (un token ambiguo que sigue en el nombre)
    recibe el motivo `abreviado` y el producto queda **dudoso**: no se inventa, lo revisa
    una persona desde el tablero.
 9. **Capitalización:** si el nombre es todo MAYÚSCULAS o todo minúsculas → «Título» con
@@ -239,25 +239,29 @@ menos datos: queda `descartado` (`muy_incompleto`, §5) hasta que alguien lo com
 | `7898972607067` (`06:39 VENC:27/12/24`) | cargado | `descartado` (§5). |
 | `7790520995285` (Lysoform) | SEPA: `Desinfect Amb Origin`, `Lysof`, 380 ml; OFF: `Lysoform`, sin tamaño | marca → `Lysoform` (alias `lysof`); el nombre queda abreviado (`abreviado`, `dudoso`). **El 380 ml vs 257 g / 360 cm³ del envase no lo resuelve ningún software**: lo corrige una persona (admin, o moderador por sugerencia) y queda bloqueado. OFF no trae tamaño, así que ni siquiera hay conflicto automático. |
 
-## 9. Diccionarios y lookup (archivos del repo, no código)
+## 9. Diccionarios y lookup (parámetros en la base, editables desde el panel)
 
-- `etl/comun/datos/marcas.csv` — `alias,marca`. Arranca de la **medición**: las 2 000 marcas
-  más frecuentes (cubren la mayor parte de los productos) con su forma canónica, que el
-  dueño revisa de una pasada. Por qué un archivo y no una tabla: el ETL es determinista y
-  reproducible sin base; el archivo se versiona con git y entra en `normalizador_version`.
-  Más adelante puede pasar a una tabla editable desde el panel (sin cambiar el normalizador:
-  solo la fuente del diccionario).
-- `etl/comun/datos/abreviaturas.csv` — `token,expansion`: solo las inequívocas.
-- `etl/comun/datos/abreviaturas_contexto.csv` — `token,expansion,contexto`: se expanden
-  solo con las palabras del contexto en el nombre (`a|b+c`: una de `a|b` Y una de `c`).
-- `etl/comun/datos/ambiguas.txt` — tokens que no se expanden; si quedan, el producto es
-  `dudoso` (`abreviado`).
-- `etl/comun/datos/envases.csv` — `codigo,presentacion,en_nombre` (`BOT,botella`).
-  `en_nombre=2` (`pet`): además se saca si es la última palabra aunque no haya tamaño
-  (`… Ext Virg PET`); `bid`/`bidon` → bidón.
-- `etl/comun/datos/marcas_prioritarias.txt` — marcas que, si el nombre las trae enteras, mandan
-  sobre una marca de la fuente que no está en `marcas.csv` («Scj Aire» → Lysoform si el nombre
-  dice «lysoform»). Una marca rara sin esa palabra en el nombre se respeta.
+Desde el **corte 26** los diccionarios viven en tablas de Postgres y se editan en **Configuración ›
+Parámetros** (los archivos de `etl/comun/datos/` se eliminaron; su contenido es la carga inicial de la
+migración `20261207000001_parametros.sql`). El normalizador sigue siendo una función pura: usa el
+`Parametros` que se le fija con `fijar_parametros()` (`etl/comun/parametros.py`) y el ETL lo carga de la base
+al conectarse (`conectar()`); sin parámetros cargados falla con un error claro. Los diccionarios son **datos**,
+no receta: editarlos **no** sube `NORMALIZADOR_VERSION`. Para llevarlos al catálogo ya cargado hay que correr
+**Renormalizar** (el panel avisa «hay cambios sin aplicar» hasta que corra una con `aplicar`).
+
+- `marcas_alias` (`alias → marca`; `clave` única = el alias sin mayúsculas, acentos ni signos). Arrancó de la
+  **medición**: las 2 000 marcas más frecuentes con su forma canónica.
+- `marcas_prioritarias` — marcas que, si el nombre las trae enteras, mandan sobre una marca de la fuente que
+  no está en `marcas_alias` («Scj Aire» → Lysoform si el nombre dice «lysoform»). Una marca rara sin esa
+  palabra en el nombre se respeta.
+- `abreviaturas` (`token, expansion, contexto, ambigua`): **una sola tabla** para lo que antes eran tres archivos.
+  Con expansión y sin contexto = inequívoca; con `contexto` (`a|b+c`: una de `a|b` Y una de `c`) solo se expande
+  con esas palabras en el nombre; **ambigua** = si el token sigue en el nombre, el producto queda `dudoso`
+  (`abreviado`); una ambigua puede no tener expansión (`desc`) o tenerla con contexto (`cep`).
+- `tipos_envase` (la presentación canónica: `botella`) y `envases_codigos` (`codigo → tipo`, `en_nombre`:
+  0 solo código de la fuente, 1 la palabra suelta también es el envase si el nombre trae tamaño, 2 además si
+  es la última palabra aunque no haya tamaño: `… Ext Virg PET`). Los formularios de presentación sugieren los
+  tipos. `presentacion` sigue siendo texto (puede haber valores anteriores).
 - **Casos de SEPA que el normalizador resuelve** (agregados con el dueño, 2026-11-22):
   - Un punto pegado a un tamaño separa palabras: `Gat.450ml`, `GAT.X500ML`, `D/P.450ml`.
   - `Gat.500` (gatillo + número sin unidad) = 500 ml: un gatillo es de líquido. Suposición
@@ -318,7 +322,7 @@ Corrido sobre los mismos 134 505 productos, sin escribir nada:
 - **`make catalogo-renormalizar [APLICAR=1]`:** normaliza todo el catálogo ya cargado
   (simulacro por defecto) y recalcula la calidad. No toca los campos bloqueados ni el
   contenido de lo cargado a mano. Idempotente: la segunda corrida da 0 cambios. Se vuelve a
-  correr cuando sube `NORMALIZADOR_VERSION` o se edita un diccionario.
+  correr cuando sube `NORMALIZADOR_VERSION` o se edita un parámetro (diccionario).
 - **Corrección a mano:** el backend recalcula la calidad (`backend/app/services/calidad.py`,
   misma fórmula que `puntuar`; `etl/tests/test_calidad_paridad.py` los compara). Lo que la
   persona corrigió y bloqueó ya no se juzga: salen `abreviado`, `marca_en_nombre` y

@@ -297,7 +297,7 @@ ya es la telemetría de `eventos`) y «categoría» = rubro: un concepto, plano.
   **reemplaza** el conjunto; `[]` lo vuelve global); `GET/POST /categorias`, `PATCH/DELETE /categorias/{id}`,
   `GET /categorias/{id}/productos` (solo lectura, paginado). Pantallas: «Acontecimientos» y **Configuración ›
   Parámetros › Categorías** (los *parámetros* son la metadata que el sistema necesita para funcionar en un
-  lugar; el corte 26 suma envases, marcas, abreviaturas y ambiguas).
+  lugar; los de normalización —envases, marcas, abreviaturas— están desde el corte 26, ver «Parámetros editables»).
 - **App:** `domain/acontecimiento.dart` (la fecha se parsea como día **local**), `PriceRepository.
   acontecimientosDelProducto`, `AppDeps.loadAcontecimientos`. `HistorialLocalScreen` los pide **una vez por
   producto** (no por local) y si falla dibuja el historial sin líneas. `GraficoPrecios`: línea tenue con
@@ -414,3 +414,27 @@ La serie 0.1 está en `app/pubspec.yaml` (`version: 0.1.0+1`); `make apk` arma 0
   `.env.example`.
 - Logs: structured logging simple. Observability, más adelante.
 - Nada acoplado a Supabase por nombre en el código propio.
+
+## Parámetros editables (corte 26)
+
+Diseño: `docs/superpowers/specs/2026-11-30-parametros-editables-design.md`. **La base es la fuente de verdad** de los
+diccionarios del normalizador (envases, marcas, abreviaturas); los archivos de `etl/comun/datos/` se borraron y su
+contenido es la carga inicial de la migración `20261207000001_parametros.sql` (Doc 7 §9).
+
+- **Tablas:** `tipos_envase` + `envases_codigos`, `marcas_alias` (`clave` única, la calcula el backend),
+  `marcas_prioritarias`, `abreviaturas` (inequívocas, con contexto y ambiguas en una sola) y `parametros_estado`
+  (`modificado_en`). Auditoría: entidad `parametro` (`parametro.<tabla>.crear|editar|borrar`).
+- **Normalizador:** sigue puro; usa el `Parametros` fijado con `fijar_parametros()`. `etl.comun.catalogo.conectar()`
+  los lee de la base en cada corrida del ETL (el worker toma los vigentes). Sin parámetros cargados, error claro.
+  Los tests de ETL los leen de una base descartable creada con las migraciones (`etl/tests/conftest.py`).
+- **API** (`/v1/admin/parametros`, permiso `parametros.editar`, solo admin): `estado`; `envases` (tipos) y
+  `envases/{id}/codigos`, `envases/codigos/{id}`; `marcas` (con `q`, `limit`, `offset`: son ~1 650);
+  `marcas-prioritarias`; `abreviaturas` (`q`, `tipo=inequivoca|contexto|ambigua`). `GET /v1/admin/catalogo/envases`
+  (lista para los formularios, `catalogo.editar`); `GET /v1/admin/catalogo/marcas` suma las marcas de los parámetros.
+- **«Hay cambios sin aplicar»:** `parametros_estado.modificado_en` frente al inicio de la última ejecución `ok` de
+  `catalogo_renormalizar` con `aplicar = true`. Editar un parámetro **no** reescribe el catálogo: se aplica con
+  «Renormalizar» (simulacro primero). No sube `NORMALIZADOR_VERSION`.
+- **Panel:** **componente de pestañas único** (`pestanas(grupo)` en `app.js`, usado por Catálogo, Configuración y
+  Parámetros) y las pantallas Envases, Marcas (+ prioritarias) y Abreviaturas dentro de Configuración › Parámetros;
+  la presentación y la marca sugieren desde los parámetros en alta, corrección y ficha.
+- La app Flutter no se toca. El intercambio de parámetros entre instalaciones no se hizo (el respaldo propio los incluye).

@@ -32,6 +32,8 @@ Además:
   historial y categorías (vocabulario: «acontecimiento», no «hito»; categoría = rubro). Resumen en Doc 2.
 - `docs/superpowers/specs/2026-11-30-clasificacion-catalogo-design.md` — corte 25 (0.2.x): asignar categorías en masa,
   categoría al alta/sugerencia y `sin_categoria` calculado (resumen en Doc 2).
+- `docs/superpowers/specs/2026-11-30-parametros-editables-design.md` — corte 26 (0.2.x): envases, marcas y abreviaturas pasan
+  de archivos a tablas editables desde el panel; la base es la fuente de verdad (resumen en Doc 2).
 - `docs/03-problemas-soluciones.md` — cómo armar el entorno desde cero y los
   problemas ya vividos (con su solución). **Leelo antes de debuggear un problema
   de entorno, de build o de auth**, y agregale lo nuevo que aparezca (formato

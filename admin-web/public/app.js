@@ -38,6 +38,22 @@ function panel() {
     login: { email: "", password: "", error: "", enviando: false },
     config: [],
     subconfig: "ajustes",  // dentro de Configuración: ajustes | parametros
+    subparametros: "categorias",  // dentro de Parámetros: categorias | envases | marcas | abreviaturas
+    // Parámetros del normalizador (corte 26). Se editan en la fila y se guardan con su botón.
+    par: {
+      estado: null, envases: [], tipoNuevo: "",
+      marcas: { items: [], total: 0, offset: 0, limit: 50, q: "" }, marNueva: { alias: "", marca: "" },
+      prioritarias: [], priNueva: "",
+      abrev: [], abQ: "", abTipo: "", abNueva: { token: "", expansion: "", contexto: "", ambigua: false },
+    },
+    marcasSug: [],  // sugerencias de marca mientras se escribe (todos los formularios)
+    // Cuándo se usa un código/palabra de envase (valor = columna en_nombre de la base).
+    opcionesUso: [
+      { valor: 0, texto: "Solo como código de la fuente" },
+      { valor: 1, texto: "También como palabra en el nombre (si hay tamaño: «spray 250 ml»)" },
+      { valor: 2, texto: "Como palabra en el nombre, y también si va al final sin tamaño" },
+    ],
+    envasesLista: [],  // tipos de envase para los campos de presentación
     categorias: [],  // parámetro «Categorías» (corte 23)
     catNueva: "",
     catProductos: { cat: null, items: [], total: 0 },
@@ -53,7 +69,7 @@ function panel() {
     pendientesConflictos: 0,
     pendientesSugerencias: 0,
     // Alta / corrección simple por EAN (Doc 7 §5.1): buscar → formulario corto.
-    alta: { ean: "", buscado: false, d: null, b: {}, marcas: [], cats: [], enviando: false },
+    alta: { ean: "", buscado: false, d: null, b: {}, cats: [], enviando: false },
     destino: "",
     // Generador de PINs de invitación (un solo uso). `nuevos` = los recién creados.
     pines: { cantidad: 1, nota: "", n: 24, unidad: "h", sinVencimiento: false, nuevos: [], enviando: false },
@@ -178,7 +194,7 @@ function panel() {
       if (v === "config") { this.cargarConfig(); this.cargarReglas(); this.cargarCategorias(); }
       else if (v === "ayuda") this.cargarAyuda();
       else if (!(v === "catalogo" && this.subcatalogo === "alta")) this.cargar(v === "catalogo" ? this.subcatalogo : v);
-      if (v === "catalogo") { this.contarPendientes(); this.cargarTablero(); }
+      if (v === "catalogo") { this.contarPendientes(); this.cargarTablero(); this.cargarEnvasesLista(); }
     },
     async cargarAyuda() {
       if (this.estandares.length) return;
@@ -470,10 +486,13 @@ function panel() {
       a.ean = ean; a.buscado = true; a.cats = [];
       if (!this.categorias.length) this.cargarCategorias();
     },
-    async marcasLike() {
-      const q = (this.alta.b.marca || "").trim();
-      if (q.length < 2) { this.alta.marcas = []; return; }
-      try { this.alta.marcas = await this.api(`/admin/catalogo/marcas?q=${encodeURIComponent(q)}`); } catch {}
+    async sugerirMarca(texto) {
+      const q = (texto || "").trim();
+      if (q.length < 2) { this.marcasSug = []; return; }
+      try { this.marcasSug = await this.api(`/admin/catalogo/marcas?q=${encodeURIComponent(q)}`); } catch {}
+    },
+    async cargarEnvasesLista() {
+      try { this.envasesLista = await this.api("/admin/catalogo/envases"); } catch {}
     },
     cuerpoAlta() {
       const b = this.alta.b, num = (v) => (v === "" || v == null ? null : Number(v));
@@ -542,7 +561,123 @@ function panel() {
     },
 
     // ------------------------------------------- categorías y acontecimientos (corte 23)
-    irConfig(sub) { this.subconfig = sub; },
+    irConfig(sub) {
+      this.subconfig = sub;
+      if (sub === "parametros") this.irParametros(this.subparametros);
+    },
+
+    // ------------------------------------------------ pestañas (componente único, corte 26)
+    // Grupos visibles ahora: Catálogo, Configuración y, dentro de Configuración › Parámetros, las suyas.
+    get gruposDePestanas() {
+      if (this.vista === "catalogo") return ["catalogo"];
+      if (this.vista === "config") return this.subconfig === "parametros" ? ["config", "parametros"] : ["config"];
+      return [];
+    },
+    pestanas(grupo) {
+      const P = {
+        catalogo: [
+          ["productos", "Productos"], ["sugerencias", "Sugerencias", this.pendientesSugerencias],
+          ["alta", "Alta / corrección por EAN"], ["conflictos", "Conflictos del ETL", this.pendientesConflictos],
+        ],
+        config: [["ajustes", "Ajustes"], ["parametros", "Parámetros"]],
+        parametros: [
+          ["categorias", "Categorías"], ["envases", "Envases"], ["marcas", "Marcas"], ["abreviaturas", "Abreviaturas"],
+        ],
+      };
+      return P[grupo].map(([id, titulo, badge]) => ({ id, titulo, badge: badge || 0 }));
+    },
+    subActiva(grupo) { return { catalogo: this.subcatalogo, config: this.subconfig, parametros: this.subparametros }[grupo]; },
+    irPestana(grupo, id) {
+      if (grupo === "catalogo") this.irCatalogo(id);
+      else if (grupo === "config") this.irConfig(id);
+      else this.irParametros(id);
+    },
+
+    // ------------------------------------------------ parámetros del normalizador (corte 26)
+    async irParametros(sub) {
+      this.subparametros = sub;
+      await this.intentar(async () => {
+        this.par.estado = await this.api("/admin/parametros/estado");
+        if (sub === "envases") this.par.envases = await this.api("/admin/parametros/envases");
+        if (sub === "marcas") { await this.parMarcas(); await this.parPrioritarias(); }
+        if (sub === "abreviaturas") await this.parAbrev();
+      });
+    },
+    // Tras editar algo: recargar lo visible y el aviso de «cambios sin aplicar».
+    async parRecargar() { await this.irParametros(this.subparametros); },
+    async parGuardar(ruta, cuerpo, mensaje = "Guardado") {
+      await this.intentar(async () => {
+        await this.api(ruta, { method: "PUT", body: cuerpo });
+        this.avisar(mensaje);
+        await this.parRecargar();
+        this.cargarEnvasesLista();
+      });
+    },
+    async parCrear(ruta, cuerpo, limpiar) {
+      await this.intentar(async () => {
+        await this.api(ruta, { method: "POST", body: cuerpo });
+        limpiar();
+        this.avisar("Agregado");
+        await this.parRecargar();
+        this.cargarEnvasesLista();
+      });
+    },
+    async parBorrar(ruta, pregunta) {
+      if (!confirm(pregunta)) return;
+      await this.intentar(async () => {
+        await this.api(ruta, { method: "DELETE" });
+        this.avisar("Borrado");
+        await this.parRecargar();
+        this.cargarEnvasesLista();
+      });
+    },
+    // Envases
+    parCrearTipo() { return this.parCrear("/admin/parametros/envases", { nombre: this.par.tipoNuevo }, () => { this.par.tipoNuevo = ""; }); },
+    parGuardarTipo(t) { return this.parGuardar(`/admin/parametros/envases/${t.id}`, { nombre: t.nombre }); },
+    parBorrarTipo(t) {
+      const n = t.codigos.length;
+      return this.parBorrar(`/admin/parametros/envases/${t.id}`,
+        `¿Borrar el tipo «${t.nombre}»${n ? ` y sus ${n} código${n === 1 ? "" : "s"}` : ""}? Los productos que ya lo tienen como presentación no cambian.`);
+    },
+    parCrearCodigo(t) {
+      return this.parCrear(`/admin/parametros/envases/${t.id}/codigos`,
+        { codigo: t.codNuevo, en_nombre: Number(t.enNuevo || 0) }, () => { t.codNuevo = ""; });
+    },
+    parGuardarCodigo(t, c) {
+      return this.parGuardar(`/admin/parametros/envases/codigos/${c.id}`, { codigo: c.codigo, en_nombre: c.en_nombre, tipo_envase_id: t.id });
+    },
+    parBorrarCodigo(c) { return this.parBorrar(`/admin/parametros/envases/codigos/${c.id}`, `¿Quitar el código «${c.codigo}»?`); },
+    // Marcas
+    async parMarcas(reiniciar = false) {
+      const m = this.par.marcas;
+      if (reiniciar) m.offset = 0;
+      await this.intentar(async () => {
+        const r = await this.api(`/admin/parametros/marcas?q=${encodeURIComponent(m.q)}&limit=${m.limit}&offset=${m.offset}`);
+        m.items = r.items; m.total = r.total;
+      });
+    },
+    parMarcasPagina(d) { this.par.marcas.offset = Math.max(0, this.par.marcas.offset + d * this.par.marcas.limit); return this.parMarcas(); },
+    parCrearMarca() { return this.parCrear("/admin/parametros/marcas", { ...this.par.marNueva }, () => { this.par.marNueva = { alias: "", marca: "" }; }); },
+    parGuardarMarca(m) { return this.parGuardar(`/admin/parametros/marcas/${m.id}`, { alias: m.alias, marca: m.marca }); },
+    parBorrarMarca(m) { return this.parBorrar(`/admin/parametros/marcas/${m.id}`, `¿Borrar el alias «${m.alias}»?`); },
+    async parPrioritarias() { this.par.prioritarias = await this.api("/admin/parametros/marcas-prioritarias"); },
+    parCrearPrioritaria() { return this.parCrear("/admin/parametros/marcas-prioritarias", { marca: this.par.priNueva }, () => { this.par.priNueva = ""; }); },
+    parBorrarPrioritaria(p) { return this.parBorrar(`/admin/parametros/marcas-prioritarias/${p.id}`, `¿Quitar «${p.marca}» de las prioritarias?`); },
+    // Abreviaturas
+    async parAbrev() {
+      const q = new URLSearchParams();
+      if (this.par.abQ.trim()) q.set("q", this.par.abQ.trim());
+      if (this.par.abTipo) q.set("tipo", this.par.abTipo);
+      await this.intentar(async () => { this.par.abrev = await this.api(`/admin/parametros/abreviaturas?${q}`); });
+    },
+    cuerpoAbrev(a) { return { token: a.token, expansion: a.expansion || null, contexto: a.contexto || null, ambigua: !!a.ambigua }; },
+    parCrearAbrev() {
+      return this.parCrear("/admin/parametros/abreviaturas", this.cuerpoAbrev(this.par.abNueva),
+        () => { this.par.abNueva = { token: "", expansion: "", contexto: "", ambigua: false }; });
+    },
+    parGuardarAbrev(a) { return this.parGuardar(`/admin/parametros/abreviaturas/${a.id}`, this.cuerpoAbrev(a)); },
+    parBorrarAbrev(a) { return this.parBorrar(`/admin/parametros/abreviaturas/${a.id}`, `¿Borrar «${a.token}»?`); },
+
     async cargarCategorias() {
       await this.intentar(async () => { this.categorias = await this.api("/admin/categorias"); });
     },

@@ -20,6 +20,7 @@ from app.db import get_pool
 from app.services import auditoria, calidad
 from app.services import catalogo as escritura
 from app.services import categorias as svc_categorias
+from app.services import parametros as svc_parametros
 from app.services.catalogo import Cambios
 from app.services.permisos import exigir
 
@@ -300,13 +301,28 @@ async def marcas(
     _: Usuario = Depends(exigir("catalogo.editar")),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> list[str]:
-    """Autocompletado de marca para el formulario: las más usadas que empiezan así."""
+    """Autocompletado de marca para el formulario: las marcas de los parámetros (corte 26) y las
+    más usadas del catálogo que empiezan así."""
     rows = await pool.fetch(
-        "select marca from productos_canonicos where lower(marca) like $1 "
-        "group by marca order by count(*) desc, marca limit 10",
+        """
+        select marca from (
+            select marca, 1 as orden, 0::bigint as n from marcas_alias where lower(marca) like $1
+            union all
+            select marca, 2, count(*) from productos_canonicos
+             where lower(marca) like $1 group by marca
+        ) m group by marca order by min(orden), max(n) desc, marca limit 10
+        """,
         f"{escapar_like(q.strip().lower())}%",
     )
     return [r["marca"] for r in rows]
+
+
+@router.get("/catalogo/envases", response_model=list[str])
+async def envases(
+    _: Usuario = Depends(exigir("catalogo.editar")), pool: asyncpg.Pool = Depends(get_pool)
+) -> list[str]:
+    """Lista de tipos de envase para los formularios de presentación (corte 26)."""
+    return await svc_parametros.nombres_de_envases(pool)
 
 
 @router.get("/conflictos", response_model=Pagina[ConflictoOut])

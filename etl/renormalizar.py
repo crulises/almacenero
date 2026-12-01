@@ -5,8 +5,9 @@
 
 Hace falta una vez tras instalar la migración de calidad (el catálogo viejo tiene los
 nombres crudos de las fuentes), y de nuevo cada vez que sube `NORMALIZADOR_VERSION` o se
-edita un diccionario (`etl/comun/datos/`). Es idempotente: sobre lo ya normalizado no
-cambia nada. Respeta los campos bloqueados, salvo el nombre cuando lo cargó una persona
+editan los parámetros (envases, marcas, abreviaturas: panel, Configuración › Parámetros).
+Es idempotente: sobre lo ya normalizado no cambia nada. Respeta los campos bloqueados,
+salvo el nombre cuando lo cargó una persona
 fuera del estándar (Doc 8): ahí se limpia el nombre, se completan los campos vacíos con lo
 que traía adentro y se le deja un aviso a quien lo cargó (sin tocar su karma). El dato
 crudo de cada fuente está en `producto_fuentes`.

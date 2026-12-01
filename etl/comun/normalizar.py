@@ -1,24 +1,23 @@
 """Normalizador determinista de la ficha de producto (Doc 7).
 
 `normalizar(Entrada) -> Salida` es una función PURA: sin red, sin base, sin reloj. Mismo
-input, mismo output. Si cambia una regla o un diccionario, sube `NORMALIZADOR_VERSION`.
+input, mismo output. Si cambia una regla, sube `NORMALIZADOR_VERSION`
+(los diccionarios son datos: se editan en el panel y se aplican con «Renormalizar»).
 
 No inventa: solo quita (tamaño, marca, envase, códigos), reordena, capitaliza y expande lo
-que está en `datos/abreviaturas.csv`. Una marca solo se corrige si está en `datos/marcas.csv`.
+que está en la tabla `abreviaturas`. Una marca solo se corrige si está en `marcas_alias`
+(parámetros editables desde el panel, corte 26; ver `etl/comun/parametros.py`).
 """
 
-import csv
 import re
 import unicodedata
 from dataclasses import dataclass
 from decimal import Decimal
-from functools import lru_cache
-from pathlib import Path
 
+from etl.comun.parametros import clave, parametros
 from etl.comun.tamano import parsear_tamano
 
 NORMALIZADOR_VERSION = 1
-_DATOS = Path(__file__).parent / "datos"
 
 # Estados de calidad (Doc 7 §6).
 COMPLETO, PARCIAL, DUDOSO, DESCARTADO = "completo", "parcial", "dudoso", "descartado"
@@ -54,71 +53,37 @@ class Salida:
 
 
 # ----------------------------------------------------------------------- datos
-def _leer_csv(nombre: str) -> list[list[str]]:
-    with open(_DATOS / nombre, encoding="utf-8", newline="") as f:
-        lineas = (ln for ln in f if ln.strip() and not ln.startswith("#"))
-        filas = list(csv.reader(lineas))
-    return filas[1:] if nombre == "marcas.csv" else filas  # marcas.csv trae cabecera
-
-
-def clave(texto: str) -> str:
-    """Minúsculas, sin acentos ni signos: «Nestlé.» y «NESTLE» dan la misma clave."""
-    s = unicodedata.normalize("NFKD", texto)
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]", "", s.lower())
-
-
-@lru_cache(maxsize=1)
+# Los diccionarios viven en la base (corte 26) y llegan fijados con `fijar_parametros()`.
 def _marcas() -> dict[str, str]:
-    return {clave(a): m for a, m in _leer_csv("marcas.csv") if clave(a)}
+    return parametros().marcas
 
 
-@lru_cache(maxsize=1)
 def _claves_de_marca() -> dict[str, frozenset[str]]:
     """marca canónica -> todas las claves (alias) que apuntan a ella."""
-    por_marca: dict[str, set[str]] = {}
-    for k, m in _marcas().items():
-        por_marca.setdefault(m, set()).add(k)
-    return {m: frozenset(v) for m, v in por_marca.items()}
+    return parametros().claves_de_marca
 
 
-@lru_cache(maxsize=1)
 def _abreviaturas() -> dict[str, str]:
-    return {a.strip().lower(): e.strip() for a, e in _leer_csv("abreviaturas.csv")}
+    return parametros().abreviaturas
 
 
-@lru_cache(maxsize=1)
 def _envases() -> tuple[dict[str, str], dict[str, str], frozenset[str]]:
     """(codigo -> presentacion, palabra-en-nombre -> presentacion, palabras que se sacan
     del final del nombre aunque no haya tamaño)."""
-    filas = _leer_csv("envases.csv")
-    todos = {c: p for c, p, _ in filas}
-    en_nombre = {c: p for c, p, e in filas if e.strip() in ("1", "2")}
-    al_final = frozenset(c for c, _, e in filas if e.strip() == "2")
-    return todos, en_nombre, al_final
+    p = parametros()
+    return p.envases, p.envases_en_nombre, p.envases_al_final
 
 
-@lru_cache(maxsize=1)
 def _abreviaturas_contexto() -> dict[str, tuple[str, tuple[frozenset[str], ...]]]:
-    """token -> (expansión, grupos de contexto). Se expande si TODOS los grupos tienen al
-    menos una de sus palabras en el nombre."""
-    reglas = {}
-    for token, expansion, contexto in _leer_csv("abreviaturas_contexto.csv"):
-        grupos = tuple(frozenset(clave(w) for w in g.split("|")) for g in contexto.split("+"))
-        reglas[token.strip().lower()] = (expansion.strip(), grupos)
-    return reglas
+    return parametros().abreviaturas_contexto
 
 
-@lru_cache(maxsize=1)
 def _ambiguas() -> frozenset[str]:
-    lineas = (_DATOS / "ambiguas.txt").read_text(encoding="utf-8").splitlines()
-    return frozenset(ln.strip() for ln in lineas if ln.strip() and not ln.startswith("#"))
+    return parametros().ambiguas
 
 
-@lru_cache(maxsize=1)
 def _marcas_prioritarias() -> frozenset[str]:
-    lineas = (_DATOS / "marcas_prioritarias.txt").read_text(encoding="utf-8").splitlines()
-    return frozenset(ln.strip() for ln in lineas if ln.strip() and not ln.startswith("#"))
+    return parametros().marcas_prioritarias
 
 
 # ------------------------------------------------------------------ expresiones

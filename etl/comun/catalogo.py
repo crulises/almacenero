@@ -26,6 +26,7 @@ from decimal import Decimal
 import asyncpg
 
 from etl.comun.normalizar import NORMALIZADOR_VERSION, Entrada, Salida, normalizar, puntuar
+from etl.comun.parametros import cargar_parametros
 from etl.comun.resumen import Trazas
 
 DATABASE_URL_LOCAL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
@@ -84,7 +85,15 @@ class Reporte:
 
 async def conectar() -> asyncpg.Connection:
     # Sesión siempre en UTC (docs/04 §11.3): no depende del default del proveedor.
-    return await asyncpg.connect(database_url(), server_settings={"timezone": "UTC"})
+    conn = await asyncpg.connect(database_url(), server_settings={"timezone": "UTC"})
+    # Los parámetros del normalizador (envases, marcas, abreviaturas) viven en la base (corte 26):
+    # cada corrida del ETL toma los vigentes.
+    try:
+        await cargar_parametros(conn)
+    except BaseException:
+        await conn.close()
+        raise
+    return conn
 
 
 _CREAR_STAGING = """

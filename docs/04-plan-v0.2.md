@@ -24,8 +24,8 @@ ya se sabe (la línea de ahorro en la ficha).
 | 23 | **Acontecimientos en el gráfico** | Marcas manuales («Aumento de combustibles 30%») cargadas desde el panel de admin y dibujadas como líneas verticales. Globales por defecto, acotables por categoría; uno por día. Incluye las **categorías** (ABM en el panel y asignarlas **producto por producto** desde su ficha; la asignación en masa es el corte 25). | 22 |
 | 24 | **Zoom y rangos del gráfico** | Elegir el período del historial (última semana, mes, año, todo), hacer zoom y ver un promedio por mes/año cuando hay años de datos. Solo app. | 22 |
 | 25 | **Clasificación del catálogo** (hecho) | Asignar productos a categorías **en masa**, categoría al dar de alta/sugerir (opcional), motivo «sin categoría» en la calidad y filtros del panel. | 23 |
-| 26 | **Parámetros editables** | Configuración › Parámetros: envases (normalizados), marcas, abreviaturas (+ contexto) y ambiguas pasan de archivos a tablas editables desde el panel. | 23 |
-| 27 | **Pulido del panel de admin** | Un componente de pestañas reutilizable (hoy cada subvista copia a mano botones + `x-show`), jerarquía visual y flujos más claros para quien administra. Conviene hacer lo de las pestañas **antes** del 26, que suma subvistas. | 23 |
+| 26 | **Parámetros editables** (hecho) | Configuración › Parámetros: envases (normalizados), marcas, abreviaturas (+ contexto) y ambiguas pasan de archivos a tablas editables desde el panel (la base es la fuente de verdad; los archivos se borraron). Incluye el **componente de pestañas**. | 23 |
+| 27 | **Pulido del panel de admin** | Un componente de pestañas reutilizable (hoy cada subvista copia a mano botones + `x-show`), jerarquía visual y flujos más claros para quien administra. El componente de pestañas ya quedó hecho en el corte 26; queda el resto del pulido. | 23 |
 
 Orden sugerido: A → B → C → D (22 y 23 son independientes de ese orden) (A habilita la identidad que C necesita; D usa lo validado).
 
@@ -118,21 +118,32 @@ la app no cambia (no hay interruptor).
 4. Alta de un producto nuevo con categorías (Catálogo › Alta); como moderador, sugerir con categorías y
    aprobarlas desde la cola.
 
-**Corte 26 — Parámetros editables** (Configuración › Parámetros). *Parámetros* = metadata que el sistema
-necesita para funcionar en un lugar concreto. Hoy viven en archivos de `etl/comun/datos/` (no en la base ni
-en el panel), salvo las categorías del 23:
-- **Envases**: hoy `presentacion` es texto libre («spray», «aerosol», «atomizador»). Tabla de tipos de envase
-  (canónico + sinónimos), precargada desde `envases.csv` y los valores reales de `presentacion`; el alta
-  elige de la lista y el ETL mapea los sinónimos.
-- **Marcas** (`marcas.csv`, alias → marca; el alta del panel ya sugiere mientras se escribe, extenderlo a
-  todos los formularios) y `marcas_prioritarias.txt`.
-- **Abreviaturas**: hoy hay dos archivos (`abreviaturas.csv`, inequívocas, y `abreviaturas_contexto.csv`,
-  que solo se expanden con palabras del contexto). Propuesta: **una sola tabla** con una columna opcional
-  «contexto»: vacío = inequívoca. Es lo que ya dice el dato y se edita en un solo lugar.
-- **Ambiguas** (`ambiguas.txt`): tokens que no se expanden; una tabla de una columna (o una marca
-  «ambigua» en la misma tabla de abreviaturas, a decidir).
-- Más parámetros que aparezcan. Se diseña en su propio brainstorming: pasar de archivos a tablas toca al
-  ETL, al normalizador, `docs/07`, `docs/08` y `docs/09` (qué es fuente de verdad: la base o el archivo).
+**Corte 26 — Parámetros editables** (hecho; Configuración › Parámetros). *Parámetros* = metadata que el sistema
+necesita para funcionar en un lugar concreto. Eran archivos de `etl/comun/datos/`; ahora **la base es la fuente de
+verdad** y los archivos se borraron (su contenido es la carga inicial de la migración). Diseño:
+`docs/superpowers/specs/2026-11-30-parametros-editables-design.md`; detalle técnico en el Doc 2, normalizador en el Doc 7 §9.
+- **Envases**: `tipos_envase` (canónico) + `envases_codigos` (códigos y palabras, con `en_nombre` 0/1/2). Los
+  formularios de presentación sugieren la lista (no se fuerza: `presentacion` sigue siendo texto).
+- **Marcas** (`marcas_alias`) y **marcas prioritarias**: ABM con búsqueda y paginado (~1 650); la marca se sugiere
+  mientras se escribe en el alta, la corrección y la ficha.
+- **Abreviaturas**: una sola tabla (`token, expansion, contexto, ambigua`) en lugar de tres archivos; las ambiguas son
+  una marca, no otra lista.
+- El normalizador sigue puro (`fijar_parametros`); el ETL los lee de la base al conectarse. Editar un parámetro **no**
+  reescribe el catálogo: el panel avisa «hay cambios sin aplicar» hasta correr **Renormalizar** con `aplicar`.
+- **Componente de pestañas** único (`pestanas(grupo)`): Catálogo, Configuración y Parámetros.
+- Pendiente (no es de este corte): intercambio de parámetros entre instalaciones (el respaldo propio los incluye).
+
+**Qué probar en el panel (corte 26)** (primero `make migrate`):
+1. Configuración › Parámetros: las cuatro pestañas (Categorías, Envases, Marcas, Abreviaturas) y que Catálogo y
+   Configuración se ven y navegan igual que antes (con sus globitos de pendientes).
+2. Envases: agregar un tipo y un código; cambiar «En el nombre»; borrar. En Catálogo › Alta, el campo
+   «Presentación» sugiere los tipos.
+3. Marcas: buscar por alias o marca (sin acentos), agregar, editar, borrar; en Catálogo › Alta, escribir una marca
+   sugiere las de los parámetros. Marcas prioritarias: agregar y quitar.
+4. Abreviaturas: filtrar por tipo, agregar una inequívoca, una con contexto y una ambigua; probar que sin expansión
+   exige marcar «ambigua».
+5. Tras cualquier cambio aparece «Hay cambios que todavía no se aplicaron al catálogo». En ETL › Renormalizar, correr
+   primero el simulacro (cuenta qué cambiaría) y después con «aplicar»: el aviso desaparece.
 
 **Corte 27 — Pulido del panel de admin** (pedido del dueño, menos prioritario que lo que ve el usuario de la
 app, pero importante para quien administra). Primero un **componente de pestañas** único (Catálogo, Configuración
