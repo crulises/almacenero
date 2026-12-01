@@ -32,8 +32,13 @@ nav h2 { margin: 0 6px 10px; font-size: 16px; }
 nav button { text-align: left; border-color: transparent; background: transparent; }
 nav button.activo { background: var(--bg); border-color: var(--borde); font-weight: 600; }
 nav .pie { margin-top: auto; color: var(--suave); font-size: 12px; display: grid; gap: 6px; }
-main { padding: 16px 20px; min-width: 0; }
+main { min-width: 0; }
 main h1 { margin: 0 0 12px; font-size: 18px; }
+main h1.titulo-seccion { font-size: 22px; font-weight: 500; padding-bottom: 8px; margin: 4px 0 16px; border-bottom: 1px solid var(--borde); }
+nav .grupo-nav { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 8px; border-bottom: 1px solid var(--borde); }
+nav .grupo-nav:last-of-type { border-bottom: 0; }
+nav .rotulo { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 4px 8px 2px; }
+main { padding: 20px 28px; }
 
 .filtros, .masivas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .masivas { background: var(--panel); border: 1px solid var(--acento); border-radius: 8px; padding: 8px 10px; }
@@ -100,7 +105,7 @@ b.error { color: var(--mal); }
 .aviso-caja { border-color: var(--aviso); }
 
 /* Pestañas (componente único, corte 26) */
-.pestanas { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--borde); margin-bottom: 12px; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 2px; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 0 8px; margin-bottom: 16px; }
 .pestanas button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 14px; margin-bottom: -1px; cursor: pointer; color: inherit; font: inherit; }
 .pestanas button:hover { background: var(--panel); }
 .pestanas button.activa { border-bottom-color: var(--acento); font-weight: 600; }

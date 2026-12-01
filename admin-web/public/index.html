@@ -25,8 +25,13 @@
     <!-- ======================================================== NAVEGACIÓN -->
     <nav>
       <h2>Almacenero</h2>
-      <template x-for="v in Object.keys(TITULOS)" :key="v">
-        <button :class="{activo: vista === v}" @click="cambiarVista(v)"><span x-text="TITULOS[v]"></span> <span class="badge mal" x-show="v === 'catalogo' && pendientes > 0" x-text="pendientes"></span></button>
+      <template x-for="g in GRUPOS_NAV" :key="g.titulo">
+        <div class="grupo-nav">
+          <div class="rotulo" x-show="g.titulo" x-text="g.titulo"></div>
+          <template x-for="v in g.vistas" :key="v">
+            <button :class="{activo: vista === v}" @click="cambiarVista(v)"><span x-text="TITULOS[v]"></span> <span class="badge mal" x-show="v === 'catalogo' && pendientes > 0" x-text="pendientes"></span></button>
+          </template>
+        </div>
       </template>
       <div class="pie">
         <span x-text="sesion?.usuario?.email"></span>
@@ -35,7 +40,7 @@
     </nav>
 
     <main>
-      <h1 x-text="TITULOS[vista]"></h1>
+      <h1 class="titulo-seccion" x-text="TITULOS[vista]"></h1>
       <!-- Pestañas (componente único, corte 26): cada grupo sale de `pestanas(grupo)` en app.js. -->
       <template x-for="g in gruposDePestanas" :key="g">
         <div class="pestanas" role="tablist">

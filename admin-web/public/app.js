@@ -21,6 +21,14 @@ const TITULOS = {
   acontecimientos: "Acontecimientos", etl: "ETL", config: "Configuración", auditoria: "Auditoría", ayuda: "Ayuda",
 };
 
+// Navegación lateral agrupada por tarea (corte 27): lo que más se usa va primero.
+const GRUPOS_NAV = [
+  { titulo: "", vistas: ["dashboard"] },
+  { titulo: "Revisar", vistas: ["catalogo", "precios"] },
+  { titulo: "Gente", vistas: ["invitaciones", "usuarios", "locales"] },
+  { titulo: "Sistema", vistas: ["acontecimientos", "etl", "config", "auditoria", "ayuda"] },
+];
+
 function leerSesion() {
   try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; }
 }
@@ -31,7 +39,7 @@ function panel() {
     sec[n] = { items: [], total: 0, offset: 0, limit: 50, f: { ...d.filtros }, sel: {}, cargando: false };
   }
   return {
-    API, TITULOS, sec,
+    API, TITULOS, GRUPOS_NAV, sec,
     sesion: leerSesion(),
     vista: "dashboard",
     subcatalogo: "productos",  // dentro de Catálogo: productos | sugerencias | alta | conflictos
