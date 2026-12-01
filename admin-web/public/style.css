@@ -22,7 +22,10 @@ input, select { background: var(--panel); border: 1px solid var(--borde); border
 .login h1 { margin: 0 0 4px; font-size: 20px; }
 .error { color: var(--mal); }
 
-.app { display: grid; grid-template-columns: 190px 1fr; min-height: 100vh; }
+/* Contenedor centrado con ancho máximo (corte 27): en monitores anchos el panel no ocupa toda la pantalla. */
+:root { --ancho-max: 1360px; }
+.app { display: grid; grid-template-columns: 190px 1fr; min-height: 100vh; max-width: var(--ancho-max); margin: 0 auto;
+       background: var(--bg); border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); }
 nav { background: var(--panel); border-right: 1px solid var(--borde); padding: 14px 10px;
       display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 nav h2 { margin: 0 6px 10px; font-size: 16px; }
@@ -58,7 +61,8 @@ pre { margin: 0; white-space: pre-wrap; font-size: 12px; max-width: 360px; }
 td.ancho { white-space: normal; }
 
 /* ---- ficha (panel lateral) */
-.velo { position: fixed; inset: 0; background: #0006; z-index: 10; display: flex; justify-content: flex-end; }
+.velo { position: fixed; inset: 0; background: #0006; z-index: 10; display: flex; justify-content: flex-end;
+        padding-right: max(0px, calc((100vw - var(--ancho-max)) / 2)); }
 .ficha { width: min(980px, 96vw); height: 100%; overflow: auto; background: var(--bg); border-left: 1px solid var(--borde); padding: 16px 20px 40px; }
 .ficha header { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -16px; background: var(--bg); padding: 8px 0; z-index: 2; }
 .ficha h2 { margin: 0; font-size: 18px; }
