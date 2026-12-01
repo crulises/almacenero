@@ -100,4 +100,4 @@ b.error { color: var(--mal); }
 .fila-codigo { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
 .fila-codigo input[type="text"], .fila-codigo select { width: auto; }
 .fila-codigo input[type="text"] { width: 10em; }
-.fila-codigo { flex-wrap: nowrap; }
+.fila-codigo select { max-width: 24em; }

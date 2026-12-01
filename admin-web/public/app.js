@@ -47,6 +47,12 @@ function panel() {
       abrev: [], abQ: "", abTipo: "", abNueva: { token: "", expansion: "", contexto: "", ambigua: false },
     },
     marcasSug: [],  // sugerencias de marca mientras se escribe (todos los formularios)
+    // Cuándo se usa un código/palabra de envase (valor = columna en_nombre de la base).
+    opcionesUso: [
+      { valor: 0, texto: "Solo como código de la fuente" },
+      { valor: 1, texto: "También como palabra en el nombre (si hay tamaño: «spray 250 ml»)" },
+      { valor: 2, texto: "Como palabra en el nombre, y también si va al final sin tamaño" },
+    ],
     envasesLista: [],  // tipos de envase para los campos de presentación
     categorias: [],  // parámetro «Categorías» (corte 23)
     catNueva: "",

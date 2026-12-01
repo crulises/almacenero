@@ -953,18 +953,16 @@
 
         <!-- ================================================== Envases (corte 26) -->
         <div x-show="subparametros === 'envases'" x-cloak>
-          <p class="suave">Un <b>tipo de envase</b> es cómo se llama la presentación de un producto («botella», «lata»).
-            Cada tipo tiene los <b>códigos y palabras</b> que el normalizador reconoce: los códigos de la fuente (SEPA: <code>bot</code>,
-            <code>lat</code>) y las palabras sueltas en el nombre («spray», «aerosol»). La columna «En el nombre» dice cómo se usa:
-            <b>0</b> solo es código de la fuente; <b>1</b> la palabra suelta también es el envase si el nombre trae un tamaño (se saca del
-            nombre y pasa a presentación); <b>2</b> igual, y además si es la última palabra del nombre.
-            Los formularios de presentación sugieren esta lista.</p>
+          <p class="suave">Un <b>tipo de envase</b> es el nombre de la presentación («botella», «lata»). Debajo de cada tipo van
+            las <b>formas de reconocerlo</b>: el código que trae la fuente (SEPA: <code>bot</code>, <code>lat</code>) o una palabra que aparece
+            en el nombre del producto («spray», «aerosol»). Para cada una elegí <b>cuándo se usa</b>. Los formularios de presentación sugieren
+            esta lista.</p>
           <form class="filtros" @submit.prevent="parCrearTipo()">
             <input type="text" maxlength="40" placeholder="Nuevo tipo de envase" x-model="par.tipoNuevo" required>
             <button class="primario" type="submit">Agregar</button>
           </form>
           <div class="tabla"><table>
-            <thead><tr><th>Tipo</th><th>Productos</th><th>Códigos y palabras</th><th></th></tr></thead>
+            <thead><tr><th>Tipo</th><th>Productos</th><th>Cómo se reconoce (código o palabra · cuándo se usa)</th><th></th></tr></thead>
             <tbody>
               <template x-for="t in par.envases" :key="t.id">
                 <tr>
@@ -973,18 +971,20 @@
                   <td>
                     <template x-for="c in t.codigos" :key="c.id">
                       <div class="fila-codigo">
-                        <input type="text" maxlength="30" size="10" x-model="c.codigo">
-                        <label class="suave">En el nombre
-                          <select x-model.number="c.en_nombre"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
-                        </label>
+                        <input type="text" maxlength="30" size="10" x-model="c.codigo" title="Código o palabra">
+                        <select x-model.number="c.en_nombre" @change="parGuardarCodigo(t, c)">
+                          <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
+                        </select>
                         <button @click="parGuardarCodigo(t, c)">Guardar</button>
                         <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
                       </div>
                     </template>
                     <form class="fila-codigo" @submit.prevent="parCrearCodigo(t)">
                       <input type="text" maxlength="30" size="10" placeholder="código o palabra" x-model="t.codNuevo" required>
-                      <select x-model.number="t.enNuevo"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
-                      <button type="submit">Agregar código</button>
+                      <select x-model.number="t.enNuevo">
+                        <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
+                      </select>
+                      <button type="submit">Agregar</button>
                     </form>
                   </td>
                   <td>
