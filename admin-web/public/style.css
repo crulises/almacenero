@@ -93,6 +93,9 @@ b.error { color: var(--mal); }
 .leyenda { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 2px 0 8px; }
 .barra .valor { font-size: 11px; }
 .barra .eti { font-size: 10px; color: var(--suave); white-space: nowrap; }
+.dos > .caja { min-width: 0; }
+.dos .caja td { white-space: normal; }
+.dos .caja td.mono, .dos .caja td:last-child { white-space: nowrap; }
 .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
 .aviso-caja { border-color: var(--aviso); }
 

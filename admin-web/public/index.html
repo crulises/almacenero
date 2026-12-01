@@ -140,7 +140,7 @@
                 <table x-show="dash.estrellas.length">
                   <template x-for="e in dash.estrellas" :key="e.ean">
                     <tr><td class="mono" x-text="e.ean"></td><td x-text="e.nombre ? e.nombre + (e.marca ? ' · ' + e.marca : '') : '(fuera del catálogo)'"></td>
-                      <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + ' escaneos'"></td></tr>
+                      <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + (e.escaneos === 1 ? ' escaneo' : ' escaneos')"></td></tr>
                   </template>
                 </table>
                 <p class="suave" x-show="!dash.estrellas.length">Sin escaneos en el período (la app los manda desde la 0.1.x).</p>
