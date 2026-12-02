@@ -114,12 +114,21 @@ b.error { color: var(--mal); }
 .fila-codigo input[type="text"] { width: 10em; }
 .fila-codigo select { max-width: 24em; }
 
-/* Ícono de ayuda ⓘ reutilizable (corte 27) */
-.ayuda { position: relative; display: inline-block; }
-.ayuda-btn { border: 0; background: none; padding: 0 4px; font-size: 16px; color: var(--acento); line-height: 1; }
-.tabla.sin-recorte { overflow: visible; max-height: none; }
-.ayuda-pop { position: absolute; z-index: 20; top: 100%; right: -8px; width: min(440px, 80vw); white-space: normal; text-align: left;
-             background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 20px #0003; font-weight: 400; text-transform: none; }
-.ayuda-pop p { margin: 4px 0; } .ayuda-pop ul { margin: 2px 0 0; padding-left: 18px; }
-.ayuda-op { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 6px; }
-.ayuda-op.sel { background: color-mix(in srgb, var(--acento) 8%, transparent); border-left: 3px solid var(--acento); padding-left: 8px; }
+/* Ayuda compacta (ⓘ) y selector con ayuda por opción (corte 27) */
+.ayuda-btn { border: 0; background: none; padding: 0 4px; font-size: 15px; color: var(--acento); line-height: 1; }
+.sel-ayuda { position: relative; display: inline-block; }
+.sel-btn { min-width: 15em; text-align: left; }
+.sel-menu { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 100%; margin: 2px 0 0; padding: 4px; list-style: none;
+            background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 6px 20px #0003; }
+.sel-menu li { border-radius: 6px; } .sel-menu li.sel { background: color-mix(in srgb, var(--acento) 10%, transparent); }
+.sel-op { display: flex; align-items: center; }
+.sel-pick { flex: 1; text-align: left; border: 0; background: none; padding: 5px 8px; white-space: nowrap; }
+.sel-tip { margin: 0; padding: 0 8px 6px; font-size: 12px; color: var(--suave); max-width: 26em; white-space: normal; }
+.envases { display: grid; gap: 10px; }
+.envase { margin: 0; }
+.envase-cab { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.envase-nombre { font-weight: 600; width: 12em; }
+.envase-acc { margin-left: auto; display: flex; gap: 6px; }
+.envase .fila-codigo { margin: 0 0 4px; }
+.envase .fila-codigo input[type="text"] { width: 10em; }
+button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 0; }

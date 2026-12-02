@@ -21,23 +21,14 @@ const TITULOS = {
   acontecimientos: "Acontecimientos", etl: "ETL", config: "Configuración", auditoria: "Auditoría", ayuda: "Ayuda",
 };
 
-// Textos del ícono ⓘ (componente reutilizable, corte 27): `<span class="ayuda" x-data="{k: 'clave'}">`.
-// Cada opción trae ejemplos concretos de «qué pasa con el nombre si la elijo».
+// Textos de ayuda (ⓘ) del panel, corte 27: breves, una línea y un ejemplo concreto.
 const AYUDAS = {
+  // Una línea por opción: qué pasa con el nombre (ejemplos verificados contra etl/comun/normalizar.py).
   envases_uso: {
-    titulo: "¿Qué pasa con el nombre si elijo cada opción?",
-    intro: "Elegís cuándo el sistema trata una palabra como envase: la saca del nombre y la guarda como presentación.",
     opciones: [
-      { valor: 0, texto: "Solo cuando la fuente lo trae como código",
-        explica: "El código solo se reconoce si viene como sufijo de la fuente (p. ej. «BOT-750-ml.»). Si la palabra aparece suelta en el nombre, el nombre no se toca.",
-        ejemplos: ["«Desodorante Spray 250 ml» queda igual: el nombre sigue diciendo «Spray» y no hay presentación."] },
-      { valor: 1, texto: "También como palabra del nombre, si hay un tamaño",
-        explica: "Si el nombre trae un tamaño (250 ml, 1 L…), la palabra pasa a ser la presentación y sale del nombre. Sin tamaño, no se toca.",
-        ejemplos: ["«Desodorante Spray 250 ml» → nombre «Desodorante», presentación aerosol, 250 ml.",
-                   "«Aceite Oliva Extra Virgen Pet» (sin tamaño) queda igual."] },
-      { valor: 2, texto: "Con tamaño, y también si es la última palabra",
-        explica: "Igual que la anterior, y además la saca cuando es la última palabra del nombre aunque no haya tamaño.",
-        ejemplos: ["«Aceite Oliva Extra Virgen Pet» → nombre «Aceite Oliva Extra Virgen», presentación pet."] },
+      { valor: 0, texto: "Solo código de la fuente", tip: "«Desodorante Spray 250 ml» no cambia: «Spray» sigue en el nombre." },
+      { valor: 1, texto: "Palabra, si hay tamaño", tip: "«Desodorante Spray 250 ml» → «Desodorante», presentación aerosol." },
+      { valor: 2, texto: "Palabra con tamaño, o al final", tip: "«Aceite Oliva Pet» (sin tamaño) → «Aceite Oliva», presentación pet." },
     ],
   },
 };
@@ -78,11 +69,7 @@ function panel() {
     marcasSug: [],  // sugerencias de marca mientras se escribe (todos los formularios)
     // Cuándo se usa un código/palabra de envase (valor = columna en_nombre de la base). Ejemplos verificados
     // contra etl/comun/normalizar.py (con «spray»→aerosol y «pet»→pet).
-    opcionesUso: AYUDAS.envases_uso.opciones.map((o) => ({ valor: o.valor, texto: o.texto })),
-    ejemploUso(valor) {
-      const o = AYUDAS.envases_uso.opciones.find((x) => x.valor === valor);
-      return o ? o.ejemplos[0] : "";
-    },
+    opcionesUso: AYUDAS.envases_uso.opciones,
     envasesLista: [],  // tipos de envase para los campos de presentación
     categorias: [],  // parámetro «Categorías» (corte 23)
     catNueva: "",

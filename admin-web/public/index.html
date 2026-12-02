@@ -958,51 +958,62 @@
 
         <!-- ================================================== Envases (corte 26) -->
         <div x-show="subparametros === 'envases'" x-cloak>
-          <p class="suave">Un <b>tipo de envase</b> es el nombre de la presentación («botella», «lata»). Debajo de cada tipo van
-            las <b>formas de reconocerlo</b>: el código que trae la fuente (SEPA: <code>bot</code>, <code>lat</code>) o una palabra que aparece
-            en el nombre del producto («spray», «aerosol»). Para cada una elegí <b>cuándo se usa</b>. Los formularios de presentación sugieren
-            esta lista.</p>
+          <p class="suave">Cada tipo («botella», «lata») agrupa los códigos o palabras que lo identifican. Tocá el ⓘ de cada opción para ver qué pasa con el nombre.</p>
           <form class="filtros" @submit.prevent="parCrearTipo()">
             <input type="text" maxlength="40" placeholder="Nuevo tipo de envase" x-model="par.tipoNuevo" required>
             <button class="primario" type="submit">Agregar</button>
           </form>
-          <div class="tabla sin-recorte"><table>
-            <thead><tr><th>Tipo</th><th>Productos</th><th>Cómo se reconoce: código o palabra, y cuándo se usa</th><th></th></tr></thead>
-            <tbody>
-              <template x-for="t in par.envases" :key="t.id">
-                <tr>
-                  <td><input type="text" maxlength="40" x-model="t.nombre"></td>
-                  <td x-text="t.productos"></td>
-                  <td>
-                    <template x-for="c in t.codigos" :key="c.id">
-                      <div class="fila-codigo">
-                        <input type="text" maxlength="30" size="10" x-model="c.codigo" title="Código o palabra">
-                        <select x-model.number="c.en_nombre" @change="parGuardarCodigo(t, c)">
-                          <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
-                        </select>
-                        <span class="ayuda" x-data="{a: false, k: 'envases_uso', v: c.en_nombre}"><button type="button" class="ayuda-btn" @click="a = !a" @click.outside="a = false" @keydown.escape="a = false" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><div class="ayuda-pop" x-show="a" x-cloak role="dialog"><b x-text="AYUDAS[k].titulo"></b><p class="suave" x-text="AYUDAS[k].intro"></p><template x-for="o in AYUDAS[k].opciones" :key="o.valor"><div class="ayuda-op" :class="{sel: o.valor === v}"><b x-text="o.texto"></b><p x-text="o.explica"></p><ul><template x-for="e in o.ejemplos" :key="e"><li x-text="e"></li></template></ul></div></template></div></span>
-                        <button @click="parGuardarCodigo(t, c)">Guardar</button>
-                        <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
-                      </div>
+          <div class="envases">
+            <template x-for="t in par.envases" :key="t.id">
+              <div class="caja envase" x-data="{nuevo: false}">
+                <div class="envase-cab">
+                  <input type="text" maxlength="40" x-model="t.nombre" class="envase-nombre" title="Nombre del tipo">
+                  <span class="suave" x-text="t.productos + (t.productos === 1 ? ' producto' : ' productos')"></span>
+                  <span class="envase-acc">
+                    <button @click="parGuardarTipo(t)" title="Guardar el nombre del tipo">Guardar nombre</button>
+                    <button class="peligro" @click="parBorrarTipo(t)">Borrar tipo</button>
+                  </span>
+                </div>
+                <template x-for="c in t.codigos" :key="c.id">
+                  <div class="fila-codigo">
+                    <input type="text" maxlength="30" x-model="c.codigo" @change="parGuardarCodigo(t, c)" title="Código o palabra">
+                    <div class="sel-ayuda" x-data="{ab: false, tip: null}" @click.outside="ab = false; tip = null" @keydown.escape="ab = false; tip = null">
+                  <button type="button" class="sel-btn" @click="ab = !ab"><span x-text="opcionesUso.find(o => o.valor === c.en_nombre).texto"></span> ▾</button>
+                  <ul class="sel-menu" x-show="ab" x-cloak>
+                    <template x-for="o in opcionesUso" :key="o.valor">
+                      <li :class="{sel: o.valor === c.en_nombre}">
+                        <div class="sel-op"><button type="button" class="sel-pick" @click="c.en_nombre = o.valor; parGuardarCodigo(t, c); ab = false; tip = null" x-text="o.texto"></button>
+                          <button type="button" class="ayuda-btn" @click.stop="tip = tip === o.valor ? null : o.valor" aria-label="Qué pasa con el nombre">ⓘ</button></div>
+                        <p class="sel-tip" x-show="tip === o.valor" x-text="o.tip"></p>
+                      </li>
                     </template>
-                    <form class="fila-codigo" @submit.prevent="parCrearCodigo(t)">
-                      <input type="text" maxlength="30" size="10" placeholder="código o palabra" x-model="t.codNuevo" required>
-                      <select x-model.number="t.enNuevo">
-                        <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
-                      </select>
-                      <span class="ayuda" x-data="{a: false, k: 'envases_uso', v: t.enNuevo}"><button type="button" class="ayuda-btn" @click="a = !a" @click.outside="a = false" @keydown.escape="a = false" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><div class="ayuda-pop" x-show="a" x-cloak role="dialog"><b x-text="AYUDAS[k].titulo"></b><p class="suave" x-text="AYUDAS[k].intro"></p><template x-for="o in AYUDAS[k].opciones" :key="o.valor"><div class="ayuda-op" :class="{sel: o.valor === v}"><b x-text="o.texto"></b><p x-text="o.explica"></p><ul><template x-for="e in o.ejemplos" :key="e"><li x-text="e"></li></template></ul></div></template></div></span>
-                      <button type="submit">Agregar</button>
-                    </form>
-                  </td>
-                  <td>
-                    <button class="primario" @click="parGuardarTipo(t)">Guardar</button>
-                    <button class="peligro" @click="parBorrarTipo(t)">Borrar</button>
-                  </td>
-                </tr>
-              </template>
-              <tr x-show="!par.envases.length"><td colspan="4" class="suave">Todavía no hay tipos de envase.</td></tr>
-            </tbody>
-          </table></div>
+                  </ul>
+                </div>
+                    <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
+                  </div>
+                </template>
+                <button type="button" class="enlace" x-show="!nuevo" @click="nuevo = true">+ Agregar código o palabra</button>
+                <form class="fila-codigo" x-show="nuevo" x-cloak @submit.prevent="parCrearCodigo(t).then(() => nuevo = false)">
+                  <input type="text" maxlength="30" placeholder="código o palabra" x-model="t.codNuevo" required>
+                  <div class="sel-ayuda" x-data="{ab: false, tip: null}" @click.outside="ab = false; tip = null" @keydown.escape="ab = false; tip = null">
+                  <button type="button" class="sel-btn" @click="ab = !ab"><span x-text="opcionesUso.find(o => o.valor === t.enNuevo).texto"></span> ▾</button>
+                  <ul class="sel-menu" x-show="ab" x-cloak>
+                    <template x-for="o in opcionesUso" :key="o.valor">
+                      <li :class="{sel: o.valor === t.enNuevo}">
+                        <div class="sel-op"><button type="button" class="sel-pick" @click="t.enNuevo = o.valor; ab = false; tip = null" x-text="o.texto"></button>
+                          <button type="button" class="ayuda-btn" @click.stop="tip = tip === o.valor ? null : o.valor" aria-label="Qué pasa con el nombre">ⓘ</button></div>
+                        <p class="sel-tip" x-show="tip === o.valor" x-text="o.tip"></p>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+                  <button type="submit" class="primario">Agregar</button>
+                  <button type="button" @click="nuevo = false">Cancelar</button>
+                </form>
+              </div>
+            </template>
+            <p class="suave" x-show="!par.envases.length">Todavía no hay tipos de envase.</p>
+          </div>
         </div>
 
         <!-- ================================================== Marcas (corte 26) -->
