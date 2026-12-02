@@ -113,3 +113,13 @@ b.error { color: var(--mal); }
 .fila-codigo input[type="text"], .fila-codigo select { width: auto; }
 .fila-codigo input[type="text"] { width: 10em; }
 .fila-codigo select { max-width: 24em; }
+
+/* Ícono de ayuda ⓘ reutilizable (corte 27) */
+.ayuda { position: relative; display: inline-block; }
+.ayuda-btn { border: 0; background: none; padding: 0 4px; font-size: 16px; color: var(--acento); line-height: 1; }
+.tabla.sin-recorte { overflow: visible; max-height: none; }
+.ayuda-pop { position: absolute; z-index: 20; top: 100%; right: -8px; width: min(440px, 80vw); white-space: normal; text-align: left;
+             background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; box-shadow: 0 6px 20px #0003; font-weight: 400; text-transform: none; }
+.ayuda-pop p { margin: 4px 0; } .ayuda-pop ul { margin: 2px 0 0; padding-left: 18px; }
+.ayuda-op { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 6px; }
+.ayuda-op.sel { background: color-mix(in srgb, var(--acento) 8%, transparent); border-left: 3px solid var(--acento); padding-left: 8px; }

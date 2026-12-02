@@ -966,8 +966,8 @@
             <input type="text" maxlength="40" placeholder="Nuevo tipo de envase" x-model="par.tipoNuevo" required>
             <button class="primario" type="submit">Agregar</button>
           </form>
-          <div class="tabla"><table>
-            <thead><tr><th>Tipo</th><th>Productos</th><th>Cómo se reconoce (código o palabra · cuándo se usa)</th><th></th></tr></thead>
+          <div class="tabla sin-recorte"><table>
+            <thead><tr><th>Tipo</th><th>Productos</th><th>Cómo se reconoce: código o palabra, y cuándo se usa</th><th></th></tr></thead>
             <tbody>
               <template x-for="t in par.envases" :key="t.id">
                 <tr>
@@ -980,6 +980,7 @@
                         <select x-model.number="c.en_nombre" @change="parGuardarCodigo(t, c)">
                           <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
                         </select>
+                        <span class="ayuda" x-data="{a: false, k: 'envases_uso', v: c.en_nombre}"><button type="button" class="ayuda-btn" @click="a = !a" @click.outside="a = false" @keydown.escape="a = false" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><div class="ayuda-pop" x-show="a" x-cloak role="dialog"><b x-text="AYUDAS[k].titulo"></b><p class="suave" x-text="AYUDAS[k].intro"></p><template x-for="o in AYUDAS[k].opciones" :key="o.valor"><div class="ayuda-op" :class="{sel: o.valor === v}"><b x-text="o.texto"></b><p x-text="o.explica"></p><ul><template x-for="e in o.ejemplos" :key="e"><li x-text="e"></li></template></ul></div></template></div></span>
                         <button @click="parGuardarCodigo(t, c)">Guardar</button>
                         <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
                       </div>
@@ -989,6 +990,7 @@
                       <select x-model.number="t.enNuevo">
                         <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
                       </select>
+                      <span class="ayuda" x-data="{a: false, k: 'envases_uso', v: t.enNuevo}"><button type="button" class="ayuda-btn" @click="a = !a" @click.outside="a = false" @keydown.escape="a = false" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><div class="ayuda-pop" x-show="a" x-cloak role="dialog"><b x-text="AYUDAS[k].titulo"></b><p class="suave" x-text="AYUDAS[k].intro"></p><template x-for="o in AYUDAS[k].opciones" :key="o.valor"><div class="ayuda-op" :class="{sel: o.valor === v}"><b x-text="o.texto"></b><p x-text="o.explica"></p><ul><template x-for="e in o.ejemplos" :key="e"><li x-text="e"></li></template></ul></div></template></div></span>
                       <button type="submit">Agregar</button>
                     </form>
                   </td>
