@@ -132,3 +132,6 @@ b.error { color: var(--mal); }
 .envase .fila-codigo { margin: 0 0 4px; }
 .envase .fila-codigo input[type="text"] { width: 10em; }
 button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 0; }
+.ayuda { position: relative; display: inline-block; }
+.tip { position: absolute; z-index: 20; top: 100%; left: -4px; width: max-content; max-width: 28em; white-space: normal; font-size: 12px; font-weight: 400;
+       background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; box-shadow: 0 6px 20px #0003; color: var(--texto); }

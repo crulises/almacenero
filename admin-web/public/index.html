@@ -1018,8 +1018,7 @@
 
         <!-- ================================================== Marcas (corte 26) -->
         <div x-show="subparametros === 'marcas'" x-cloak>
-          <p class="suave">Cada <b>alias</b> apunta a una <b>marca</b> canónica. Se compara sin mayúsculas, acentos ni signos:
-            «Nestlé.» y «NESTLE» son el mismo alias. Una marca solo se corrige si está acá; los formularios la sugieren mientras se escribe.</p>
+          <p class="suave">Cada alias apunta a una marca canónica. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Se compara sin mayúsculas, acentos ni signos: «Nestlé.» y «NESTLE» son el mismo alias.</span></span></p>
           <form class="filtros" @submit.prevent="parCrearMarca()">
             <input type="text" maxlength="80" placeholder="Alias (como llega)" x-model="par.marNueva.alias" required>
             <input type="text" maxlength="80" placeholder="Marca canónica" x-model="par.marNueva.marca" required>
@@ -1052,8 +1051,7 @@
           </div>
 
           <h3>Marcas prioritarias</h3>
-          <p class="suave">Si el <b>nombre</b> del producto trae una de estas marcas, manda sobre la marca que informa la fuente cuando esa
-            no está en la lista de alias (típico: la razón comercial o un rubro, «Scj Aire» → Lysoform). Escribila tal como figura en «Marca».</p>
+          <p class="suave">Si el nombre del producto trae una de estas marcas, manda sobre la que informa la fuente. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Ejemplo: la fuente dice «Scj Aire» pero el nombre dice «Lysoform» → la marca queda Lysoform. Escribila tal como figura en «Marca».</span></span></p>
           <form class="filtros" @submit.prevent="parCrearPrioritaria()">
             <input type="text" maxlength="80" placeholder="Marca" x-model="par.priNueva" required>
             <button class="primario" type="submit">Agregar</button>
@@ -1070,16 +1068,12 @@
 
         <!-- ================================================== Abreviaturas (corte 26) -->
         <div x-show="subparametros === 'abreviaturas'" x-cloak>
-          <p class="suave">Palabras recortadas que el normalizador expande («desinf» → «desinfectante»).
-            <b>Inequívoca</b>: se expande siempre. <b>Con contexto</b>: solo si el nombre trae esas palabras (grupos separados por <code>+</code>,
-            alternativas por <code>|</code>; ej. <code>caf|cafe+mol|molido</code> = «caf» o «cafe» <i>y</i> «mol» o «molido»).
-            <b>Ambigua</b>: si queda sin expandir, el producto queda con el motivo «abreviado» para que lo mire una persona.
-            Un token sin expansión tiene que ser ambiguo.</p>
+          <p class="suave">Palabras recortadas que se expanden en el nombre («desinf» → «desinfectante»). Sin expansión, la palabra queda ambigua.</p>
           <form class="filtros" @submit.prevent="parCrearAbrev()">
             <input type="text" maxlength="40" size="10" placeholder="Token" x-model="par.abNueva.token" required>
             <input type="text" maxlength="80" placeholder="Expansión (vacía = ambigua)" x-model="par.abNueva.expansion">
-            <input type="text" maxlength="200" placeholder="Contexto (opcional)" x-model="par.abNueva.contexto">
-            <label><input type="checkbox" x-model="par.abNueva.ambigua"> Ambigua</label>
+            <input type="text" maxlength="200" placeholder="Contexto (opcional)" x-model="par.abNueva.contexto"><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Solo se expande si el nombre trae esas palabras. Alternativas con <code>|</code>, grupos con <code>+</code>: <code>caf|cafe+mol|molido</code> = «caf» o «cafe» y también «mol» o «molido».</span></span>
+            <label><input type="checkbox" x-model="par.abNueva.ambigua"> Ambigua</label><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Si queda sin expandir, el producto se marca «abreviado» para que lo revise una persona.</span></span>
             <button class="primario" type="submit">Agregar</button>
           </form>
           <div class="filtros">
