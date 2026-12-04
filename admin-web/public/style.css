@@ -138,3 +138,8 @@ button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 
 .pin-grande { font-size: 22px; letter-spacing: 3px; } .pin-chico { font-size: 15px; letter-spacing: 2px; }
 .caja.nuevos { border-color: var(--ok); }
 .form label.fila { display: flex; gap: 4px; white-space: nowrap; color: var(--texto); font-size: 14px; }
+.sugs { display: grid; gap: 8px; margin-bottom: 10px; }
+.sug { margin: 0; display: grid; gap: 4px; }
+.sug-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sug-acc { margin-left: auto; display: flex; gap: 6px; }
+.sug-cambios { padding-left: 4px; }

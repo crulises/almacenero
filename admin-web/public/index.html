@@ -545,39 +545,44 @@
             </span>
           </template>
         </div>
-        <div class="tabla"><table>
-          <thead><tr><th><input type="checkbox" @change="marcarTodos('sugerencias', $event.target.checked)"></th><th>EAN</th><th>Tipo</th><th>Autor</th><th>Qué cambia (actual → sugerido)</th><th>Motivo</th><th></th></tr></thead>
-          <tbody>
-            <template x-for="s in sec.sugerencias.items" :key="s.id">
-              <tr>
-                <td><input type="checkbox" x-model="sec.sugerencias.sel[s.id]" x-show="s.estado === 'pendiente'"></td>
-                <td class="mono" x-text="s.ean"></td>
-                <td><span class="badge" :class="s.tipo === 'alta' ? 'aviso' : ''" x-text="s.tipo === 'alta' ? 'alta' : 'corrección'"></span>
-                  <div class="suave" x-text="s.producto_nombre"></div></td>
-                <td x-text="s.usuario_alias"></td>
-                <td>
-                  <template x-for="c in diffSug(s)" :key="c.campo">
-                    <div><b x-text="c.campo"></b>: <span class="suave" x-show="s.tipo !== 'alta'" x-text="(c.actual ?? '—') + ' →'"></span> <span x-text="c.nuevo ?? '—'"></span></div>
-                  </template>
-                  <div x-show="s.categorias.length"><b>categorías</b>: <span x-text="s.categorias.map((c) => c.nombre).join(', ')"></span></div>
-                </td>
-                <td><span x-text="s.motivo"></span>
-                  <div class="suave" x-show="s.estado !== 'pendiente'" x-text="s.estado + (s.resuelto_por_alias ? ' por ' + s.resuelto_por_alias : '') + (s.nota_resolucion ? ': ' + s.nota_resolucion : '')"></div></td>
-                <td>
+        <label class="fila suave" x-show="sec.sugerencias.f.estado === 'pendiente' && sec.sugerencias.items.length">
+          <input type="checkbox" @change="marcarTodos('sugerencias', $event.target.checked)"> Marcar todas las de esta página
+        </label>
+        <div class="sugs">
+          <template x-for="s in sec.sugerencias.items" :key="s.id">
+            <div class="caja sug">
+              <div class="sug-cab">
+                <input type="checkbox" x-model="sec.sugerencias.sel[s.id]" x-show="s.estado === 'pendiente'">
+                <span class="badge" :class="s.tipo === 'alta' ? 'aviso' : ''" x-text="s.tipo === 'alta' ? 'Alta' : 'Corrección'"></span>
+                <b x-text="s.producto_nombre || 'Producto nuevo'"></b>
+                <span class="mono suave" x-text="s.ean"></span>
+                <span class="suave">· de <span x-text="s.usuario_alias"></span></span>
+                <span class="sug-acc">
                   <template x-if="s.estado === 'pendiente'">
                     <span><button class="primario" @click="resolverSug(s, 'aprobar')">Aprobar</button> <button @click="resolverSug(s, 'rechazar')">Rechazar</button></span>
                   </template>
-                  <button x-show="s.producto_id" @click="irFicha('producto', s.producto_id)">Ficha</button>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table></div>
+                  <button x-show="s.producto_id" @click="irFicha('producto', s.producto_id)">Ver ficha</button>
+                </span>
+              </div>
+              <div class="sug-cambios">
+                <template x-for="c in diffSug(s)" :key="c.campo">
+                  <div><span class="suave" x-text="c.campo + ':'"></span>
+                    <span class="suave" x-show="s.tipo !== 'alta'"><s x-text="c.actual ?? '—'"></s> →</span>
+                    <b x-text="c.nuevo ?? '—'"></b></div>
+                </template>
+                <div x-show="s.categorias.length"><span class="suave">categorías:</span> <b x-text="s.categorias.map((c) => c.nombre).join(', ')"></b></div>
+              </div>
+              <div class="suave" x-show="s.motivo">Motivo: <span x-text="s.motivo"></span></div>
+              <div class="suave" x-show="s.estado !== 'pendiente'" x-text="s.estado + (s.resuelto_por_alias ? ' por ' + s.resuelto_por_alias : '') + (s.nota_resolucion ? ': ' + s.nota_resolucion : '')"></div>
+            </div>
+          </template>
+          <p class="suave" x-show="!sec.sugerencias.items.length" x-text="sec.sugerencias.f.estado === 'pendiente' ? 'No hay sugerencias pendientes.' : 'No hay sugerencias con ese estado.'"></p>
+        </div>
         <div class="pag">
           <button @click="pagina('sugerencias', -1)" :disabled="sec.sugerencias.offset === 0">←</button>
           <button @click="pagina('sugerencias', 1)" :disabled="sec.sugerencias.offset + sec.sugerencias.limit >= sec.sugerencias.total">→</button>
         </div>
-        <p class="suave">Aprobar aplica los cambios, los bloquea contra el ETL y suma karma a quien los sugirió. Rechazar pide un motivo y no castiga.</p>
+        <p class="suave">Aprobar aplica el cambio y suma karma a quien lo sugirió. Rechazar pide un motivo y no castiga. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Lo aprobado queda bloqueado contra el ETL: una carga automática posterior no lo pisa.</span></span></p>
       </section>
 
       <!-- ================================================ ALTA / CORRECCIÓN -->
