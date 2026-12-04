@@ -307,7 +307,9 @@
           </select>
           <input type="search" placeholder="Nombre o dirección" x-model="sec.locales.f.q" @input.debounce.400ms="cargar('locales', true)">
           <label><input type="checkbox" x-model="sec.locales.f.sin_precios" @change="cargar('locales', true)"> Solo sin precios</label>
-          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Verificado: un admin confirmó que el local existe y está bien ubicado. Los locales sin verificar pueden ser duplicados o datos sucios del ETL.</span></span>
+          <select x-model="sec.locales.f.fusionados" @change="cargar('locales', true)">
+            <option value="ocultar">Sin los fusionados</option><option value="incluir">Con los fusionados</option><option value="solo">Solo fusionados</option>
+          </select>
           <select x-model="sec.locales.f.orden" @change="cargar('locales', true)">
             <option value="alta">Orden: más nuevos</option><option value="nombre">Orden: nombre</option><option value="precios">Orden: más precios</option>
           </select>
@@ -318,7 +320,7 @@
           <button class="peligro" @click="borrarLocales(elegidos('locales'))">Borrar</button>
           <template x-if="elegidos('locales').length > 1">
             <span>
-              Fusionar en <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Deja un solo local: los precios de los otros pasan al que elegís y los otros se borran.</span></span>
+              Fusionar en <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Deja un solo local: los precios de los otros pasan al que elegís y los otros quedan marcados como «fusionados».</span></span>
               <select x-model="destino">
                 <option value="">— elegí cuál se queda —</option>
                 <template x-for="l in sec.locales.items.filter(i => sec.locales.sel[i.id])" :key="l.id">
@@ -332,7 +334,7 @@
         <div class="tabla"><table>
           <thead><tr>
             <th><input type="checkbox" @change="marcarTodos('locales', $event.target.checked)"></th>
-            <th>Local</th><th>Estado</th><th>Origen</th><th>Precios</th><th></th>
+            <th>Local</th><th>Estado <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>«Sin verificar»: nadie lo revisó todavía. «Verificado»: un admin confirmó que existe y está bien ubicado. «Fusionado»: se unió a otro local; sus precios pasaron al otro, ya no se ve en la app ni acepta precios nuevos.</span></span></th><th>Origen</th><th>Precios</th><th></th>
           </tr></thead>
           <tbody>
             <template x-for="l in sec.locales.items" :key="l.id">
@@ -342,12 +344,15 @@
                   <a href="#" @click.prevent="abrir('local', l.id)"><b x-text="l.nombre"></b></a>
                   <div class="suave" x-text="l.direccion || 'sin dirección'"></div>
                 </td>
-                <td><span class="badge" :class="l.verificado ? 'ok' : 'mal'" x-text="l.verificado ? 'verificado' : 'sin verificar'"></span></td>
+                <td>
+                  <template x-if="l.fusionado_en"><span class="badge baja" :title="'Fusionado en ' + l.fusionado_en_nombre" x-text="'fusionado → ' + l.fusionado_en_nombre"></span></template>
+                  <template x-if="!l.fusionado_en"><span class="badge" :class="l.verificado ? 'ok' : 'mal'" x-text="l.verificado ? 'verificado' : 'sin verificar'"></span></template>
+                </td>
                 <td class="suave" x-text="l.fuente + (l.creado_por_alias ? ' · ' + l.creado_por_alias : '')"></td>
                 <td><a href="#" @click.prevent="ir('precios', {local_id: l.id})" x-text="l.precios"></a></td>
                 <td class="acciones">
                   <button class="primario" @click="abrir('local', l.id)">Ficha</button>
-                  <button x-show="!l.verificado" @click="validarLocales([l.id])">Validar</button>
+                  <button x-show="!l.verificado && !l.fusionado_en" @click="validarLocales([l.id])">Validar</button>
                   <a :href="mapa(l)" target="_blank" rel="noopener">Mapa</a>
                 </td>
               </tr>
@@ -1207,16 +1212,20 @@
       <!-- ---------------------------------------------------------- LOCAL -->
       <template x-if="ficha && ficha.d && ficha.tipo === 'local'">
         <div class="cuerpo">
+          <section class="caja aviso-caja" x-show="ficha.d.fusionado_en">
+            <h3><span class="badge baja">fusionado</span></h3>
+            <p>Este local se fusionó en <a href="#" @click.prevent="irFicha('local', ficha.d.fusionado_en)" x-text="ficha.d.fusionado_en_nombre"></a>: sus precios pasaron allá, ya no se ve en la app ni acepta precios nuevos. No se puede modificar.</p>
+          </section>
           <section class="caja">
-            <h3>Datos <span class="badge" :class="ficha.d.verificado ? 'ok' : 'mal'" x-text="ficha.d.verificado ? 'verificado' : 'sin verificar'"></span></h3>
-            <div class="form">
+            <h3>Datos <span class="badge" :class="ficha.d.fusionado_en ? 'baja' : (ficha.d.verificado ? 'ok' : 'mal')" x-text="ficha.d.fusionado_en ? 'fusionado' : (ficha.d.verificado ? 'verificado' : 'sin verificar')"></span></h3>
+            <div class="form" :class="ficha.d.fusionado_en ? 'solo-lectura' : ''">
               <label>Nombre <input type="text" x-model="ficha.b.nombre"></label>
               <label>Dirección <input type="text" x-model="ficha.b.direccion"></label>
               <label>Latitud <input type="number" step="any" x-model="ficha.b.lat"></label>
               <label>Longitud <input type="number" step="any" x-model="ficha.b.lng"></label>
             </div>
             <div class="filas">
-              <button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar cambios</button>
+              <button class="primario" :disabled="!hayCambios() || ficha.d.fusionado_en" @click="guardarFicha()">Guardar cambios</button>
               <a :href="mapa(ficha.d)" target="_blank" rel="noopener">Ver ubicación en el mapa</a>
               <span class="suave">Si cambiás nombre o ubicación se revisa que no quede duplicado.</span>
             </div>
@@ -1226,8 +1235,8 @@
             <h3>Estado y origen</h3>
             <p>Fuente: <b x-text="ficha.d.fuente"></b> · Creado por: <b x-text="ficha.d.creado_por_alias || 'ETL (sin usuario)'"></b> · Alta: <span x-text="fecha(ficha.d.created_at)"></span></p>
             <div class="filas">
-              <button class="primario" x-show="!ficha.d.verificado" @click="validarFicha()">Validar local</button>
-              <button x-show="ficha.d.verificado" @click="quitarValidacion()">Quitar verificación</button>
+              <button class="primario" x-show="!ficha.d.verificado && !ficha.d.fusionado_en" @click="validarFicha()">Validar local</button>
+              <button x-show="ficha.d.verificado && !ficha.d.fusionado_en" @click="quitarValidacion()">Quitar verificación</button>
               <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Verificado: un admin confirmó que el local existe y está bien ubicado.</span></span>
             </div>
             <h4 x-show="ficha.d.fuentes.length" class="suave">Vínculos con fuentes del ETL</h4>
@@ -1237,8 +1246,8 @@
             <p class="suave" x-show="!ficha.d.fuentes.length">No viene de ninguna fuente del ETL.</p>
           </section>
 
-          <section class="caja">
-            <h3>Posibles duplicados <span class="suave" x-text="'(' + ficha.d.duplicados.length + ')'"></span> <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Locales cercanos con nombre parecido. Fusionar deja uno solo: los precios pasan al que se queda y el otro se borra.</span></span></h3>
+          <section class="caja" x-show="!ficha.d.fusionado_en">
+            <h3>Posibles duplicados <span class="suave" x-text="'(' + ficha.d.duplicados.length + ')'"></span> <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Locales cercanos con nombre parecido. Fusionar deja uno solo: los precios pasan al que se queda y el otro queda marcado como «fusionado».</span></span></h3>
             <p class="suave" x-show="!ficha.d.duplicados.length">No hay locales cerca con un nombre parecido.</p>
             <table x-show="ficha.d.duplicados.length"><tbody>
               <template x-for="d in ficha.d.duplicados" :key="d.id">

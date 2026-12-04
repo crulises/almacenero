@@ -75,7 +75,8 @@ async def _umbral(conn: asyncpg.Connection, clave: str, defecto: float) -> float
 _SQL_DUPLICADO = """
 select l.id
 from locales l
-where st_dwithin(l.ubicacion, st_setsrid(st_makepoint($2, $1), 4326)::geography, $3)
+where l.fusionado_en is null
+  and st_dwithin(l.ubicacion, st_setsrid(st_makepoint($2, $1), 4326)::geography, $3)
   and similarity(lower(unaccent(l.nombre)), lower(unaccent($4))) >= $5
 order by similarity(lower(unaccent(l.nombre)), lower(unaccent($4))) desc
 limit 1

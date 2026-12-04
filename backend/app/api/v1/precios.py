@@ -111,7 +111,7 @@ async def cargar_precio(
         distancia = await conn.fetchval(
             """
             select st_distance(ubicacion, st_makepoint($2::float8, $3::float8)::geography)
-            from locales where id = $1
+            from locales where id = $1 and fusionado_en is null
             """,
             body.local_id,
             body.lng,

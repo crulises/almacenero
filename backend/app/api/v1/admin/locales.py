@@ -32,6 +32,9 @@ class LocalAdminOut(BaseModel):
     precios: int
     refs: list[str]  # vínculos con las fuentes del ETL («osm:node/1», «sepa:...»)
     created_at: datetime
+    # Si no es null, el local está fusionado en ese otro: no se ve en la app ni acepta precios.
+    fusionado_en: UUID | None = None
+    fusionado_en_nombre: str | None = None
 
 
 class FuenteLocalOut(BaseModel):
@@ -112,7 +115,8 @@ class ResultadoMasivo(BaseModel):
 
 
 _SELECT = """
-    select l.id, l.nombre, l.direccion, l.verificado, l.fuente, l.created_at,
+    select l.id, l.nombre, l.direccion, l.verificado, l.fuente, l.created_at, l.fusionado_en,
+           (select d.nombre from locales d where d.id = l.fusionado_en) as fusionado_en_nombre,
            st_y(l.ubicacion::geometry) as lat, st_x(l.ubicacion::geometry) as lng,
            u.alias as creado_por_alias,
            (select count(*) from precios p where p.local_id = l.id) as precios,
@@ -134,6 +138,7 @@ async def listar_locales(
     fuente: str | None = Query(None, pattern="^(manual|osm|sepa)$"),
     q: str | None = Query(None, max_length=100, description="nombre o dirección"),
     sin_precios: bool = False,
+    fusionados: str = Query("ocultar", pattern="^(ocultar|incluir|solo)$"),
     orden: str = Query("alta", pattern="^(alta|nombre|precios)$"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -152,6 +157,10 @@ async def listar_locales(
         )
     if sin_precios:
         c.condiciones.append("not exists (select 1 from precios p where p.local_id = l.id)")
+    if fusionados == "ocultar":
+        c.condiciones.append("l.fusionado_en is null")
+    elif fusionados == "solo":
+        c.condiciones.append("l.fusionado_en is not null")
     total = await pool.fetchval(f"select count(*) from locales l {c.where}", *c.args)
     orden_sql = {
         "alta": "l.created_at desc, l.id",
@@ -182,7 +191,7 @@ async def _buscar_duplicados(
                st_distance(l.ubicacion, pt.p) as distancia_m,
                similarity(lower(l.nombre), lower($2)) as similitud
         from locales l, lateral (select st_setsrid(st_makepoint($4, $3), 4326)::geography as p) pt
-        where l.id <> $1 and st_dwithin(l.ubicacion, pt.p, $5)
+        where l.id <> $1 and l.fusionado_en is null and st_dwithin(l.ubicacion, pt.p, $5)
           and similarity(lower(l.nombre), lower($2)) >= $6
         order by similitud desc, distancia_m
         limit $7
@@ -249,6 +258,8 @@ async def corregir_local(
         antes = await conn.fetchrow(f"{_INSTANTANEA} where l.id = $1 for update of l", local_id)
         if antes is None:
             raise HTTPException(404, "local no encontrado")
+        if await conn.fetchval("select fusionado_en from locales where id = $1", local_id):
+            raise HTTPException(409, "el local está fusionado en otro: no se puede modificar")
         if not body.forzar and ("nombre" in body.model_fields_set or body.lat is not None):
             # Misma regla que el alta (POST /v1/locales): nombre casi idéntico a muy poca
             # distancia es casi seguro un duplicado. El admin puede confirmar con `forzar`.
@@ -313,7 +324,7 @@ async def validar_locales(
         hechos = await conn.fetch(
             """
             update locales set verificado = true
-            where id = any($1::uuid[]) and not verificado returning id
+            where id = any($1::uuid[]) and not verificado and fusionado_en is null returning id
             """,
             ids,
         )
@@ -341,18 +352,20 @@ async def fusionar_locales(
     admin: Usuario = Depends(exigir("local.fusionar")),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> LocalAdminOut:
-    """Fusiona duplicados: los precios, ítems y vínculos de los orígenes pasan al destino
-    y los orígenes se borran."""
+    """Fusiona duplicados: los precios, ítems y vínculos de los orígenes pasan al destino y los
+    orígenes quedan marcados como fusionados (no se borran: en el panel se ve a dónde fueron)."""
     origenes = list(dict.fromkeys(body.origen_ids))
     if body.destino_id in origenes:
         raise HTTPException(422, "el destino no puede estar entre los orígenes")
     async with pool.acquire() as conn, conn.transaction():
         todos = [body.destino_id, *origenes]
-        existen = await conn.fetchval(
-            "select count(*) from locales where id = any($1::uuid[])", todos
+        filas = await conn.fetch(
+            "select id, fusionado_en from locales where id = any($1::uuid[]) for update", todos
         )
-        if existen != len(todos):
+        if len(filas) != len(todos):
             raise HTTPException(404, "algún local no existe")
+        if any(f["fusionado_en"] for f in filas):
+            raise HTTPException(422, "alguno de los locales ya está fusionado en otro")
         for origen in origenes:
             antes = dict(await conn.fetchrow(f"{_INSTANTANEA} where l.id = $1", origen))
             precios = await conn.fetchval(
@@ -371,7 +384,9 @@ async def fusionar_locales(
                 origen,
                 body.destino_id,
             )
-            await conn.execute("delete from locales where id = $1", origen)
+            await conn.execute(
+                "update locales set fusionado_en = $2 where id = $1", origen, body.destino_id
+            )
             await auditoria.registrar(
                 conn,
                 admin.id,

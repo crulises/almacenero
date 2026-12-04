@@ -150,7 +150,7 @@ async def locales_del_producto(
             order by p.fecha desc
             limit 1
           ) u on true
-          where l.verificado
+          where l.verificado and l.fusionado_en is null
         ) v
         where case when $4::float8 is null then v.ultimo_precio is not null
                    else v.distancia_m <= $4::float8 end

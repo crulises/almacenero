@@ -148,3 +148,5 @@ button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 
 /* Locales (corte 27, 2.ª tanda) */
 td.acciones { white-space: nowrap; }
 .caja h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
+.form.solo-lectura input { pointer-events: none; opacity: .6; }
+.aviso-caja { border-color: var(--mal); }

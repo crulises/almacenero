@@ -5,7 +5,7 @@ const API = window.API_URL;
 const CLAVE = "almacenero_admin_sesion";
 
 const SECCIONES = {
-  locales: { ruta: "/admin/locales", filtros: { verificado: "", fuente: "", q: "", sin_precios: false, orden: "alta" } },
+  locales: { ruta: "/admin/locales", filtros: { verificado: "", fuente: "", q: "", sin_precios: false, fusionados: "ocultar", orden: "alta" } },
   usuarios: { ruta: "/admin/usuarios", filtros: { tipo: "", rol: "", estado: "", escalon: "", q: "", orden: "alta" } },
   precios: { ruta: "/admin/precios", filtros: { local_id: "", ean: "", user_id: "", desde: "", hasta: "" } },
   productos: { ruta: "/admin/productos", filtros: { q: "", origen: "", con_conflictos: false, estado: "", motivo: "", orden: "nombre" } },
@@ -384,7 +384,7 @@ function panel() {
     async fusionar(ids) {
       const origen = ids.filter((i) => i !== this.destino);
       if (!this.destino || !origen.length) return this.avisar("Elegí el local destino entre los seleccionados", true);
-      if (!confirm(`Fusionar ${origen.length} local(es) en el elegido? Sus precios se mueven y ellos se borran.`)) return;
+      if (!confirm(`Fusionar ${origen.length} local(es) en el elegido? Sus precios pasan a ese y ellos quedan como «fusionados» (ya no se pueden usar).`)) return;
       await this.intentar(async () => {
         await this.api("/admin/locales/fusionar", { method: "POST", body: { destino_id: this.destino, origen_ids: origen } });
         this.avisar("Fusionados");
@@ -994,8 +994,8 @@ function panel() {
     quitarValidacion() { return this.accion(() => this.api(`/admin/locales/${this.ficha.id}`, { method: "PATCH", body: { verificado: false } }), "Verificación quitada"); },
     async fusionarFicha(dup, esteEnAquel) {
       const f = this.ficha;
-      const txt = esteEnAquel ? `Fusionar ESTE local en «${dup.nombre}»? Este se borra y sus precios pasan al otro.`
-                              : `Fusionar «${dup.nombre}» en ESTE local? El otro se borra y sus precios pasan a este.`;
+      const txt = esteEnAquel ? `Fusionar ESTE local en «${dup.nombre}»? Este queda como «fusionado» y sus precios pasan al otro.`
+                              : `Fusionar «${dup.nombre}» en ESTE local? El otro queda como «fusionado» y sus precios pasan a este.`;
       if (!confirm(txt)) return;
       const body = esteEnAquel ? { destino_id: dup.id, origen_ids: [f.id] } : { destino_id: f.id, origen_ids: [dup.id] };
       await this.intentar(async () => {
