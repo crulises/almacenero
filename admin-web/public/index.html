@@ -69,7 +69,7 @@
             <option value="hora">Hora</option><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option>
           </select>
           <button @click="cargarDashboard()" :disabled="dash.cargando">Actualizar</button>
-          <span class="suave">Zona: <span class="mono" x-text="dash.zona"></span> (se cambia en Configuración: <span class="mono">panel_zona_horaria</span>)</span>
+          <span class="suave">Hora de <span x-text="dash.zona"></span></span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Las fechas y horas del dashboard usan esta zona horaria. Se cambia en Configuración › Ajustes (<code>panel_zona_horaria</code>).</span></span>
         </div>
 
         <template x-if="dash.resumen && dash.resumen.eventos.superado">
@@ -77,7 +77,7 @@
             <b>Hay <span x-text="dash.resumen.eventos.total"></span> eventos guardados</b> y el tope es
             <span x-text="dash.resumen.eventos.max_filas"></span> (<span class="mono">eventos_max_filas</span>).
             <button class="primario" @click="exportarEventosAhora()">Exportar ahora</button>
-            <span class="suave">Exporta a un .zip y vacía la tabla solo si el archivo se guardó bien. Se puede programar en ETL.</span>
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Exporta a un .zip y vacía la tabla solo si el archivo se guardó bien. También se puede programar en ETL.</span></span>
           </div>
         </template>
 
@@ -85,16 +85,17 @@
           <div>
             <div class="tarjetas">
               <div class="tarjeta"><div class="suave">Precios cargados</div><div class="num" x-text="dash.resumen.precios.periodo"></div><div class="suave" x-text="'de ' + dash.resumen.precios.total + ' en total'"></div></div>
-              <div class="tarjeta"><div class="suave">Precios validados</div><div class="num" x-text="dash.resumen.validaciones.periodo"></div><div class="suave">llega con la validación colaborativa (0.2.x)</div></div>
+              <div class="tarjeta"><div class="suave">Precios validados</div><div class="num" x-text="dash.resumen.validaciones.periodo"></div><div class="suave">todavía no disponible</div></div>
               <div class="tarjeta"><div class="suave" x-text="'Usuarios activos (' + dash.resumen.usuarios_activos.dias + ' días)'"></div>
                 <div class="num" x-text="dash.resumen.usuarios_activos.anonimos + dash.resumen.usuarios_activos.registrados"></div>
                 <div class="suave" x-text="dash.resumen.usuarios_activos.anonimos + ' anónimos · ' + dash.resumen.usuarios_activos.registrados + ' registrados'"></div></div>
               <div class="tarjeta"><div class="suave">Invitaciones aceptadas</div><div class="num" x-text="dash.resumen.invitaciones.aceptadas_periodo"></div>
-                <div class="suave" x-text="dash.resumen.invitaciones.aceptadas_total + ' en total · ' + dash.resumen.invitaciones.emitidas + ' emitidas, ' + dash.resumen.invitaciones.disponibles + ' disponibles, ' + dash.resumen.invitaciones.vencidas + ' vencidas'"></div></div>
+                <div class="suave" x-text="dash.resumen.invitaciones.aceptadas_total + ' en total'"></div>
+                <div class="suave" x-text="dash.resumen.invitaciones.disponibles + ' disponibles · ' + dash.resumen.invitaciones.vencidas + ' vencidas · ' + dash.resumen.invitaciones.emitidas + ' emitidas'"></div></div>
             </div>
 
             <div class="caja">
-              <h3>Serie
+              <h3>Evolución
                 <select x-model="dash.metrica" @change="cargarDashboard()">
                   <option value="precios">Precios cargados</option><option value="validaciones">Precios validados</option>
                   <option value="activos">Usuarios activos</option><option value="invitaciones">Invitaciones aceptadas</option>
@@ -148,7 +149,7 @@
                       <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + (e.escaneos === 1 ? ' escaneo' : ' escaneos')"></td></tr>
                   </template>
                 </table>
-                <p class="suave" x-show="!dash.estrellas.length">Sin escaneos en el período (la app los manda desde la 0.1.x).</p>
+                <p class="suave" x-show="!dash.estrellas.length">Todavía no hay escaneos en el período.</p>
               </div>
             </div>
           </div>
