@@ -158,13 +158,13 @@ de producto ordenada (resumen arriba, conflictos solo si hay, fuentes e historia
 cortos. **Falta** (otra iteración, con el panel ya en uso): Dashboard, ETL, Moderación, Configuración › Ajustes,
 Locales, Usuarios, Precios, Acontecimientos y Auditoría; unificar tono y estilo de tarjetas en esas secciones.
 
-**2.ª tanda (rama `feat/pulido-panel-2`).** Hecho: Dashboard (textos claros, ⓘ de zona horaria y exportación) y
+**2.ª tanda (rama `feat/pulido-panel-2`).** Hecho: Dashboard (textos claros, ⓘ de zona horaria y exportación), Usuarios (lista de 7 columnas, ⓘ de karma, ficha con datos técnicos plegados) y
 Locales (lista de 6 columnas, ⓘ de estados, botones de fusión con el nombre del local). A pedido del dueño,
 **«fusionado» es un estado real**: migración `20261208000001_locales_fusionados.sql` (`locales.fusionado_en`).
 Fusionar ya no borra el origen: precios, ítems y vínculos del ETL pasan al destino y el origen queda marcado; no se ve
 en la app (lista, cerca, por producto), no acepta precios (404), el ETL no lo toma como duplicado ni se exporta, y en el
 panel se oculta por defecto (filtro «Sin / Con / Solo fusionados»), su ficha es de solo lectura y no se puede volver a
-fusionar. No hay deshacer (los precios ya se mezclaron). **Falta:** Usuarios, Precios, Moderación, Acontecimientos,
+fusionar. No hay deshacer (los precios ya se mezclaron). **Falta:** Precios, Moderación, Acontecimientos,
 Configuración › Ajustes, ETL y Auditoría.
 
 *Qué probar:* `make admin-web` y recorrer cada sección tocada (Envases: cambiar opción, agregar código; Sugerencias:

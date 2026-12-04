@@ -370,41 +370,37 @@
       <section x-show="vista === 'usuarios'">
         <div class="filtros">
           <select x-model="sec.usuarios.f.tipo" @change="cargar('usuarios', true)">
-            <option value="">Anónimos y registrados</option><option value="anonimo">Anónimos</option><option value="registrado">Registrados</option>
+            <option value="">Todas las cuentas</option><option value="anonimo">Solo anónimas</option><option value="registrado">Solo registradas</option>
           </select>
           <select x-model="sec.usuarios.f.rol" @change="cargar('usuarios', true)">
             <option value="">Cualquier rol</option><option value="usuario">usuario</option><option value="moderador">moderador</option><option value="admin">admin</option>
           </select>
           <select x-model="sec.usuarios.f.estado" @change="cargar('usuarios', true)">
-            <option value="">Activos y de baja</option><option value="activo">Activos</option><option value="baja">De baja</option>
+            <option value="">Activas y de baja</option><option value="activo">Solo activas</option><option value="baja">Solo de baja</option>
           </select>
           <select x-model="sec.usuarios.f.escalon" @change="cargar('usuarios', true)">
-            <option value="">Cualquier escalón</option><option value="normal">Normal</option><option value="aviso">Con aviso</option><option value="restringido">Restringidos</option>
+            <option value="">Cualquier nivel de karma</option><option value="normal">Normal</option><option value="aviso">Con aviso</option><option value="restringido">Restringidos</option>
           </select>
           <input type="search" placeholder="Alias, email o id" x-model="sec.usuarios.f.q" @input.debounce.400ms="cargar('usuarios', true)">
           <select x-model="sec.usuarios.f.orden" @change="cargar('usuarios', true)">
-            <option value="alta">Más nuevos</option><option value="karma">Karma</option><option value="cargas">Cargas</option>
+            <option value="alta">Orden: más nuevos</option><option value="karma">Orden: karma</option><option value="cargas">Orden: cargas</option>
           </select>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>Alias</th><th>Tipo</th><th>Email</th><th>Anónimo asociado</th><th>Rol</th><th>Karma</th><th>Estado</th><th>Cargas</th><th>Locales creados</th><th>Alta</th><th>Id</th><th></th></tr></thead>
+          <thead><tr><th>Usuario</th><th>Rol</th><th>Karma <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Con poco karma la app avisa (aviso) y con menos todavía solo deja consultar (restringido). Los umbrales se cambian en Configuración: <span class="mono">karma_umbral_aviso</span> y <span class="mono">karma_umbral_restriccion</span>. «De baja» = no puede entrar. El rol y el karma se cambian desde la ficha.</span></span></th><th>Estado</th><th>Cargas</th><th>Alta</th><th></th></tr></thead>
           <tbody>
             <template x-for="u in sec.usuarios.items" :key="u.id">
               <tr>
-                <td><input type="text" :value="u.alias" @change="alias(u, $event.target.value)"></td>
-                <td><span class="badge" :class="u.es_anonimo ? 'mal' : 'ok'" x-text="u.es_anonimo ? 'anónimo' : 'registrado'"></span></td>
-                <td x-text="u.email || '—'"></td>
-                <td class="mono">
-                  <span x-show="!u.anonimo_auth_id" class="suave">nació registrado</span>
-                  <span x-show="u.anonimo_auth_id" x-text="u.es_anonimo ? 'es este' : corto(u.anonimo_auth_id) + '…'"></span>
+                <td>
+                  <a href="#" @click.prevent="abrir('usuario', u.id)"><b x-text="u.alias"></b></a>
+                  <span class="badge" :class="u.es_anonimo ? 'mal' : 'ok'" x-text="u.es_anonimo ? 'anónimo' : 'registrado'"></span>
+                  <div class="suave" x-show="u.email" x-text="u.email"></div>
                 </td>
                 <td x-text="u.rol"></td>
                 <td x-text="u.karma"></td>
                 <td><span class="badge" :class="insignia(u).clase" x-text="insignia(u).texto"></span></td>
                 <td><a href="#" @click.prevent="ir('precios', {user_id: u.id})" x-text="u.cargas"></a></td>
-                <td x-text="u.locales_creados"></td>
                 <td class="suave" x-text="fecha(u.created_at)"></td>
-                <td class="mono suave" :title="u.id" x-text="corto(u.id)"></td>
                 <td><button class="primario" @click="abrir('usuario', u.id)">Ficha</button></td>
               </tr>
             </template>
@@ -415,9 +411,7 @@
           <span x-text="rango('usuarios')"></span>
           <button @click="pagina('usuarios', 1)" :disabled="sec.usuarios.offset + sec.usuarios.limit >= sec.usuarios.total">→</button>
         </div>
-        <p class="suave">Escalones por karma (se configuran en Configuración: <span class="mono">karma_umbral_aviso</span> y <span class="mono">karma_umbral_restriccion</span>): <b>aviso</b> = la app avisa; <b>restringido</b> = solo puede consultar; <b>de baja</b> = no entra.</p>
-        <p class="suave">El rol y el karma no se editan desde acá: están protegidos en la base (rol: <span class="mono">make admin-crear</span> / <span class="mono">make admin</span>).</p>
-      </section>
+        </section>
 
       <!-- ========================================================= PRECIOS -->
       <section x-show="vista === 'precios'">
@@ -1332,19 +1326,21 @@
             <h3>Identidad <span class="badge" :class="ficha.d.es_anonimo ? 'mal' : 'ok'" x-text="ficha.d.es_anonimo ? 'anónimo' : 'registrado'"></span>
               <span class="badge" x-text="ficha.d.rol"></span>
               <span class="badge" :class="insignia(ficha.d).clase" x-text="insignia(ficha.d).texto"></span></h3>
-            <p>Email: <b x-text="ficha.d.email || '—'"></b>
-              <span class="suave" x-show="!ficha.d.es_anonimo">(solo lo ve el admin)</span></p>
+            <p x-show="ficha.d.email">Email: <b x-text="ficha.d.email"></b> <span class="suave">(solo lo ve el admin)</span></p>
             <p x-show="ficha.d.estado === 'fusionada'">Esta cuenta se unió a
               <a href="#" @click.prevent="irFicha('usuario', ficha.d.fusionada_en)">otra cuenta ligada</a>: ya no puede entrar ni cargar.</p>
-            <p class="mono">auth: <span x-text="ficha.d.auth_id"></span></p>
-            <p class="mono">anónimo asociado:
-              <span x-show="ficha.d.anonimo_auth_id" x-text="ficha.d.anonimo_auth_id + (ficha.d.anonimo_auth_id === ficha.d.auth_id ? '  (el mismo id: se ligó en el lugar)' : '')"></span>
-              <span x-show="!ficha.d.anonimo_auth_id" class="suave">no tiene (nació registrado)</span></p>
             <p>Alta: <span x-text="fecha(ficha.d.created_at)"></span> · Karma: <b x-text="ficha.d.karma"></b> · Cargas: <b x-text="ficha.d.cargas"></b> · Locales creados: <b x-text="ficha.d.locales_creados"></b></p>
             <p>Entró con el PIN:
               <b class="mono" x-show="ficha.d.invitacion_codigo" x-text="ficha.d.invitacion_codigo"></b>
               <span x-show="ficha.d.invitacion_nota" class="suave" x-text="'(' + ficha.d.invitacion_nota + ')'"></span>
-              <span x-show="!ficha.d.invitacion_codigo" class="suave">sin registro (entró con el código compartido —solo guarda al último—, antes de los PINs, o en modo abierto)</span></p>
+              <span x-show="!ficha.d.invitacion_codigo" class="suave">sin registro</span>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Sin registro: entró con el código compartido (solo guarda al último), antes de los PINs o en modo abierto.</span></span></p>
+            <details><summary class="suave">Datos técnicos</summary>
+            <p class="mono">auth: <span x-text="ficha.d.auth_id"></span></p>
+            <p class="mono">anónimo asociado:
+              <span x-show="ficha.d.anonimo_auth_id" x-text="ficha.d.anonimo_auth_id + (ficha.d.anonimo_auth_id === ficha.d.auth_id ? '  (el mismo id: se ligó en el lugar)' : '')"></span>
+              <span x-show="!ficha.d.anonimo_auth_id" class="suave">no tiene (nació registrado)</span></p>
+            </details>
             <p>Otras cuentas en el mismo dispositivo:
               <template x-for="c in ficha.d.mismo_dispositivo" :key="c.id">
                 <span><a href="#" @click.prevent="irFicha('usuario', c.id)" x-text="c.alias"></a>
@@ -1352,13 +1348,13 @@
                   <span class="badge" :class="c.es_anonimo ? 'mal' : 'ok'" x-text="c.es_anonimo ? 'anónima' : 'registrada'"></span>
                   <button x-show="!ficha.d.es_anonimo && ficha.d.estado === 'activo' && c.es_anonimo && c.estado === 'activo'" @click="reclamarHuerfana(c)" title="Pasa el karma y las cargas de esa cuenta a esta">Reclamar</button>&nbsp;</span>
               </template>
-              <span x-show="!ficha.d.mismo_dispositivo || !ficha.d.mismo_dispositivo.length" class="suave">ninguna (o el celular no mandó su identificador)</span></p>
+              <span x-show="!ficha.d.mismo_dispositivo || !ficha.d.mismo_dispositivo.length" class="suave">ninguna</span></p>
             <div class="form"><label>Alias <input type="text" x-model="ficha.b.alias"></label></div>
             <div class="filas"><button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar alias</button></div>
           </section>
           <section class="caja">
             <h3>Alias que tuvo</h3>
-            <p class="suave">Del más nuevo al más viejo. El primero con «alta» es con el que nació la cuenta. Un alias que se soltó lo puede tomar otra persona: acá queda quién lo tuvo y cuándo.</p>
+            <p class="suave">Del más nuevo al más viejo. Un alias que se soltó lo puede tomar otra persona: acá queda quién lo tuvo y cuándo.</p>
             <table x-show="ficha.d.alias_historial && ficha.d.alias_historial.length"><thead><tr><th>Cuándo</th><th>Antes</th><th>Después</th><th>Lo cambió</th></tr></thead><tbody>
               <template x-for="h in ficha.d.alias_historial" :key="h.id">
                 <tr><td class="suave" x-text="fecha(h.cambiado_en)"></td>
@@ -1375,7 +1371,7 @@
               <label>Motivo <input type="text" x-model="ficha.x.motivoRol"></label>
             </div>
             <div class="filas"><button :disabled="ficha.x.rol === ficha.d.rol" @click="cambiarRolFicha()">Cambiar rol</button>
-              <span class="suave">No podés cambiar el tuyo. Un admin tiene que estar registrado (email): un usuario anónimo solo puede ser moderador.</span></div>
+              <span class="suave">No podés cambiar el tuyo. Un admin tiene que estar registrado (con email).</span></div>
           </section>
           <section class="caja">
             <h3>Ajustar karma</h3>
@@ -1388,8 +1384,8 @@
           <section class="caja" :class="ficha.d.estado === 'baja' ? 'peligro-caja' : ''">
             <h3>Moderación <span class="badge" :class="insignia(ficha.d).clase" x-text="insignia(ficha.d).texto"></span></h3>
             <p x-show="ficha.d.estado === 'baja'">De baja desde <b x-text="fecha(ficha.d.baja_at)"></b> No puede entrar ni renovar la sesión. Si vuelve con otra cuenta, necesita otro PIN: este usuario entró con el de arriba.</p>
-            <p x-show="ficha.d.estado === 'activo'">Escalón por karma: <b x-text="{normal: 'normal', aviso: 'aviso (la app le avisa; sigue usando todo)', restringido: 'restringido (solo consulta, no puede cargar)'}[ficha.d.escalon]"></b>.
-              Con karma <b x-text="ficha.d.karma"></b>. Para sancionar o levantar una restricción, ajustá el karma abajo.</p>
+            <p x-show="ficha.d.estado === 'activo'">Nivel por karma: <b x-text="{normal: 'normal', aviso: 'aviso', restringido: 'restringido'}[ficha.d.escalon]"></b> (karma <b x-text="ficha.d.karma"></b>)
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Aviso: la app le avisa y sigue usando todo. Restringido: solo puede consultar, no cargar. Para sancionar o levantar una restricción, ajustá el karma.</span></span></p>
             <div class="form"><label>Motivo (obligatorio, queda en la auditoría) <input type="text" x-model="ficha.x.motivoBaja" minlength="3" placeholder="p. ej. precios falsos reiterados"></label></div>
             <div class="filas">
               <button class="peligro" x-show="ficha.d.estado === 'activo'" :disabled="ficha.d.rol === 'admin' || (ficha.x.motivoBaja || '').trim().length < 3" @click="darBajaFicha()">Dar de baja</button>
