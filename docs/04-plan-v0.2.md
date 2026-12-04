@@ -149,6 +149,19 @@ verdad** y los archivos se borraron (su contenido es la carga inicial de la migr
 app, pero importante para quien administra). Primero un **componente de pestañas** único (Catálogo, Configuración
 y las que vengan), después revisar jerarquía, textos y flujos de cada sección con el dueño.
 
+**Estado del corte 27 (2026-12-04, en curso; diseño en `docs/superpowers/specs/2026-12-01-pulido-panel-design.md`).**
+Hecho, probado por el dueño: contenedor centrado (`--ancho-max` 1360 px), navegación lateral agrupada
+(Inicio / Revisar / Gente / Sistema), pestañas en tarjeta, títulos con divisor; arreglo de «Productos estrella»
+en el dashboard; ayuda compacta (ⓘ) y envases rehechos (selector con ⓘ por opción, ejemplos verificados contra
+`etl/comun/normalizar.py`); Marcas y Abreviaturas con textos cortos; Invitaciones; Sugerencias como tarjetas; ficha
+de producto ordenada (resumen arriba, conflictos solo si hay, fuentes e historial plegados); Alta por EAN con textos
+cortos. **Falta** (otra iteración, con el panel ya en uso): Dashboard, ETL, Moderación, Configuración › Ajustes,
+Locales, Usuarios, Precios, Acontecimientos y Auditoría; unificar tono y estilo de tarjetas en esas secciones.
+
+*Qué probar:* `make admin-web` y recorrer cada sección tocada (Envases: cambiar opción, agregar código; Sugerencias:
+aprobar/rechazar/en masa; Invitaciones: crear y anular; ficha: bloquear/desbloquear). En un monitor ancho, que el
+panel quede centrado.
+
 **Norte permanente: base confiable y de calidad** (dicho por el dueño). No se logra en un corte, pero todo
 lo que ayude a **detectar y hacer visibles** problemas de calidad para corregirlos cuanto antes cuenta, en
 cada corte. Después del 25 viene un corte con **utilidades de limpieza** (se define viendo qué dejó el 25).

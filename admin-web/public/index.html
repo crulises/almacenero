@@ -590,7 +590,7 @@
         <form class="filtros" @submit.prevent="buscarEan()">
           <input type="text" inputmode="numeric" placeholder="EAN (8 a 14 dígitos)" x-model="alta.ean" @input="alta.buscado = false">
           <button class="primario" type="submit">Buscar</button>
-          <span class="suave">Si existe (también un descartado) lo corregís; si no, lo das de alta.</span>
+          <span class="suave">Si el EAN ya existe lo corregís; si no, lo das de alta.</span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>También encuentra productos descartados: al corregirlos vuelven al catálogo.</span></span>
         </form>
         <template x-if="alta.buscado">
           <div class="cuerpo">
@@ -619,7 +619,7 @@
               </div>
               <div class="filas">
                 <button class="primario" :disabled="alta.enviando || !(alta.b.nombre || '').trim()" @click="guardarAlta()" x-text="alta.d ? 'Guardar corrección' : 'Dar de alta'"></button>
-                <span class="suave">Lo que cargues acá queda bloqueado contra el ETL y no se descarta.</span>
+                <span class="suave">Queda bloqueado contra el ETL.</span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Lo que cargues acá no lo pisa una carga automática posterior y el producto no se descarta.</span></span>
               </div>
             </section>
             <section class="caja" x-show="alta.d">

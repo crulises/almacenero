@@ -62,6 +62,8 @@ solo fija el orden y los principios.
   23 y 25 (clasificación en masa desde el panel).
 - **Parámetros del normalizador editables desde el panel** (envases, marcas, abreviaturas; la base es la fuente de
   verdad y los archivos se borraron): hechos en el corte 26, junto con el componente de pestañas del panel.
+- **Pulido del panel de admin** (corte 27, en curso): layout centrado con navegación agrupada, ayuda compacta (ⓘ) y las tareas
+  más usadas (invitaciones, sugerencias, fichas) rehechas; el resto de las secciones queda para otra iteración.
 - **Pendiente obligatorio antes de cerrar el release 0.2.x:** llevar las **categorías al formato de intercambio**
   (`categorias_intercambio_v1`: EAN + nombre, como `locales_intercambio_v1`) con export/import, reglas de
   convergencia, hash, comandos `make`, panel y tests. Hoy `catalogo_curado_v*` no las lleva (Doc 9).
