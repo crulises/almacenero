@@ -21,6 +21,26 @@ const TITULOS = {
   acontecimientos: "Acontecimientos", etl: "ETL", config: "Configuración", auditoria: "Auditoría", ayuda: "Ayuda",
 };
 
+// Textos de ayuda (ⓘ) del panel, corte 27: breves, una línea y un ejemplo concreto.
+const AYUDAS = {
+  // Una línea por opción: qué pasa con el nombre (ejemplos verificados contra etl/comun/normalizar.py).
+  envases_uso: {
+    opciones: [
+      { valor: 0, texto: "Solo código de la fuente", tip: "«Desodorante Spray 250 ml» no cambia: «Spray» sigue en el nombre." },
+      { valor: 1, texto: "Palabra, si hay tamaño", tip: "«Desodorante Spray 250 ml» → «Desodorante», presentación aerosol." },
+      { valor: 2, texto: "Palabra con tamaño, o al final", tip: "«Aceite Oliva Pet» (sin tamaño) → «Aceite Oliva», presentación pet." },
+    ],
+  },
+};
+
+// Navegación lateral agrupada por tarea (corte 27): lo que más se usa va primero.
+const GRUPOS_NAV = [
+  { titulo: "", vistas: ["dashboard"] },
+  { titulo: "Revisar", vistas: ["catalogo", "precios"] },
+  { titulo: "Gente", vistas: ["invitaciones", "usuarios", "locales"] },
+  { titulo: "Sistema", vistas: ["acontecimientos", "etl", "config", "auditoria", "ayuda"] },
+];
+
 function leerSesion() {
   try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; }
 }
@@ -31,7 +51,7 @@ function panel() {
     sec[n] = { items: [], total: 0, offset: 0, limit: 50, f: { ...d.filtros }, sel: {}, cargando: false };
   }
   return {
-    API, TITULOS, sec,
+    API, TITULOS, GRUPOS_NAV, AYUDAS, sec,
     sesion: leerSesion(),
     vista: "dashboard",
     subcatalogo: "productos",  // dentro de Catálogo: productos | sugerencias | alta | conflictos
@@ -47,12 +67,9 @@ function panel() {
       abrev: [], abQ: "", abTipo: "", abNueva: { token: "", expansion: "", contexto: "", ambigua: false },
     },
     marcasSug: [],  // sugerencias de marca mientras se escribe (todos los formularios)
-    // Cuándo se usa un código/palabra de envase (valor = columna en_nombre de la base).
-    opcionesUso: [
-      { valor: 0, texto: "Solo como código de la fuente" },
-      { valor: 1, texto: "También como palabra en el nombre (si hay tamaño: «spray 250 ml»)" },
-      { valor: 2, texto: "Como palabra en el nombre, y también si va al final sin tamaño" },
-    ],
+    // Cuándo se usa un código/palabra de envase (valor = columna en_nombre de la base). Ejemplos verificados
+    // contra etl/comun/normalizar.py (con «spray»→aerosol y «pet»→pet).
+    opcionesUso: AYUDAS.envases_uso.opciones,
     envasesLista: [],  // tipos de envase para los campos de presentación
     categorias: [],  // parámetro «Categorías» (corte 23)
     catNueva: "",

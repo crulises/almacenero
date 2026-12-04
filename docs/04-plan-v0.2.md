@@ -149,6 +149,19 @@ verdad** y los archivos se borraron (su contenido es la carga inicial de la migr
 app, pero importante para quien administra). Primero un **componente de pestañas** único (Catálogo, Configuración
 y las que vengan), después revisar jerarquía, textos y flujos de cada sección con el dueño.
 
+**Estado del corte 27 (2026-12-04, en curso; diseño en `docs/superpowers/specs/2026-12-01-pulido-panel-design.md`).**
+Hecho, probado por el dueño: contenedor centrado (`--ancho-max` 1360 px), navegación lateral agrupada
+(Inicio / Revisar / Gente / Sistema), pestañas en tarjeta, títulos con divisor; arreglo de «Productos estrella»
+en el dashboard; ayuda compacta (ⓘ) y envases rehechos (selector con ⓘ por opción, ejemplos verificados contra
+`etl/comun/normalizar.py`); Marcas y Abreviaturas con textos cortos; Invitaciones; Sugerencias como tarjetas; ficha
+de producto ordenada (resumen arriba, conflictos solo si hay, fuentes e historial plegados); Alta por EAN con textos
+cortos. **Falta** (otra iteración, con el panel ya en uso): Dashboard, ETL, Moderación, Configuración › Ajustes,
+Locales, Usuarios, Precios, Acontecimientos y Auditoría; unificar tono y estilo de tarjetas en esas secciones.
+
+*Qué probar:* `make admin-web` y recorrer cada sección tocada (Envases: cambiar opción, agregar código; Sugerencias:
+aprobar/rechazar/en masa; Invitaciones: crear y anular; ficha: bloquear/desbloquear). En un monitor ancho, que el
+panel quede centrado.
+
 **Norte permanente: base confiable y de calidad** (dicho por el dueño). No se logra en un corte, pero todo
 lo que ayude a **detectar y hacer visibles** problemas de calidad para corregirlos cuanto antes cuenta, en
 cada corte. Después del 25 viene un corte con **utilidades de limpieza** (se define viendo qué dejó el 25).
@@ -173,6 +186,7 @@ Diseño completo: `docs/superpowers/specs/2026-11-26-cuentas-ligables-design.md`
 
 | Qué | Por qué hace falta / qué mejora |
 |---|---|
+| **Ligar la cuenta a Google no funciona todavía con el cliente OAuth creado** (reportado por el dueño, 2026-12-04) | A revisar en profundidad en el corte siguiente: probar el flujo completo en un celular real (cliente OAuth Android/Web, SHA-1, `google_ligar` en el backend) y documentar la causa en `docs/03`. |
 | Pantalla para el 403 `cuenta_fusionada` en la app | Hoy una cuenta fusionada ve «No pudimos conectar» sin salida. Con una pantalla propia («Esta cuenta se unió a otra: entrá con Google») y el botón «Iniciar sesión con Google», la persona no queda trabada. |
 | `ya_ligada` (409) como éxito | Si se perdió la respuesta de un ligado anterior, la app dice «No pudimos ligar» aunque la cuenta ya está ligada. Debería refrescar y mostrar «Tu cuenta está ligada»: menos confusión y cero reintentos inútiles. |
 | El PIN «pegado» al camino de Google | Tras tocar «Iniciar sesión con Google», todo PIN escrito va por Google aunque la persona quiera el alta anónima; si el `id_token` vence (~1 h) cada PIN falla. Un botón «Volver» y reiniciar el token pendiente evita el callejón. |

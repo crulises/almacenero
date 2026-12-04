@@ -25,8 +25,13 @@
     <!-- ======================================================== NAVEGACIÓN -->
     <nav>
       <h2>Almacenero</h2>
-      <template x-for="v in Object.keys(TITULOS)" :key="v">
-        <button :class="{activo: vista === v}" @click="cambiarVista(v)"><span x-text="TITULOS[v]"></span> <span class="badge mal" x-show="v === 'catalogo' && pendientes > 0" x-text="pendientes"></span></button>
+      <template x-for="g in GRUPOS_NAV" :key="g.titulo">
+        <div class="grupo-nav">
+          <div class="rotulo" x-show="g.titulo" x-text="g.titulo"></div>
+          <template x-for="v in g.vistas" :key="v">
+            <button :class="{activo: vista === v}" @click="cambiarVista(v)"><span x-text="TITULOS[v]"></span> <span class="badge mal" x-show="v === 'catalogo' && pendientes > 0" x-text="pendientes"></span></button>
+          </template>
+        </div>
       </template>
       <div class="pie">
         <span x-text="sesion?.usuario?.email"></span>
@@ -35,7 +40,7 @@
     </nav>
 
     <main>
-      <h1 x-text="TITULOS[vista]"></h1>
+      <h1 class="titulo-seccion" x-text="TITULOS[vista]"></h1>
       <!-- Pestañas (componente único, corte 26): cada grupo sale de `pestanas(grupo)` en app.js. -->
       <template x-for="g in gruposDePestanas" :key="g">
         <div class="pestanas" role="tablist">
@@ -140,7 +145,7 @@
                 <table x-show="dash.estrellas.length">
                   <template x-for="e in dash.estrellas" :key="e.ean">
                     <tr><td class="mono" x-text="e.ean"></td><td x-text="e.nombre ? e.nombre + (e.marca ? ' · ' + e.marca : '') : '(fuera del catálogo)'"></td>
-                      <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + ' escaneos'"></td></tr>
+                      <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + (e.escaneos === 1 ? ' escaneo' : ' escaneos')"></td></tr>
                   </template>
                 </table>
                 <p class="suave" x-show="!dash.estrellas.length">Sin escaneos en el período (la app los manda desde la 0.1.x).</p>
@@ -540,39 +545,44 @@
             </span>
           </template>
         </div>
-        <div class="tabla"><table>
-          <thead><tr><th><input type="checkbox" @change="marcarTodos('sugerencias', $event.target.checked)"></th><th>EAN</th><th>Tipo</th><th>Autor</th><th>Qué cambia (actual → sugerido)</th><th>Motivo</th><th></th></tr></thead>
-          <tbody>
-            <template x-for="s in sec.sugerencias.items" :key="s.id">
-              <tr>
-                <td><input type="checkbox" x-model="sec.sugerencias.sel[s.id]" x-show="s.estado === 'pendiente'"></td>
-                <td class="mono" x-text="s.ean"></td>
-                <td><span class="badge" :class="s.tipo === 'alta' ? 'aviso' : ''" x-text="s.tipo === 'alta' ? 'alta' : 'corrección'"></span>
-                  <div class="suave" x-text="s.producto_nombre"></div></td>
-                <td x-text="s.usuario_alias"></td>
-                <td>
-                  <template x-for="c in diffSug(s)" :key="c.campo">
-                    <div><b x-text="c.campo"></b>: <span class="suave" x-show="s.tipo !== 'alta'" x-text="(c.actual ?? '—') + ' →'"></span> <span x-text="c.nuevo ?? '—'"></span></div>
-                  </template>
-                  <div x-show="s.categorias.length"><b>categorías</b>: <span x-text="s.categorias.map((c) => c.nombre).join(', ')"></span></div>
-                </td>
-                <td><span x-text="s.motivo"></span>
-                  <div class="suave" x-show="s.estado !== 'pendiente'" x-text="s.estado + (s.resuelto_por_alias ? ' por ' + s.resuelto_por_alias : '') + (s.nota_resolucion ? ': ' + s.nota_resolucion : '')"></div></td>
-                <td>
+        <label class="fila suave" x-show="sec.sugerencias.f.estado === 'pendiente' && sec.sugerencias.items.length">
+          <input type="checkbox" @change="marcarTodos('sugerencias', $event.target.checked)"> Marcar todas las de esta página
+        </label>
+        <div class="sugs">
+          <template x-for="s in sec.sugerencias.items" :key="s.id">
+            <div class="caja sug">
+              <div class="sug-cab">
+                <input type="checkbox" x-model="sec.sugerencias.sel[s.id]" x-show="s.estado === 'pendiente'">
+                <span class="badge" :class="s.tipo === 'alta' ? 'aviso' : ''" x-text="s.tipo === 'alta' ? 'Alta' : 'Corrección'"></span>
+                <b x-text="s.producto_nombre || 'Producto nuevo'"></b>
+                <span class="mono suave" x-text="s.ean"></span>
+                <span class="suave">· de <span x-text="s.usuario_alias"></span></span>
+                <span class="sug-acc">
                   <template x-if="s.estado === 'pendiente'">
                     <span><button class="primario" @click="resolverSug(s, 'aprobar')">Aprobar</button> <button @click="resolverSug(s, 'rechazar')">Rechazar</button></span>
                   </template>
-                  <button x-show="s.producto_id" @click="irFicha('producto', s.producto_id)">Ficha</button>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table></div>
+                  <button x-show="s.producto_id" @click="irFicha('producto', s.producto_id)">Ver ficha</button>
+                </span>
+              </div>
+              <div class="sug-cambios">
+                <template x-for="c in diffSug(s)" :key="c.campo">
+                  <div><span class="suave" x-text="c.campo + ':'"></span>
+                    <span class="suave" x-show="s.tipo !== 'alta'"><s x-text="c.actual ?? '—'"></s> →</span>
+                    <b x-text="c.nuevo ?? '—'"></b></div>
+                </template>
+                <div x-show="s.categorias.length"><span class="suave">categorías:</span> <b x-text="s.categorias.map((c) => c.nombre).join(', ')"></b></div>
+              </div>
+              <div class="suave" x-show="s.motivo">Motivo: <span x-text="s.motivo"></span></div>
+              <div class="suave" x-show="s.estado !== 'pendiente'" x-text="s.estado + (s.resuelto_por_alias ? ' por ' + s.resuelto_por_alias : '') + (s.nota_resolucion ? ': ' + s.nota_resolucion : '')"></div>
+            </div>
+          </template>
+          <p class="suave" x-show="!sec.sugerencias.items.length" x-text="sec.sugerencias.f.estado === 'pendiente' ? 'No hay sugerencias pendientes.' : 'No hay sugerencias con ese estado.'"></p>
+        </div>
         <div class="pag">
           <button @click="pagina('sugerencias', -1)" :disabled="sec.sugerencias.offset === 0">←</button>
           <button @click="pagina('sugerencias', 1)" :disabled="sec.sugerencias.offset + sec.sugerencias.limit >= sec.sugerencias.total">→</button>
         </div>
-        <p class="suave">Aprobar aplica los cambios, los bloquea contra el ETL y suma karma a quien los sugirió. Rechazar pide un motivo y no castiga.</p>
+        <p class="suave">Aprobar aplica el cambio y suma karma a quien lo sugirió. Rechazar pide un motivo y no castiga. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Lo aprobado queda bloqueado contra el ETL: una carga automática posterior no lo pisa.</span></span></p>
       </section>
 
       <!-- ================================================ ALTA / CORRECCIÓN -->
@@ -580,7 +590,7 @@
         <form class="filtros" @submit.prevent="buscarEan()">
           <input type="text" inputmode="numeric" placeholder="EAN (8 a 14 dígitos)" x-model="alta.ean" @input="alta.buscado = false">
           <button class="primario" type="submit">Buscar</button>
-          <span class="suave">Si existe (también un descartado) lo corregís; si no, lo das de alta.</span>
+          <span class="suave">Si el EAN ya existe lo corregís; si no, lo das de alta.</span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>También encuentra productos descartados: al corregirlos vuelven al catálogo.</span></span>
         </form>
         <template x-if="alta.buscado">
           <div class="cuerpo">
@@ -609,7 +619,7 @@
               </div>
               <div class="filas">
                 <button class="primario" :disabled="alta.enviando || !(alta.b.nombre || '').trim()" @click="guardarAlta()" x-text="alta.d ? 'Guardar corrección' : 'Dar de alta'"></button>
-                <span class="suave">Lo que cargues acá queda bloqueado contra el ETL y no se descarta.</span>
+                <span class="suave">Queda bloqueado contra el ETL.</span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Lo que cargues acá no lo pisa una carga automática posterior y el producto no se descarta.</span></span>
               </div>
             </section>
             <section class="caja" x-show="alta.d">
@@ -695,57 +705,67 @@
 
       <!-- ==================================================== INVITACIONES -->
       <section x-show="vista === 'invitaciones'">
-        <form class="filtros" @submit.prevent="generarPines()">
-          <label>Cantidad <input type="number" min="1" max="100" class="num" x-model="pines.cantidad"></label>
-          <label>Descripción <input type="text" maxlength="200" placeholder="p. ej. Juan" x-model="pines.nota"></label>
-          <label>Dura
-            <input type="number" min="1" class="num" x-model="pines.n" :disabled="pines.sinVencimiento">
-            <select x-model="pines.unidad" :disabled="pines.sinVencimiento">
-              <option value="h">horas</option><option value="d">días</option>
-            </select>
-          </label>
-          <label><input type="checkbox" x-model="pines.sinVencimiento"> no vence</label>
+        <form class="caja" @submit.prevent="generarPines()">
+          <h3>Crear invitaciones</h3>
+          <p class="suave">Cada PIN deja entrar a una persona a la app. Pasáselo por el medio que prefieras.</p>
+          <div class="form">
+            <label>Para quién (opcional)<input type="text" maxlength="200" placeholder="p. ej. Juan" x-model="pines.nota"></label>
+            <label>Cuántos PIN<input type="number" min="1" max="100" x-model="pines.cantidad"></label>
+            <label>Vigencia
+              <span class="fila">
+                <input type="number" min="1" x-model="pines.n" :disabled="pines.sinVencimiento" style="width:5em">
+                <select x-model="pines.unidad" :disabled="pines.sinVencimiento">
+                  <option value="h">horas</option><option value="d">días</option>
+                </select>
+                <label class="fila"><input type="checkbox" x-model="pines.sinVencimiento"> sin vencimiento</label>
+              </span>
+            </label>
+          </div>
           <button class="primario" :disabled="pines.enviando">Generar PIN</button>
         </form>
-        <div class="tabla" x-show="pines.nuevos.length" style="padding:10px; margin-bottom:10px">
-          <div class="filtros">
-            <strong>Recién creados</strong>
+
+        <div class="caja nuevos" x-show="pines.nuevos.length" x-cloak>
+          <h3>Recién creados
             <button type="button" @click="copiarNuevos()">Copiar todos</button>
             <button type="button" @click="pines.nuevos = []">Ocultar</button>
-          </div>
+          </h3>
           <template x-for="n in pines.nuevos" :key="n.id">
-            <div><span class="mono" style="font-size:20px; letter-spacing:3px" x-text="n.codigo"></span> <span class="suave" x-text="n.nota"></span></div>
+            <div class="fila"><span class="mono pin-grande" x-text="n.codigo"></span> <span class="suave" x-text="n.nota"></span></div>
           </template>
         </div>
+
         <div class="filtros">
           <select x-model="sec.invitaciones.f.estado" @change="cargar('invitaciones', true)">
-            <option value="">Todos los estados</option>
+            <option value="">Todas</option>
             <option value="disponible">Disponibles</option>
-            <option value="usada">Usados</option>
-            <option value="vencida">Vencidos</option>
+            <option value="usada">Usadas</option>
+            <option value="vencida">Vencidas</option>
           </select>
-          <input type="search" placeholder="Buscar PIN o descripción" x-model.debounce.400ms="sec.invitaciones.f.q" @input="cargar('invitaciones', true)">
+          <input type="search" placeholder="Buscar PIN o nombre" x-model.debounce.400ms="sec.invitaciones.f.q" @input="cargar('invitaciones', true)">
           <span class="suave" x-text="rango('invitaciones')"></span>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>PIN</th><th>Descripción</th><th>Estado</th><th>Vence</th><th>Usado</th><th>Usado por</th><th>Creado</th><th></th></tr></thead>
+          <thead><tr><th>PIN</th><th>Para quién</th><th>Estado</th><th>Creada</th><th></th></tr></thead>
           <tbody>
             <template x-for="i in sec.invitaciones.items" :key="i.id">
               <tr>
-                <td class="mono" style="font-size:15px; letter-spacing:2px" x-text="i.codigo"></td>
+                <td class="mono pin-chico" x-text="i.codigo"></td>
                 <td x-text="i.nota"></td>
-                <td><span class="badge" :class="{ok: i.estado === 'disponible', mal: i.estado === 'vencida'}" x-text="i.estado === 'usada' ? 'usado' : i.estado === 'vencida' ? 'vencido' : 'disponible'"></span></td>
-                <td class="suave" x-text="i.vence ? fecha(i.vence) : 'no vence'"></td>
-                <td class="suave" x-text="fecha(i.usada_at)"></td>
                 <td>
-                  <a href="#" x-show="i.usada_por_id" @click.prevent="irFicha('usuario', i.usada_por_id)" x-text="i.usada_por_alias"></a>
-                  <span class="badge baja" x-show="i.usada_por_baja">de baja</span>
-                  <span class="suave" x-show="i.estado === 'usada' && !i.usada_por_id">—</span>
+                  <span class="badge" :class="{ok: i.estado === 'disponible', mal: i.estado === 'vencida'}" x-text="i.estado === 'usada' ? 'Usada' : i.estado === 'vencida' ? 'Vencida' : 'Disponible'"></span>
+                  <span class="suave" x-show="i.estado === 'disponible'" x-text="i.vence ? 'vence ' + fecha(i.vence) : 'no vence'"></span>
+                  <span class="suave" x-show="i.estado === 'vencida'" x-text="'venció ' + fecha(i.vence)"></span>
+                  <template x-if="i.estado === 'usada'">
+                    <span class="suave">el <span x-text="fecha(i.usada_at)"></span>
+                      <template x-if="i.usada_por_id"> por <a href="#" @click.prevent="irFicha('usuario', i.usada_por_id)" x-text="i.usada_por_alias"></a></template>
+                      <span class="badge baja" x-show="i.usada_por_baja">de baja</span></span>
+                  </template>
                 </td>
                 <td class="suave" x-text="fecha(i.created_at) + (i.creada_por_alias ? ' · ' + i.creada_por_alias : '')"></td>
                 <td><button x-show="i.usos === 0" @click="revocarPin(i)">Anular</button></td>
               </tr>
             </template>
+            <tr x-show="!sec.invitaciones.items.length"><td colspan="5" class="suave">No hay invitaciones con ese filtro.</td></tr>
           </tbody>
         </table></div>
         <div class="pag">
@@ -953,55 +973,67 @@
 
         <!-- ================================================== Envases (corte 26) -->
         <div x-show="subparametros === 'envases'" x-cloak>
-          <p class="suave">Un <b>tipo de envase</b> es el nombre de la presentación («botella», «lata»). Debajo de cada tipo van
-            las <b>formas de reconocerlo</b>: el código que trae la fuente (SEPA: <code>bot</code>, <code>lat</code>) o una palabra que aparece
-            en el nombre del producto («spray», «aerosol»). Para cada una elegí <b>cuándo se usa</b>. Los formularios de presentación sugieren
-            esta lista.</p>
+          <p class="suave">Cada tipo («botella», «lata») agrupa los códigos o palabras que lo identifican. Tocá el ⓘ de cada opción para ver qué pasa con el nombre.</p>
           <form class="filtros" @submit.prevent="parCrearTipo()">
             <input type="text" maxlength="40" placeholder="Nuevo tipo de envase" x-model="par.tipoNuevo" required>
             <button class="primario" type="submit">Agregar</button>
           </form>
-          <div class="tabla"><table>
-            <thead><tr><th>Tipo</th><th>Productos</th><th>Cómo se reconoce (código o palabra · cuándo se usa)</th><th></th></tr></thead>
-            <tbody>
-              <template x-for="t in par.envases" :key="t.id">
-                <tr>
-                  <td><input type="text" maxlength="40" x-model="t.nombre"></td>
-                  <td x-text="t.productos"></td>
-                  <td>
-                    <template x-for="c in t.codigos" :key="c.id">
-                      <div class="fila-codigo">
-                        <input type="text" maxlength="30" size="10" x-model="c.codigo" title="Código o palabra">
-                        <select x-model.number="c.en_nombre" @change="parGuardarCodigo(t, c)">
-                          <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
-                        </select>
-                        <button @click="parGuardarCodigo(t, c)">Guardar</button>
-                        <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
-                      </div>
+          <div class="envases">
+            <template x-for="t in par.envases" :key="t.id">
+              <div class="caja envase" x-data="{nuevo: false}">
+                <div class="envase-cab">
+                  <input type="text" maxlength="40" x-model="t.nombre" class="envase-nombre" title="Nombre del tipo">
+                  <span class="suave" x-text="t.productos + (t.productos === 1 ? ' producto' : ' productos')"></span>
+                  <span class="envase-acc">
+                    <button @click="parGuardarTipo(t)" title="Guardar el nombre del tipo">Guardar nombre</button>
+                    <button class="peligro" @click="parBorrarTipo(t)">Borrar tipo</button>
+                  </span>
+                </div>
+                <template x-for="c in t.codigos" :key="c.id">
+                  <div class="fila-codigo">
+                    <input type="text" maxlength="30" x-model="c.codigo" @change="parGuardarCodigo(t, c)" title="Código o palabra">
+                    <div class="sel-ayuda" x-data="{ab: false, tip: null}" @click.outside="ab = false; tip = null" @keydown.escape="ab = false; tip = null">
+                  <button type="button" class="sel-btn" @click="ab = !ab"><span x-text="opcionesUso.find(o => o.valor === c.en_nombre).texto"></span> ▾</button>
+                  <ul class="sel-menu" x-show="ab" x-cloak>
+                    <template x-for="o in opcionesUso" :key="o.valor">
+                      <li :class="{sel: o.valor === c.en_nombre}">
+                        <div class="sel-op"><button type="button" class="sel-pick" @click="c.en_nombre = o.valor; parGuardarCodigo(t, c); ab = false; tip = null" x-text="o.texto"></button>
+                          <button type="button" class="ayuda-btn" @click.stop="tip = tip === o.valor ? null : o.valor" aria-label="Qué pasa con el nombre">ⓘ</button></div>
+                        <p class="sel-tip" x-show="tip === o.valor" x-text="o.tip"></p>
+                      </li>
                     </template>
-                    <form class="fila-codigo" @submit.prevent="parCrearCodigo(t)">
-                      <input type="text" maxlength="30" size="10" placeholder="código o palabra" x-model="t.codNuevo" required>
-                      <select x-model.number="t.enNuevo">
-                        <template x-for="o in opcionesUso" :key="o.valor"><option :value="o.valor" x-text="o.texto"></option></template>
-                      </select>
-                      <button type="submit">Agregar</button>
-                    </form>
-                  </td>
-                  <td>
-                    <button class="primario" @click="parGuardarTipo(t)">Guardar</button>
-                    <button class="peligro" @click="parBorrarTipo(t)">Borrar</button>
-                  </td>
-                </tr>
-              </template>
-              <tr x-show="!par.envases.length"><td colspan="4" class="suave">Todavía no hay tipos de envase.</td></tr>
-            </tbody>
-          </table></div>
+                  </ul>
+                </div>
+                    <button class="peligro" @click="parBorrarCodigo(c)" title="Quitar este código">×</button>
+                  </div>
+                </template>
+                <button type="button" class="enlace" x-show="!nuevo" @click="nuevo = true">+ Agregar código o palabra</button>
+                <form class="fila-codigo" x-show="nuevo" x-cloak @submit.prevent="parCrearCodigo(t).then(() => nuevo = false)">
+                  <input type="text" maxlength="30" placeholder="código o palabra" x-model="t.codNuevo" required>
+                  <div class="sel-ayuda" x-data="{ab: false, tip: null}" @click.outside="ab = false; tip = null" @keydown.escape="ab = false; tip = null">
+                  <button type="button" class="sel-btn" @click="ab = !ab"><span x-text="opcionesUso.find(o => o.valor === t.enNuevo).texto"></span> ▾</button>
+                  <ul class="sel-menu" x-show="ab" x-cloak>
+                    <template x-for="o in opcionesUso" :key="o.valor">
+                      <li :class="{sel: o.valor === t.enNuevo}">
+                        <div class="sel-op"><button type="button" class="sel-pick" @click="t.enNuevo = o.valor; ab = false; tip = null" x-text="o.texto"></button>
+                          <button type="button" class="ayuda-btn" @click.stop="tip = tip === o.valor ? null : o.valor" aria-label="Qué pasa con el nombre">ⓘ</button></div>
+                        <p class="sel-tip" x-show="tip === o.valor" x-text="o.tip"></p>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+                  <button type="submit" class="primario">Agregar</button>
+                  <button type="button" @click="nuevo = false">Cancelar</button>
+                </form>
+              </div>
+            </template>
+            <p class="suave" x-show="!par.envases.length">Todavía no hay tipos de envase.</p>
+          </div>
         </div>
 
         <!-- ================================================== Marcas (corte 26) -->
         <div x-show="subparametros === 'marcas'" x-cloak>
-          <p class="suave">Cada <b>alias</b> apunta a una <b>marca</b> canónica. Se compara sin mayúsculas, acentos ni signos:
-            «Nestlé.» y «NESTLE» son el mismo alias. Una marca solo se corrige si está acá; los formularios la sugieren mientras se escribe.</p>
+          <p class="suave">Cada alias apunta a una marca canónica. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Se compara sin mayúsculas, acentos ni signos: «Nestlé.» y «NESTLE» son el mismo alias.</span></span></p>
           <form class="filtros" @submit.prevent="parCrearMarca()">
             <input type="text" maxlength="80" placeholder="Alias (como llega)" x-model="par.marNueva.alias" required>
             <input type="text" maxlength="80" placeholder="Marca canónica" x-model="par.marNueva.marca" required>
@@ -1034,8 +1066,7 @@
           </div>
 
           <h3>Marcas prioritarias</h3>
-          <p class="suave">Si el <b>nombre</b> del producto trae una de estas marcas, manda sobre la marca que informa la fuente cuando esa
-            no está en la lista de alias (típico: la razón comercial o un rubro, «Scj Aire» → Lysoform). Escribila tal como figura en «Marca».</p>
+          <p class="suave">Si el nombre del producto trae una de estas marcas, manda sobre la que informa la fuente. <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Ejemplo: la fuente dice «Scj Aire» pero el nombre dice «Lysoform» → la marca queda Lysoform. Escribila tal como figura en «Marca».</span></span></p>
           <form class="filtros" @submit.prevent="parCrearPrioritaria()">
             <input type="text" maxlength="80" placeholder="Marca" x-model="par.priNueva" required>
             <button class="primario" type="submit">Agregar</button>
@@ -1052,16 +1083,12 @@
 
         <!-- ================================================== Abreviaturas (corte 26) -->
         <div x-show="subparametros === 'abreviaturas'" x-cloak>
-          <p class="suave">Palabras recortadas que el normalizador expande («desinf» → «desinfectante»).
-            <b>Inequívoca</b>: se expande siempre. <b>Con contexto</b>: solo si el nombre trae esas palabras (grupos separados por <code>+</code>,
-            alternativas por <code>|</code>; ej. <code>caf|cafe+mol|molido</code> = «caf» o «cafe» <i>y</i> «mol» o «molido»).
-            <b>Ambigua</b>: si queda sin expandir, el producto queda con el motivo «abreviado» para que lo mire una persona.
-            Un token sin expansión tiene que ser ambiguo.</p>
+          <p class="suave">Palabras recortadas que se expanden en el nombre («desinf» → «desinfectante»). Sin expansión, la palabra queda ambigua.</p>
           <form class="filtros" @submit.prevent="parCrearAbrev()">
             <input type="text" maxlength="40" size="10" placeholder="Token" x-model="par.abNueva.token" required>
             <input type="text" maxlength="80" placeholder="Expansión (vacía = ambigua)" x-model="par.abNueva.expansion">
-            <input type="text" maxlength="200" placeholder="Contexto (opcional)" x-model="par.abNueva.contexto">
-            <label><input type="checkbox" x-model="par.abNueva.ambigua"> Ambigua</label>
+            <input type="text" maxlength="200" placeholder="Contexto (opcional)" x-model="par.abNueva.contexto"><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Solo se expande si el nombre trae esas palabras. Alternativas con <code>|</code>, grupos con <code>+</code>: <code>caf|cafe+mol|molido</code> = «caf» o «cafe» y también «mol» o «molido».</span></span>
+            <label><input type="checkbox" x-model="par.abNueva.ambigua"> Ambigua</label><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" :aria-expanded="a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Si queda sin expandir, el producto se marca «abreviado» para que lo revise una persona.</span></span>
             <button class="primario" type="submit">Agregar</button>
           </form>
           <div class="filtros">
@@ -1387,6 +1414,10 @@
         <div class="cuerpo">
           <section class="caja">
             <h3>Datos <span class="mono suave" x-text="ficha.d.ean"></span> <span class="badge" x-text="'origen: ' + ficha.d.origen"></span></h3>
+            <p class="resumen">Calidad: <span class="badge" :class="{ok: ficha.d.estado_calidad === 'completo', aviso: ficha.d.estado_calidad === 'parcial', baja: ['dudoso', 'descartado'].includes(ficha.d.estado_calidad)}"
+                x-text="ficha.d.estado_calidad ? ficha.d.estado_calidad + ' ' + ficha.d.calidad + '/100' : 'sin evaluar'"></span>
+              <span class="suave" x-text="ficha.d.calidad_motivos.concat(ficha.d.sin_categoria ? ['sin_categoria'] : []).join(', ')"></span>
+              <span class="suave">· <b x-text="ficha.d.precios"></b> precios en <b x-text="ficha.d.locales_con_precio"></b> locales</span></p>
             <div class="form">
               <label>Nombre <input type="text" x-model="ficha.b.nombre"></label>
               <label>Marca <input type="text" list="marcas-sug" x-model="ficha.b.marca" @input.debounce.300ms="sugerirMarca(ficha.b.marca)"></label>
@@ -1397,13 +1428,7 @@
             </div>
             <div class="filas"><button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar cambios</button>
               <span class="suave">Lo que cambies a mano queda bloqueado contra el ETL.</span></div>
-            <p>Calidad: <span class="badge" :class="{ok: ficha.d.estado_calidad === 'completo', aviso: ficha.d.estado_calidad === 'parcial', baja: ['dudoso', 'descartado'].includes(ficha.d.estado_calidad)}"
-                x-text="ficha.d.estado_calidad ? ficha.d.estado_calidad + ' ' + ficha.d.calidad + '/100' : 'sin evaluar'"></span>
-              <span class="suave" x-text="ficha.d.calidad_motivos.concat(ficha.d.sin_categoria ? ['sin_categoria'] : []).join(', ')"></span></p>
-            <p class="suave" x-show="ficha.d.pack_cantidad || ficha.d.presentacion">
-              <span x-show="ficha.d.pack_cantidad" x-text="'Pack de ' + ficha.d.pack_cantidad"></span>
-              <span x-show="ficha.d.presentacion" x-text="'· ' + ficha.d.presentacion"></span></p>
-            <p>En uso: <b x-text="ficha.d.precios"></b> precios en <b x-text="ficha.d.locales_con_precio"></b> locales</p>
+
           </section>
           <section class="caja">
             <h3>Categorías</h3>
@@ -1436,15 +1461,14 @@
             </tbody></table>
           </section>
           <section class="caja">
-            <h3>Campos bloqueados</h3>
-            <p class="suave" x-show="!ficha.d.campos_bloqueados.length">Ninguno: el ETL puede actualizar todo.</p>
+            <h3>Campos bloqueados <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Un campo bloqueado lo corrigió una persona: el ETL no lo vuelve a pisar. Desbloquearlo deja que el ETL lo actualice.</span></span></h3>
+            <p class="suave" x-show="!ficha.d.campos_bloqueados.length">Ninguno.</p>
             <div class="filas"><template x-for="c in ficha.d.campos_bloqueados" :key="c">
               <span class="badge">🔒 <span x-text="c"></span> <button @click="desbloquear(c)">Desbloquear</button></span>
             </template></div>
           </section>
-          <section class="caja">
-            <h3>Conflictos</h3>
-            <p class="suave" x-show="!ficha.d.conflictos.length">Sin conflictos.</p>
+          <section class="caja" x-show="ficha.d.conflictos.length || edicion">
+            <h3>Conflictos entre fuentes</h3>
         <section class="caja" x-show="edicion" style="margin-top:.5rem">
               <template x-if="edicion">
                 <div>
@@ -1480,18 +1504,19 @@
             </tbody></table>
           </section>
           <section class="caja">
-            <h3>Qué dijo cada fuente</h3>
+            <details><summary><b>Qué dijo cada fuente</b></summary>
             <p class="suave" x-show="!ficha.d.fuentes.length">Sin datos crudos de fuentes.</p>
             <template x-for="f in ficha.d.fuentes" :key="f.fuente">
               <details><summary><b x-text="f.fuente"></b> <span class="suave" x-text="'· ' + fecha(f.cargado_en)"></span></summary><pre x-text="JSON.stringify(f.datos, null, 2)"></pre></details>
             </template>
+            </details>
           </section>
         </div>
       </template>
 
       <!-- --------------------------------------------- historial (todas) -->
       <section class="caja" x-show="ficha && ficha.d">
-        <h3>Cambios anteriores</h3>
+        <details><summary><b>Cambios anteriores</b></summary>
         <p class="suave" x-show="ficha && ficha.d && !ficha.d.historial.length">Sin cambios registrados desde el panel.</p>
         <table x-show="ficha && ficha.d && ficha.d.historial.length"><tbody>
           <template x-for="a in (ficha && ficha.d ? ficha.d.historial : [])" :key="a.id">
@@ -1499,6 +1524,7 @@
               <td class="ancho"><pre x-text="json(a.antes) + ' → ' + json(a.despues)"></pre></td><td class="suave" x-text="a.nota"></td></tr>
           </template>
         </tbody></table>
+        </details>
       </section>
     </aside>
   </div>
