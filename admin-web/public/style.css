@@ -143,3 +143,4 @@ button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 
 .sug-cab { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sug-acc { margin-left: auto; display: flex; gap: 6px; }
 .sug-cambios { padding-left: 4px; }
+.resumen { margin: 0 0 8px; } summary { cursor: pointer; }

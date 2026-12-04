@@ -1414,6 +1414,10 @@
         <div class="cuerpo">
           <section class="caja">
             <h3>Datos <span class="mono suave" x-text="ficha.d.ean"></span> <span class="badge" x-text="'origen: ' + ficha.d.origen"></span></h3>
+            <p class="resumen">Calidad: <span class="badge" :class="{ok: ficha.d.estado_calidad === 'completo', aviso: ficha.d.estado_calidad === 'parcial', baja: ['dudoso', 'descartado'].includes(ficha.d.estado_calidad)}"
+                x-text="ficha.d.estado_calidad ? ficha.d.estado_calidad + ' ' + ficha.d.calidad + '/100' : 'sin evaluar'"></span>
+              <span class="suave" x-text="ficha.d.calidad_motivos.concat(ficha.d.sin_categoria ? ['sin_categoria'] : []).join(', ')"></span>
+              <span class="suave">· <b x-text="ficha.d.precios"></b> precios en <b x-text="ficha.d.locales_con_precio"></b> locales</span></p>
             <div class="form">
               <label>Nombre <input type="text" x-model="ficha.b.nombre"></label>
               <label>Marca <input type="text" list="marcas-sug" x-model="ficha.b.marca" @input.debounce.300ms="sugerirMarca(ficha.b.marca)"></label>
@@ -1424,13 +1428,7 @@
             </div>
             <div class="filas"><button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar cambios</button>
               <span class="suave">Lo que cambies a mano queda bloqueado contra el ETL.</span></div>
-            <p>Calidad: <span class="badge" :class="{ok: ficha.d.estado_calidad === 'completo', aviso: ficha.d.estado_calidad === 'parcial', baja: ['dudoso', 'descartado'].includes(ficha.d.estado_calidad)}"
-                x-text="ficha.d.estado_calidad ? ficha.d.estado_calidad + ' ' + ficha.d.calidad + '/100' : 'sin evaluar'"></span>
-              <span class="suave" x-text="ficha.d.calidad_motivos.concat(ficha.d.sin_categoria ? ['sin_categoria'] : []).join(', ')"></span></p>
-            <p class="suave" x-show="ficha.d.pack_cantidad || ficha.d.presentacion">
-              <span x-show="ficha.d.pack_cantidad" x-text="'Pack de ' + ficha.d.pack_cantidad"></span>
-              <span x-show="ficha.d.presentacion" x-text="'· ' + ficha.d.presentacion"></span></p>
-            <p>En uso: <b x-text="ficha.d.precios"></b> precios en <b x-text="ficha.d.locales_con_precio"></b> locales</p>
+
           </section>
           <section class="caja">
             <h3>Categorías</h3>
@@ -1463,15 +1461,14 @@
             </tbody></table>
           </section>
           <section class="caja">
-            <h3>Campos bloqueados</h3>
-            <p class="suave" x-show="!ficha.d.campos_bloqueados.length">Ninguno: el ETL puede actualizar todo.</p>
+            <h3>Campos bloqueados <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Un campo bloqueado lo corrigió una persona: el ETL no lo vuelve a pisar. Desbloquearlo deja que el ETL lo actualice.</span></span></h3>
+            <p class="suave" x-show="!ficha.d.campos_bloqueados.length">Ninguno.</p>
             <div class="filas"><template x-for="c in ficha.d.campos_bloqueados" :key="c">
               <span class="badge">🔒 <span x-text="c"></span> <button @click="desbloquear(c)">Desbloquear</button></span>
             </template></div>
           </section>
-          <section class="caja">
-            <h3>Conflictos</h3>
-            <p class="suave" x-show="!ficha.d.conflictos.length">Sin conflictos.</p>
+          <section class="caja" x-show="ficha.d.conflictos.length || edicion">
+            <h3>Conflictos entre fuentes</h3>
         <section class="caja" x-show="edicion" style="margin-top:.5rem">
               <template x-if="edicion">
                 <div>
@@ -1507,18 +1504,19 @@
             </tbody></table>
           </section>
           <section class="caja">
-            <h3>Qué dijo cada fuente</h3>
+            <details><summary><b>Qué dijo cada fuente</b></summary>
             <p class="suave" x-show="!ficha.d.fuentes.length">Sin datos crudos de fuentes.</p>
             <template x-for="f in ficha.d.fuentes" :key="f.fuente">
               <details><summary><b x-text="f.fuente"></b> <span class="suave" x-text="'· ' + fecha(f.cargado_en)"></span></summary><pre x-text="JSON.stringify(f.datos, null, 2)"></pre></details>
             </template>
+            </details>
           </section>
         </div>
       </template>
 
       <!-- --------------------------------------------- historial (todas) -->
       <section class="caja" x-show="ficha && ficha.d">
-        <h3>Cambios anteriores</h3>
+        <details><summary><b>Cambios anteriores</b></summary>
         <p class="suave" x-show="ficha && ficha.d && !ficha.d.historial.length">Sin cambios registrados desde el panel.</p>
         <table x-show="ficha && ficha.d && ficha.d.historial.length"><tbody>
           <template x-for="a in (ficha && ficha.d ? ficha.d.historial : [])" :key="a.id">
@@ -1526,6 +1524,7 @@
               <td class="ancho"><pre x-text="json(a.antes) + ' → ' + json(a.despues)"></pre></td><td class="suave" x-text="a.nota"></td></tr>
           </template>
         </tbody></table>
+        </details>
       </section>
     </aside>
   </div>
