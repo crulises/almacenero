@@ -135,3 +135,6 @@ button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 
 .ayuda { position: relative; display: inline-block; }
 .tip { position: absolute; z-index: 20; top: 100%; left: -4px; width: max-content; max-width: 28em; white-space: normal; font-size: 12px; font-weight: 400;
        background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; box-shadow: 0 6px 20px #0003; color: var(--texto); }
+.pin-grande { font-size: 22px; letter-spacing: 3px; } .pin-chico { font-size: 15px; letter-spacing: 2px; }
+.caja.nuevos { border-color: var(--ok); }
+.form label.fila { display: flex; gap: 4px; white-space: nowrap; color: var(--texto); font-size: 14px; }
