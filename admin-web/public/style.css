@@ -144,3 +144,7 @@ button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 
 .sug-acc { margin-left: auto; display: flex; gap: 6px; }
 .sug-cambios { padding-left: 4px; }
 .resumen { margin: 0 0 8px; } summary { cursor: pointer; }
+
+/* Locales (corte 27, 2.ª tanda) */
+td.acciones { white-space: nowrap; }
+.caja h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
