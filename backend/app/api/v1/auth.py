@@ -248,6 +248,7 @@ async def renovar_sesion(
 
 @router.post("/google/ligar", response_model=Sesion)
 async def ligar_google(
+    request: Request,
     body: GoogleIn,
     user: Usuario = Depends(current_user),
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
@@ -258,6 +259,13 @@ async def ligar_google(
     """Liga la cuenta anónima a Google. Es la MISMA cuenta (mismo `usuarios.id`, karma y alias):
     GoTrue conserva el `auth_id`. Devuelve la sesión nueva, que ya no dice `is_anonymous`: la
     app tiene que guardarla. Si ese Google ya es de otra cuenta, 409 `google_ya_ligado`."""
+    # Límite propio (antes dependía solo de GoTrue): corta el abuso desde una IP.
+    limitar(
+        f"google_ligar:{ip_cliente(request)}",
+        int(await config.leer(pool, "auth_refresh_por_hora_ip")),
+        3600,
+        "demasiados intentos desde esta conexión: probá más tarde",
+    )
     if not user.es_anonimo:
         raise HTTPException(409, detail=YA_LIGADA)
     sesion = await _pedir_sesion_google(http, body, creds.credentials if creds else None)
