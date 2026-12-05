@@ -204,7 +204,7 @@ Diseño completo: `docs/superpowers/specs/2026-11-26-cuentas-ligables-design.md`
 | El PIN «pegado» al camino de Google | Tras tocar «Iniciar sesión con Google», todo PIN escrito va por Google aunque la persona quiera el alta anónima; si el `id_token` vence (~1 h) cada PIN falla. Un botón «Volver» y reiniciar el token pendiente evita el callejón. |
 | Carreras reclamo ↔ carga / ligado de la huérfana | Una carga en vuelo de la huérfana puede quedar a su nombre tras el reclamo. Es raro (el admin reclama cuentas perdidas); se arregla bloqueando la fila en la carga. Mejora la integridad del karma, no la UI. |
 | ✅ Rate limit propio en `/google/ligar` | Hoy depende de GoTrue. Con uno propio se corta antes el abuso desde una IP. | **Hecho (2026-12-05: límite por IP con `auth_refresh_por_hora_ip`, test en `test_auth_google.py`).**
-| `proteger_estado` no cubre `fusionada_en` suelto | Dejaría cambiar el destino de una fusión sin pasar por el reclamo. Cerrarlo hace la fusión inalterable a mano; no cambia la UI. |
+| ✅ `proteger_estado` no cubre `fusionada_en` suelto | Dejaría cambiar el destino de una fusión sin pasar por el reclamo. Cerrarlo hace la fusión inalterable a mano; no cambia la UI. | **Hecho (2026-12-05): migración `20261209000001_proteger_fusionada_en.sql` + test.**
 
 ### Cortes futuros — ingreso con usuario y contraseña (idea, sin diseñar)
 
