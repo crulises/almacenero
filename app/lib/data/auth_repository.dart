@@ -119,6 +119,10 @@ class AuthRepository {
 
   String? _idTokenPendiente;
 
+  /// «Volver» de la pantalla de invitación: se olvida el Google a medio entrar, para que el
+  /// próximo código vaya por el alta anónima y el próximo toque a Google pida un token nuevo.
+  void descartarGooglePendiente() => _idTokenPendiente = null;
+
   /// Abre sesión con una cuenta ya ligada (reinstalación u otro celular). Si el Google es
   /// nuevo y el modo exige invitación, lanza [InvitacionRequerida]: la UI pide el código y
   /// vuelve a llamar con `codigoInvitacion`, sin abrir otra vez el selector de Google.
@@ -141,6 +145,8 @@ class AuthRepository {
         _idTokenPendiente = idToken;
         throw InvitacionRequerida(rechazada: motivo == 'invitacion_invalida');
       }
+      // Otro fallo (p. ej. el `id_token` venció, ~1 h): ese token ya no sirve.
+      _idTokenPendiente = null;
       rethrow;
     }
   }

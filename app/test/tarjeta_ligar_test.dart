@@ -52,6 +52,7 @@ class _Mundo {
       sinSesion = false;
       fusionada = false;
     },
+    descartarGooglePendiente: () => llamadas.add('descartar'),
     leerAvisoLigarOculto: () async => oculto,
     ocultarAvisoLigar: () async {
       llamadas.add('ocultar');
@@ -228,6 +229,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(m.llamadas, ['entrar:-', 'entrar:bueno']);
       expect(find.text('anon-abc123'), findsOneWidget);
+    });
+
+    testWidgets('«Volver» descarta el Google y el código va al alta anónima', (
+      tester,
+    ) async {
+      m.errorAlEntrar = const InvitacionRequerida();
+      await abrir(tester);
+      await tester.tap(find.text('Iniciar sesión con Google'));
+      await tester.pumpAndSettle();
+      expect(find.text('Volver'), findsOneWidget);
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-', 'descartar']);
+      expect(find.text('Volver'), findsNothing);
+      expect(find.text('Iniciar sesión con Google'), findsOneWidget);
+      m.sinSesion = false;
+      await tester.enterText(find.byType(TextField).first, 'bueno');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-', 'descartar']); // no pasó por Google
     });
 
     testWidgets('código rechazado: lo avisa y sigue en la pantalla', (

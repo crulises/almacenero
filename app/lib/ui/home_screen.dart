@@ -126,6 +126,15 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     if (mounted) _retry();
   }
 
+  /// «Volver» desde el código pedido para un Google nuevo: el PIN vuelve al alta anónima.
+  void _volverDeGoogle() {
+    widget.deps.descartarGooglePendiente();
+    setState(() {
+      _pinParaGoogle = false;
+      _pinRechazado = null;
+    });
+  }
+
   /// «Entrar con Google» de la pantalla de invitación: una cuenta ya ligada entra directo;
   /// un Google nuevo puede exigir el código (se pide y se reintenta con el mismo Google).
   Future<void> _entrarConGoogle({String? codigoInvitacion}) async {
@@ -151,6 +160,14 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     } on GoogleFallo catch (e) {
       avisarFalloGoogle(mensajes, e);
     } catch (_) {
+      // Con un código para Google, el id_token pendiente se descartó (venció): se vuelve a
+      // la pantalla normal, donde otro toque a Google pide uno nuevo.
+      if (codigoInvitacion != null && mounted) {
+        setState(() {
+          _pinParaGoogle = false;
+          _pinRechazado = null;
+        });
+      }
       mensajes.showSnackBar(
         const SnackBar(content: Text('No pudimos entrar. Probá de nuevo.')),
       );
@@ -201,6 +218,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             rechazada: _pinRechazado ?? error.rechazada,
             onEnviar: _enviarInvitacion,
             onGoogle: _entrarConGoogle,
+            onVolver: _pinParaGoogle ? _volverDeGoogle : null,
           );
         }
         // Cuenta fusionada por un admin: sin salida propia, hay que entrar con Google.
