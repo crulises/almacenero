@@ -34,6 +34,42 @@ const AYUDAS = {
 };
 
 // Navegación lateral agrupada por tarea (corte 27): lo que más se usa va primero.
+const DESC_CONFIG = {
+  geofence_metros: "A qué distancia del local tiene que estar la persona para cargar un precio.",
+  geofence_precision_max_m: "Si el GPS es peor que esto, se pide reintentar.",
+  radio_precios_m: "Los precios vigentes se buscan en locales dentro de este radio.",
+  radio_referencia_km: "Si no hay precios cerca, se amplía a este radio y se muestran como referencia.",
+  recientes_max: "Cuántas consultas guarda «Recientes» en el celular.",
+  ventana_frescura_dias: "Días que un precio se considera vigente.",
+  umbral_verde_dias: "Hasta estos días un precio se muestra como fresco (verde).",
+  umbral_amarillo_dias: "Hasta estos días se muestra como a revisar (amarillo); después, viejo.",
+  alta_locales_abierta: "Si cualquier usuario puede proponer locales (interruptor de prueba).",
+  max_locales_por_dia: "Locales nuevos que puede proponer un usuario por día.",
+  local_duplicado_metros: "Distancia máxima para sospechar que un local nuevo es duplicado.",
+  local_duplicado_similitud: "Parecido de nombre (0 a 1) para sospechar un duplicado.",
+  modo_acceso: "Quién puede entrar: abierto, solo_invitacion o alta_manual.",
+  auth_altas_por_hora_ip: "Cuentas nuevas por hora desde una misma IP.",
+  auth_refresh_por_hora_ip: "Renovaciones de sesión por hora desde una misma IP.",
+  max_precios_por_hora: "Precios que puede cargar un usuario por hora.",
+  max_precios_por_dia: "Precios que puede cargar un usuario por día.",
+  karma_primer_precio: "Karma extra por cargar el primer precio de un producto.",
+  karma_umbral_aviso: "Desde este karma (o menos) la app avisa; sigue usando todo.",
+  karma_umbral_restriccion: "Desde este karma (o menos) solo puede consultar, no cargar.",
+  karma_umbral_ligar_cuenta: "Desde este karma la app sugiere ligar la cuenta a Google.",
+  karma_sugerencia_aprobada: "Karma que gana un moderador cuando se aprueba una sugerencia suya.",
+  eventos_max_filas: "Tope de eventos guardados antes de avisar o exportar.",
+  max_lotes_eventos_por_hora: "Lotes de eventos que puede mandar un usuario por hora.",
+  panel_zona_horaria: "Zona en que el panel muestra y agrupa las fechas.",
+  dashboard_activo_dias: "Un usuario es «activo» si cargó algo en los últimos N días.",
+  eventos_export_filas_por_archivo: "Tope de filas por archivo al exportar eventos.",
+  alias_editable_por_rol: "Roles que pueden cambiar su alias (el admin siempre puede).",
+  alias_max_cambios_por_dia: "Cambios de alias permitidos por día.",
+  alias_bloqueados: "Fragmentos que no se aceptan en un alias (sin tildes ni mayúsculas).",
+  grafico_zoom_activo: "Muestra en el gráfico del historial las fichas de rango y el zoom.",
+  grafico_promedios_activo: "Permite ver el promedio por mes o por año en el gráfico.",
+  mensajes_reglas: "Mensajes de error editados (se cambian en la tabla de abajo).",
+};
+
 const GRUPOS_NAV = [
   { titulo: "", vistas: ["dashboard"] },
   { titulo: "Revisar", vistas: ["catalogo", "precios"] },
@@ -51,7 +87,7 @@ function panel() {
     sec[n] = { items: [], total: 0, offset: 0, limit: 50, f: { ...d.filtros }, sel: {}, cargando: false };
   }
   return {
-    API, TITULOS, GRUPOS_NAV, AYUDAS, sec,
+    API, TITULOS, GRUPOS_NAV, AYUDAS, DESC_CONFIG, sec,
     sesion: leerSesion(),
     vista: "dashboard",
     subcatalogo: "productos",  // dentro de Catálogo: productos | sugerencias | alta | conflictos

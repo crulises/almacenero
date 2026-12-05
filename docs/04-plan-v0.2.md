@@ -164,8 +164,9 @@ Locales (lista de 6 columnas, ⓘ de estados, botones de fusión con el nombre d
 Fusionar ya no borra el origen: precios, ítems y vínculos del ETL pasan al destino y el origen queda marcado; no se ve
 en la app (lista, cerca, por producto), no acepta precios (404), el ETL no lo toma como duplicado ni se exporta, y en el
 panel se oculta por defecto (filtro «Sin / Con / Solo fusionados»), su ficha es de solo lectura y no se puede volver a
-fusionar. No hay deshacer (los precios ya se mezclaron). **Falta:** Precios, Moderación, Acontecimientos,
-Configuración › Ajustes, ETL y Auditoría.
+fusionar. No hay deshacer (los precios ya se mezclaron). Precios (producto y EAN en una columna, ⓘ), Acontecimientos, Auditoría, ETL (textos largos a ⓘ) y
+Configuración › Ajustes (cada ajuste con su descripción; mapa `DESC_CONFIG` en `app.js`). «Moderación» no es una pantalla
+aparte: vive en la ficha de usuario y ya quedó ordenada. **Falta:** pulido final tras el uso real y unificar estilos.
 
 *Qué probar:* `make admin-web` y recorrer cada sección tocada (Envases: cambiar opción, agregar código; Sugerencias:
 aprobar/rechazar/en masa; Invitaciones: crear y anular; ficha: bloquear/desbloquear). En un monitor ancho, que el

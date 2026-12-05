@@ -171,8 +171,9 @@
           <template x-if="etlDef">
             <div>
               <p x-text="etlDef.descripcion"></p>
-              <p class="suave" x-show="etlDef.ejecutor === 'local'">Es pesado: lo toma el <b>worker local</b>. Tenés que tener <span class="mono">make etl-worker</span> corriendo en tu máquina (con <span class="mono">DATABASE_URL</span> apuntando a esta base); el botón solo lo deja en cola.</p>
-              <p class="suave" x-show="etlDef.ejecutor === 'web'">Es liviano: corre como proceso del backend, de a uno por vez.</p>
+              <p class="suave" x-show="etlDef.ejecutor === 'local'">Es pesado: lo toma el worker local. Tené <span class="mono">make etl-worker</span> corriendo en tu máquina; el botón solo lo deja en cola.
+                <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>El worker tiene que usar un <span class="mono">DATABASE_URL</span> que apunte a esta misma base.</span></span></p>
+              <p class="suave" x-show="etlDef.ejecutor === 'web'">Es liviano: corre en el backend, de a uno por vez.</p>
               <div class="form">
                 <template x-for="p in etlDef.parametros" :key="p.nombre">
                   <label>
@@ -206,7 +207,8 @@
           <h3>Almacén de exportaciones
             <button @click="probarAlmacen()" :disabled="almacen.probando">Probar almacén</button>
           </h3>
-          <p class="suave">Dónde queda lo que el sistema exporta solo (eventos): un bucket S3 (<span class="mono">EXPORT_S3_*</span>) o, sin eso, la carpeta de exports. Probalo al configurarlo y antes de activar una programación: sube un archivo, lo relee, compara y lo borra.</p>
+          <p class="suave">Dónde queda lo que el sistema exporta solo (eventos).
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Es un bucket S3 (<span class="mono">EXPORT_S3_*</span>) o, sin eso, la carpeta de exports. «Probar almacén» sube un archivo, lo relee, compara y lo borra: usalo al configurarlo y antes de activar una programación.</span></span></p>
           <p x-show="almacen.resultado" :class="almacen.resultado?.ok ? '' : 'error'" x-text="almacen.resultado?.texto"></p>
           <details><summary>Exportaciones de eventos (<span x-text="exportaciones.length"></span>)</summary>
             <div class="tabla"><table>
@@ -222,7 +224,8 @@
 
         <div class="caja">
           <h3>Programaciones</h3>
-          <p class="suave">Cron en <b>UTC</b> (acá se muestra la hora de Buenos Aires). Ej.: <span class="mono">0 6 * * *</span> = todos los días 03:00 en Buenos Aires. Se encolan en la misma cola de arriba.</p>
+          <p class="suave">Corridas automáticas con un horario cron en UTC.
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Ej.: <span class="mono">0 6 * * *</span> = todos los días 03:00 en Buenos Aires. Las próximas corridas se muestran en hora local. Se encolan en la misma cola de arriba.</span></span></p>
           <div class="tabla" x-show="prog.lista.length"><table>
             <thead><tr><th>ETL</th><th>Cron (UTC)</th><th>Parámetros</th><th>Activa</th><th>Próxima</th><th>Última</th><th></th></tr></thead>
             <tbody><template x-for="p in prog.lista" :key="p.id">
@@ -241,7 +244,7 @@
               </select></label>
             <label>Cron (UTC)<input x-model="prog.form.cron" class="mono"></label>
             <label>Parámetros (JSON)<input x-model="prog.form.parametros" class="mono"></label>
-            <label><span><input type="checkbox" x-model="prog.form.al_superar_umbral"> además, al pasar el tope de eventos</span><span class="suave">solo eventos_exportar</span></label>
+            <label><span><input type="checkbox" x-model="prog.form.al_superar_umbral"> además, al pasar el tope de eventos</span><span class="suave">solo para exportar eventos</span></label>
             <label><span><input type="checkbox" x-model="prog.form.activa"> activa desde ya</span></label>
           </div>
           <button class="primario" @click="crearProg()">Crear programación</button>
@@ -422,6 +425,7 @@
           <label>Desde <input type="date" x-model="sec.precios.f.desde" @change="cargar('precios', true)"></label>
           <label>Hasta <input type="date" x-model="sec.precios.f.hasta" @change="cargar('precios', true)"></label>
           <button @click="Object.assign(sec.precios.f, {local_id:'', ean:'', user_id:'', desde:'', hasta:''}); cargar('precios', true)">Limpiar</button>
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Los ids de local y de usuario se completan solos al venir desde una ficha o desde la cantidad de precios o cargas de una lista.</span></span>
         </div>
         <div class="masivas" x-show="elegidos('precios').length">
           <b x-text="elegidos('precios').length + ' seleccionados'"></b>
@@ -430,7 +434,7 @@
         <div class="tabla"><table>
           <thead><tr>
             <th><input type="checkbox" @change="marcarTodos('precios', $event.target.checked)"></th>
-            <th>Fecha</th><th>Local</th><th>EAN</th><th>Producto</th><th>Precio</th><th>Usuario</th><th></th>
+            <th>Fecha</th><th>Local</th><th>Producto</th><th>Precio <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Podés corregir el monto acá mismo. Para dejar un motivo o quitar el karma que ganó la carga, abrí la ficha.</span></span></th><th>Usuario</th><th></th>
           </tr></thead>
           <tbody>
             <template x-for="p in sec.precios.items" :key="p.id">
@@ -438,8 +442,7 @@
                 <td><input type="checkbox" x-model="sec.precios.sel[p.id]"></td>
                 <td class="suave" x-text="fecha(p.fecha)"></td>
                 <td><a href="#" @click.prevent="ir('precios', {local_id: p.local_id})" x-text="p.local_nombre"></a></td>
-                <td class="mono" x-text="p.ean"></td>
-                <td x-text="p.producto_nombre"></td>
+                <td><span x-text="p.producto_nombre"></span><div class="mono suave" x-text="p.ean"></div></td>
                 <td><input type="number" step="0.01" min="0.01" class="num" :value="p.precio" @change="monto(p, $event.target.value)"></td>
                 <td><a href="#" @click.prevent="ir('precios', {user_id: p.user_id})" x-text="p.user_alias"></a></td>
                 <td><button class="primario" @click="abrir('precio', p.id)">Ficha</button></td>
@@ -775,11 +778,11 @@
       <!-- ========================================================== CONFIG -->
       <section x-show="vista === 'config' && subconfig === 'ajustes'">
         <div class="tabla"><table>
-          <thead><tr><th>Clave</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
+          <thead><tr><th>Ajuste</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
           <tbody>
             <template x-for="c in config" :key="c.clave + '/' + (c.rubro || '')">
               <tr>
-                <td class="mono" x-text="c.clave"></td>
+                <td><span class="mono" x-text="c.clave"></span><div class="suave" x-show="DESC_CONFIG[c.clave]" x-text="DESC_CONFIG[c.clave]"></div></td>
                 <td>
                   <template x-if="c.rubro">
                     <span class="mono" x-text="json(c.valor)"></span>
@@ -809,8 +812,8 @@
         </table></div>
 
         <h3 style="margin-top:24px">Mensajes de error</h3>
-        <p class="suave">Cuando una acción no se puede aplicar, la app y el panel muestran el código de la regla y este texto,
-          más la guía para resolverlo. Acá podés reescribir el texto (el código y la regla no cambian); vacío = el original.</p>
+        <p class="suave">Lo que ve la persona cuando una acción no se puede aplicar.
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>La app y el panel muestran el código de la regla, este texto y la guía para resolverlo. Podés reescribir el texto (el código y la regla no cambian); vacío = el original.</span></span></p>
         <div class="tabla"><table>
           <thead><tr><th>Regla</th><th>Mensaje que ve la persona</th><th>Cómo resolverlo</th><th></th></tr></thead>
           <tbody>
@@ -1120,9 +1123,8 @@
 
       <!-- ===================================================== ACONTECIMIENTOS -->
       <section x-show="vista === 'acontecimientos'">
-        <p class="suave">Hechos con fecha («Aumento de combustibles 30%») que la app dibuja como una línea vertical en el
-          gráfico del historial. Sin categorías son <b>globales</b> (se ven en todos los productos); con categorías, solo en
-          productos de esas categorías. Si hay dos el mismo día, la app muestra uno.</p>
+        <p class="suave">Hechos con fecha («Aumento de combustibles 30%») que la app dibuja como una línea en el gráfico del historial.
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Sin categorías son globales: se ven en todos los productos. Con categorías, solo en productos de esas categorías. Si hay dos el mismo día, la app muestra uno.</span></span></p>
         <form class="caja" @submit.prevent="guardarAcontecimiento()">
           <h3 x-text="acForm.id ? 'Editar acontecimiento' : 'Nuevo acontecimiento'"></h3>
           <div class="filtros">
@@ -1136,13 +1138,13 @@
             <template x-for="c in categorias" :key="c.id">
               <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
             </template>
-            <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna: global, aplica a todos los productos.</span>
+            <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna = global (todos los productos).</span>
           </div>
           <button class="primario" type="submit" x-text="acForm.id ? 'Guardar cambios' : 'Agregar'"></button>
           <button type="button" x-show="acForm.id" @click="acNuevo()">Cancelar</button>
         </form>
         <div class="tabla"><table>
-          <thead><tr><th>Fecha</th><th>Texto</th><th>Alcance</th><th>Activo</th><th></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Texto</th><th>Alcance</th><th>Activo <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Si lo desactivás, deja de mostrarse en la app pero queda guardado.</span></span></th><th></th></tr></thead>
           <tbody>
             <template x-for="a in acontecimientos" :key="a.id">
               <tr>
@@ -1165,10 +1167,11 @@
       <section x-show="vista === 'auditoria'">
         <div class="filtros">
           <select x-model="sec.auditoria.f.entidad" @change="cargar('auditoria', true)">
-            <option value="">Todo</option>
+            <option value="">Todas las entidades</option>
             <template x-for="e in ['local','precio','config','producto','conflicto','usuario','invitacion','sugerencia','etl','categoria','acontecimiento']"><option :value="e" x-text="e"></option></template>
           </select>
           <span class="suave" x-text="rango('auditoria')"></span>
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Registro de lo que hicieron los admins: no se puede borrar. En «Entidad» se ve el tipo y el comienzo del id; pasá el mouse para ver el id completo.</span></span>
         </div>
         <div class="tabla"><table>
           <thead><tr><th>Cuándo</th><th>Quién</th><th>Acción</th><th>Entidad</th><th>Antes</th><th>Después</th><th>Nota</th></tr></thead>
@@ -1293,13 +1296,13 @@
               (karma <span x-text="ficha.d.user_karma"></span>) · validaciones: <span x-text="ficha.d.validaciones"></span></p>
             <div class="form">
               <label>Monto <input type="number" step="0.01" min="0.01" x-model="ficha.b.precio"></label>
-              <label>Motivo (queda en la auditoría) <input type="text" x-model="ficha.x.motivo" placeholder="p. ej. error de tipeo"></label>
+              <label>Motivo (queda en Auditoría) <input type="text" x-model="ficha.x.motivo" placeholder="p. ej. error de tipeo"></label>
             </div>
             <div class="filas"><button class="primario" :disabled="Number(ficha.b.precio) === Number(ficha.d.precio)" @click="guardarPrecio()">Corregir monto</button>
-              <span class="suave">La fecha no cambia: la frescura sigue siendo la de la carga.</span></div>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>La fecha no cambia: la frescura sigue siendo la de la carga.</span></span></div>
           </section>
           <section class="caja">
-            <h3>Comparación con el mismo producto en este local</h3>
+            <h3>Otros precios de este producto en este local</h3>
             <p x-show="ficha.d.promedio_otros_local === null" class="suave">No hay otros precios de este producto en este local.</p>
             <p x-show="ficha.d.promedio_otros_local !== null">Promedio de los otros: <b x-text="ficha.d.promedio_otros_local"></b> →
               este está <b :class="Math.abs(ficha.d.diferencia_pct) >= 30 ? 'error' : ''" x-text="(ficha.d.diferencia_pct > 0 ? '+' : '') + ficha.d.diferencia_pct + '%'"></b></p>
@@ -1313,7 +1316,7 @@
           <section class="caja peligro-caja">
             <h3>Borrar este precio</h3>
             <label class="fila"><input type="checkbox" x-model="ficha.x.revertir"> Quitarle al autor el karma que ganó por esta carga</label>
-            <p class="suave">Usa el mismo motivo de arriba. Queda la fila completa en la auditoría.</p>
+            <p class="suave">Usa el motivo de arriba. Queda la fila completa en Auditoría.</p>
             <button class="peligro" @click="borrarPrecioFicha()">Borrar precio</button>
           </section>
         </div>
