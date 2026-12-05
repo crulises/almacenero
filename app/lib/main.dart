@@ -88,6 +88,7 @@ void main() {
         guardarInvitacion: auth.guardarInvitacion,
         ligarConGoogle: auth.ligarConGoogle,
         entrarConGoogle: auth.entrarConGoogle,
+        descartarGooglePendiente: auth.descartarGooglePendiente,
         leerAvisoLigarOculto: () async =>
             AvisoLigar(await SharedPreferences.getInstance()).estaOculto(),
         ocultarAvisoLigar: () async =>

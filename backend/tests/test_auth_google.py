@@ -388,3 +388,17 @@ def test_ligar_email_exists_de_gotrue_es_409_con_codigo_propio(client, google):
 
     assert r.status_code == 409
     assert r.json()["detail"]["codigo"] == "email_en_uso"
+
+
+# ------------------------------------------------------------------ rate limit de /google/ligar
+
+
+def test_ligar_tiene_su_propio_rate_limit_por_ip(client, google, config_temporal):
+    config_temporal("auth_refresh_por_hora_ip", "1")
+    google["status"], google["json"] = 400, {"error_code": "validation_failed"}
+    h, _, _ = nueva_cuenta(client)
+    primero = client.post("/v1/auth/google/ligar", headers=h, json={"id_token": "t"})
+    assert primero.status_code == 401  # el token es inválido, pero el intento pasó el límite
+    segundo = client.post("/v1/auth/google/ligar", headers=h, json={"id_token": "t"})
+    assert segundo.status_code == 429
+    assert len(google["visto"]) == 1  # el segundo no llegó a GoTrue

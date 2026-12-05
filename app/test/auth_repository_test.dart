@@ -268,6 +268,61 @@ void main() {
       expect(store.session?.accessToken, 'acc1'); // sigue con su cuenta
     });
 
+    test(
+      'ligar: ya_ligada (409) cuenta como éxito y refresca la sesión',
+      () async {
+        final auth = build();
+        await auth.accessToken();
+        estados['/v1/auth/google/ligar'] = 409;
+        detalles['/v1/auth/google/ligar'] = {'codigo': 'ya_ligada'};
+
+        await auth.ligarConGoogle(); // no lanza
+
+        // Se pidió una sesión nueva para que ya diga «ligada».
+        expect(llamadas.last, '/v1/auth/refresh');
+        expect(store.session?.accessToken, 'acc3');
+      },
+    );
+
+    test(
+      'entrar: si el id_token pendiente falla (vencido), no se reusa',
+      () async {
+        final auth = build();
+        estados['/v1/auth/google/entrar'] = 403;
+        detalles['/v1/auth/google/entrar'] = {'codigo': 'invitacion_requerida'};
+        await expectLater(
+          auth.entrarConGoogle(),
+          throwsA(isA<InvitacionRequerida>()),
+        );
+        estados['/v1/auth/google/entrar'] = 401; // el token venció
+        detalles.remove('/v1/auth/google/entrar');
+        await expectLater(
+          auth.entrarConGoogle(codigoInvitacion: '1'),
+          throwsA(isA<ApiException>()),
+        );
+        estados.remove('/v1/auth/google/entrar');
+        await auth.entrarConGoogle(codigoInvitacion: '1');
+        expect(google.pedidos, 2); // se pidió un token nuevo a Google
+      },
+    );
+
+    test(
+      'descartarGooglePendiente: el código siguiente pide otro token',
+      () async {
+        final auth = build();
+        estados['/v1/auth/google/entrar'] = 403;
+        detalles['/v1/auth/google/entrar'] = {'codigo': 'invitacion_requerida'};
+        await expectLater(
+          auth.entrarConGoogle(),
+          throwsA(isA<InvitacionRequerida>()),
+        );
+        auth.descartarGooglePendiente();
+        estados.remove('/v1/auth/google/entrar');
+        await auth.entrarConGoogle(codigoInvitacion: '1');
+        expect(google.pedidos, 2);
+      },
+    );
+
     test('entrar: abre sesión sin token previo y la guarda', () async {
       final auth = build();
 

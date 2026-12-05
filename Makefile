@@ -306,6 +306,7 @@ apk: ## APK debug (arm64) para el celular: sube la versión sola (0.1.0, 0.1.1, 
 	[ -n "$$ip" ] || { echo "No pude detectar la IP local: usá make apk LAN_IP=<ip>"; exit 1; }; \
 	read -r ver commit code <<< "$$(app/tool/version.sh)" || exit 1; \
 	gid=$$(grep -E '^GOOGLE_CLIENT_ID=' .env 2>/dev/null | cut -d= -f2- | sed 's/[[:space:]]*#.*$$//'); \
+	[ -n "$$gid" ] || { echo "ERROR: no encuentro GOOGLE_CLIENT_ID en .env (¿estás en un worktree sin .env? copialo o armá el APK desde la carpeta principal): sin eso Google Sign-In no anda."; exit 1; }; \
 	echo "La app apuntará a http://$$ip:8000 — versión $$ver ($$commit)"; \
 	cd app && flutter build apk --debug --target-platform android-arm64 \
 		--build-name=$$ver --build-number=$$code \

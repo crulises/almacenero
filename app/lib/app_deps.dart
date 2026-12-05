@@ -82,6 +82,7 @@ class AppDeps {
     this.guardarInvitacion = _sinInvitacion,
     this.ligarConGoogle = _sinGoogle,
     this.entrarConGoogle = _sinEntrarGoogle,
+    this.descartarGooglePendiente = _sinDescartar,
     this.leerAvisoLigarOculto = _noOculto,
     this.ocultarAvisoLigar = _sinGoogle,
     this.loadInfoApp = _infoDePrueba,
@@ -118,6 +119,10 @@ class AppDeps {
   /// Abre sesión con una cuenta ya ligada (reinstalación u otro celular). Con
   /// `codigoInvitacion` reintenta un Google nuevo que exigió invitación.
   final Future<void> Function({String? codigoInvitacion}) entrarConGoogle;
+
+  /// «Volver» tras tocar «Iniciar sesión con Google» y que se pidiera el código: olvida el
+  /// Google pendiente (el PIN vuelve al alta anónima).
+  final void Function() descartarGooglePendiente;
 
   /// «Luego» de la tarjeta «Protegé tu cuenta»: se recuerda en el celular unos días.
   final Future<bool> Function() leerAvisoLigarOculto;
@@ -208,3 +213,5 @@ class AppDeps {
   final Future<void> Function(Reciente reciente) guardarReciente;
   final Future<Reciente?> Function(Reciente reciente) refrescarReciente;
 }
+
+void _sinDescartar() {}

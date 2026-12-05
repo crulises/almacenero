@@ -107,11 +107,21 @@ class AuthRepository {
       if (e.statusCode == 409 && e.codigo == 'google_ya_ligado') {
         throw const GoogleYaLigado();
       }
+      if (e.statusCode == 409 && e.codigo == 'ya_ligada') {
+        // Se perdió la respuesta de un ligado anterior: la cuenta ya está ligada. Se pide
+        // una sesión nueva (la que tenemos todavía dice «anónima») y listo.
+        await accessToken(forceRefresh: true);
+        return;
+      }
       rethrow;
     }
   }
 
   String? _idTokenPendiente;
+
+  /// «Volver» de la pantalla de invitación: se olvida el Google a medio entrar, para que el
+  /// próximo código vaya por el alta anónima y el próximo toque a Google pida un token nuevo.
+  void descartarGooglePendiente() => _idTokenPendiente = null;
 
   /// Abre sesión con una cuenta ya ligada (reinstalación u otro celular). Si el Google es
   /// nuevo y el modo exige invitación, lanza [InvitacionRequerida]: la UI pide el código y
@@ -135,6 +145,8 @@ class AuthRepository {
         _idTokenPendiente = idToken;
         throw InvitacionRequerida(rechazada: motivo == 'invitacion_invalida');
       }
+      // Otro fallo (p. ej. el `id_token` venció, ~1 h): ese token ya no sirve.
+      _idTokenPendiente = null;
       rethrow;
     }
   }

@@ -32,6 +32,11 @@ class ApiException implements Exception {
   /// No se reintenta ni se crea otra cuenta sola.
   bool get isCuentaBaja => statusCode == 403 && codigo == 'cuenta_baja';
 
+  /// La cuenta anónima se unió a otra por un reclamo del admin (403 `cuenta_fusionada`): hay
+  /// que entrar con Google. A diferencia de la baja, tiene salida.
+  bool get isCuentaFusionada =>
+      statusCode == 403 && codigo == 'cuenta_fusionada';
+
   /// Karma muy bajo (403 `cuenta_restringida`): puede consultar pero no cargar.
   bool get isCuentaRestringida =>
       statusCode == 403 && codigo == 'cuenta_restringida';

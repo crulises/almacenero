@@ -120,3 +120,46 @@ def test_local_inexistente_sigue_siendo_404(client, auth):
     cuerpo["local_id"] = "00000000-0000-0000-0000-00000000dead"
 
     assert client.post("/v1/precios", headers=auth, json=cuerpo).status_code == 404
+
+
+def test_una_carga_en_vuelo_no_queda_a_nombre_de_la_cuenta_ya_fusionada(client, monkeypatch):
+    """Carrera reclamo <-> carga: la carga ya pasó `current_user` (cuenta activa) cuando el
+    reclamo la fusiona. Al tomar el lock de la fila tiene que verlo y rechazar la carga."""
+    import uuid
+
+    import asyncpg
+
+    from app.config import get_settings
+    from app.services import moderacion
+    from tests.conftest import make_token
+    from tests.db import fila
+
+    h = {"Authorization": f"Bearer {make_token(str(uuid.uuid4()))}"}
+    uid = client.get("/v1/me", headers=h).json()["id"]
+    otro = {"Authorization": f"Bearer {make_token(str(uuid.uuid4()))}"}
+    destino = client.get("/v1/me", headers=otro).json()["id"]
+    cuerpo = cuerpo_carga(_local_id(client, h), EAN_SEED, "100.00")
+
+    umbrales = moderacion.umbrales
+
+    async def umbrales_y_reclamo(pool):
+        # Último paso de current_user: justo acá entra el reclamo del admin, ya con commit.
+        conn = await asyncpg.connect(get_settings().database_url)
+        try:
+            async with conn.transaction():
+                await conn.execute("select set_config('app.estado_write', 'on', true)")
+                await conn.execute(
+                    "update usuarios set estado = 'fusionada', fusionada_en = $2::uuid "
+                    "where id = $1::uuid",
+                    uid,
+                    destino,
+                )
+        finally:
+            await conn.close()
+        return await umbrales(pool)
+
+    monkeypatch.setattr(moderacion, "umbrales", umbrales_y_reclamo)
+    r = client.post("/v1/precios", headers=h, json=cuerpo)
+
+    assert r.status_code == 403 and r.json()["detail"]["codigo"] == "cuenta_fusionada"
+    assert fila("select count(*) n from precios where user_id = $1::uuid", uid)["n"] == 0

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.v1.productos import es_ean_de_balanza
-from app.auth import Usuario
+from app.auth import CUENTA_FUSIONADA, Usuario
 from app.db import get_pool
 from app.services import config
 from app.services.karma import karma_por_carga, sumar_karma
@@ -99,7 +99,12 @@ async def cargar_precio(
     async with pool.acquire() as conn, conn.transaction():
         # Serializa las cargas del mismo usuario: dos requests a la vez no se cuelan
         # por debajo del tope.
-        await conn.execute("select 1 from usuarios where id = $1 for update", user.id)
+        estado = await conn.fetchval(
+            "select estado from usuarios where id = $1 for update", user.id
+        )
+        if estado == "fusionada":
+            # Un reclamo del admin pasó entre `current_user` y este lock: la cuenta ya no se usa.
+            raise HTTPException(status_code=403, detail=CUENTA_FUSIONADA)
         await _exigir_bajo_limite(conn, user.id)
         producto_id = await conn.fetchval(
             "select id from productos_canonicos "
