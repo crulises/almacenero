@@ -57,7 +57,9 @@ insert into config (clave, valor, rubro) values
     ('alias_bloqueados',          '[]', null),
     -- Gráfico del historial (corte 24): se prenden desde el panel cuando se quiere mostrar
     ('grafico_zoom_activo',       'false', null),
-    ('grafico_promedios_activo',  'false', null)
+    ('grafico_promedios_activo',  'false', null),
+    -- Panel: con más categorías que esto, el selector deja las casillas y pasa a lista filtrable
+    ('panel_categorias_max_casillas', '20', null)
 on conflict do nothing;
 
 -- Invitación de desarrollo (en producción se crea otra: `make invitacion`).

@@ -133,7 +133,7 @@ b.error { color: var(--mal); }
 .envase .fila-codigo input[type="text"] { width: 10em; }
 button.enlace { border: 0; background: none; color: var(--acento); padding: 2px 0; }
 .ayuda { position: relative; display: inline-block; }
-.tip { position: absolute; z-index: 20; top: 100%; left: -4px; width: max-content; max-width: 28em; white-space: normal; font-size: 12px; font-weight: 400;
+.tip { position: absolute; z-index: 20; top: 100%; left: -4px; width: max-content; max-width: 28em; white-space: normal; font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: normal;
        background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; box-shadow: 0 6px 20px #0003; color: var(--texto); }
 .pin-grande { font-size: 22px; letter-spacing: 3px; } .pin-chico { font-size: 15px; letter-spacing: 2px; }
 .caja.nuevos { border-color: var(--ok); }
@@ -150,3 +150,12 @@ td.acciones { white-space: nowrap; }
 .caja h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
 .form.solo-lectura input { pointer-events: none; opacity: .6; }
 .aviso-caja { border-color: var(--mal); }
+
+/* Acontecimientos y ajustes (corte 27, ajustes tras la prueba) */
+td.texto-largo { white-space: normal; overflow-wrap: anywhere; max-width: 32em; }
+.form label.ancho, label.ancho { display: block; width: min(100%, 36em); }
+label.ancho textarea { width: 100%; resize: vertical; }
+.cats-sel { margin: 8px 0; }
+.lista-multi { max-height: 12em; overflow: auto; border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; margin-top: 6px; display: grid; gap: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.chip { border: 1px solid var(--borde); border-radius: 999px; padding: 1px 10px; font-size: 12px; background: var(--bg); }

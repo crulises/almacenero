@@ -158,7 +158,7 @@
 
       <!-- ============================================================= ETL -->
       <section x-show="vista === 'etl'">
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'lanzar'">
           <h3>Lanzar un ETL</h3>
           <div class="form">
             <label>ETL
@@ -203,7 +203,7 @@
           </template>
         </div>
 
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'almacen'" x-cloak>
           <h3>Almacén de exportaciones
             <button @click="probarAlmacen()" :disabled="almacen.probando">Probar almacén</button>
           </h3>
@@ -222,7 +222,7 @@
           </details>
         </div>
 
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'programaciones'" x-cloak>
           <h3>Programaciones</h3>
           <p class="suave">Corridas automáticas con un horario cron en UTC.
             <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Ej.: <span class="mono">0 6 * * *</span> = todos los días 03:00 en Buenos Aires. Las próximas corridas se muestran en hora local. Se encolan en la misma cola de arriba.</span></span></p>
@@ -250,7 +250,7 @@
           <button class="primario" @click="crearProg()">Crear programación</button>
         </div>
 
-        <h3>Historial</h3>
+        <div x-show="subetl === 'historial'" x-cloak>
         <div class="filtros">
           <select x-model="sec.etl.f.estado" @change="cargar('etl', true)">
             <option value="">Todos los estados</option>
@@ -260,23 +260,20 @@
           <span class="suave" x-text="rango('etl')"></span>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>Cuándo</th><th>ETL</th><th>Dónde</th><th>Estado</th><th>Filas</th><th>Duración</th><th>Parámetros</th><th>Quién</th><th></th></tr></thead>
+          <thead><tr><th>Cuándo</th><th>ETL</th><th>Estado <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>En cola: esperando que lo tome el backend o el worker local. Corriendo: en marcha. OK: terminó bien. Fallo: terminó con error (mirá el log). Cancelada: la frenaste vos.</span></span></th><th>Resultado</th><th>Parámetros</th><th></th></tr></thead>
           <tbody>
             <template x-for="e in sec.etl.items" :key="e.id">
               <tr>
-                <td class="suave" x-text="fecha(e.creado_en)"></td>
-                <td x-text="etlTitulo(e)"></td>
-                <td class="suave" x-text="e.ejecutor === 'local' ? 'worker local' : 'backend'"></td>
+                <td><span x-text="fecha(e.creado_en)"></span><div class="suave" x-text="e.creado_por_alias"></div></td>
+                <td><span x-text="etlTitulo(e)"></span><div class="suave" x-text="e.ejecutor === 'local' ? 'worker local' : 'backend'"></div></td>
                 <td><span class="badge" :class="etlClase(e.estado)" x-text="e.estado"></span>
                   <div class="suave" x-show="e.estado === 'en_cola'" x-text="etlEspera(e)"></div></td>
-                <td x-text="e.filas ?? ''"></td>
-                <td class="suave" x-text="etlDuracion(e)"></td>
+                <td><span x-text="e.filas != null ? e.filas + ' filas' : ''"></span><div class="suave" x-text="etlDuracion(e)"></div></td>
                 <td class="suave ancho" x-text="resumenParametros(e)"></td>
-                <td class="suave" x-text="e.creado_por_alias"></td>
                 <td>
-                  <button @click="verEtl(e)">Ver log</button>
+                  <button @click="verEtl(e)" title="Muestra el reporte y lo que fue escribiendo">Ver log</button>
                   <button class="peligro" x-show="['en_cola','corriendo'].includes(e.estado)" @click="cancelarEtl(e)">Cancelar</button>
-                  <button class="primario" x-show="puedeAplicar(e)" @click="repetirAplicando(e)">Importar de verdad</button>
+                  <button class="primario" x-show="puedeAplicar(e)" @click="repetirAplicando(e)" title="Repite esta corrida de prueba, pero ahora sí escribe en la base">Importar de verdad</button>
                 </td>
               </tr>
             </template>
@@ -296,6 +293,7 @@
             <details open><summary>Reporte</summary><pre x-text="JSON.stringify(etlDetalle.reporte, null, 2)"></pre></details>
           </template>
           <pre class="mono" style="max-width:100%;max-height:420px;overflow:auto" x-text="etlDetalle ? (etlDetalle.log || etlSinSalida(etlDetalle)) : ''"></pre>
+        </div>
         </div>
       </section>
 
@@ -777,10 +775,10 @@
 
       <!-- ========================================================== CONFIG -->
       <section x-show="vista === 'config' && subconfig === 'ajustes'">
-        <div class="tabla"><table>
+        <div class="tabla" x-show="subajustes !== 'errores'"><table>
           <thead><tr><th>Ajuste</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
           <tbody>
-            <template x-for="c in config" :key="c.clave + '/' + (c.rubro || '')">
+            <template x-for="c in ajustesDelGrupo()" :key="c.clave + '/' + (c.rubro || '')">
               <tr>
                 <td><span class="mono" x-text="c.clave"></span><div class="suave" x-show="DESC_CONFIG[c.clave]" x-text="DESC_CONFIG[c.clave]"></div></td>
                 <td>
@@ -811,7 +809,7 @@
           </tbody>
         </table></div>
 
-        <h3 style="margin-top:24px">Mensajes de error</h3>
+        <div x-show="subajustes === 'errores'" x-cloak>
         <p class="suave">Lo que ve la persona cuando una acción no se puede aplicar.
           <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>La app y el panel muestran el código de la regla, este texto y la guía para resolverlo. Podés reescribir el texto (el código y la regla no cambian); vacío = el original.</span></span></p>
         <div class="tabla"><table>
@@ -833,6 +831,7 @@
             </template>
           </tbody>
         </table></div>
+        </div>
       </section>
 
       <!-- ============================================ CONFIG › PARÁMETROS -->
@@ -1129,16 +1128,32 @@
           <h3 x-text="acForm.id ? 'Editar acontecimiento' : 'Nuevo acontecimiento'"></h3>
           <div class="filtros">
             <label>Fecha <input type="date" x-model="acForm.fecha" required></label>
-            <label>Texto <input type="text" maxlength="120" size="50" x-model="acForm.texto" required>
+            <label class="ancho">Texto <textarea rows="2" maxlength="120" x-model="acForm.texto" required></textarea>
               <span class="suave" x-text="acForm.texto.length + '/120'"></span></label>
             <label><input type="checkbox" x-model="acForm.activo"> Activo</label>
           </div>
-          <div class="filtros">
-            <span>Categorías:</span>
-            <template x-for="c in categorias" :key="c.id">
-              <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
-            </template>
-            <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna = global (todos los productos).</span>
+          <div class="cats-sel">
+            <b>Categorías</b> <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna = global (todos los productos).</span>
+            <span class="suave" x-show="acForm.categoria_ids.length" x-text="acForm.categoria_ids.length + ' elegida' + (acForm.categoria_ids.length !== 1 ? 's' : '')"></span>
+            <div class="filtros" x-show="!catsComoLista">
+              <template x-for="c in categorias" :key="c.id">
+                <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
+              </template>
+            </div>
+            <div x-show="catsComoLista" x-cloak>
+              <div class="chips">
+                <template x-for="c in categorias.filter(c => acForm.categoria_ids.includes(c.id))" :key="c.id">
+                  <button type="button" class="chip" @click="acCatAlternar(c.id)" :title="'Quitar ' + c.nombre"><span x-text="c.nombre"></span> ×</button>
+                </template>
+              </div>
+              <input type="search" placeholder="Filtrar categorías…" x-model="acCatQ">
+              <div class="lista-multi">
+                <template x-for="c in catsFiltradas()" :key="c.id">
+                  <label class="fila"><input type="checkbox" :checked="acForm.categoria_ids.includes(c.id)" @change="acCatAlternar(c.id)"> <span x-text="c.nombre"></span></label>
+                </template>
+                <span class="suave" x-show="!catsFiltradas().length">Ninguna coincide.</span>
+              </div>
+            </div>
           </div>
           <button class="primario" type="submit" x-text="acForm.id ? 'Guardar cambios' : 'Agregar'"></button>
           <button type="button" x-show="acForm.id" @click="acNuevo()">Cancelar</button>
@@ -1149,8 +1164,8 @@
             <template x-for="a in acontecimientos" :key="a.id">
               <tr>
                 <td class="mono" x-text="a.fecha"></td>
-                <td x-text="a.texto"></td>
-                <td x-text="a.categorias.length ? a.categorias.map(c => c.nombre).join(', ') : 'Global'"></td>
+                <td class="texto-largo" x-text="a.texto"></td>
+                <td class="texto-largo" :title="a.categorias.map(c => c.nombre).join(', ')" x-text="alcance(a)"></td>
                 <td><input type="checkbox" :checked="a.activo" @change="activarAcontecimiento(a, $event.target.checked)"></td>
                 <td>
                   <button @click="editarAcontecimiento(a)">Editar</button>

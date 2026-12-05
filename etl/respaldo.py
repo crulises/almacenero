@@ -167,6 +167,15 @@ def _nombre(nombre: str) -> str:
     return nombre
 
 
+def _sha256_archivo(ruta: Path) -> str:
+    """SHA-256 sin cargar el archivo entero en memoria (tablas grandes, como eventos)."""
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
 async def crear(
     url: str | None = None,
     *,
@@ -209,7 +218,7 @@ async def crear(
                                 format="csv",
                                 header=True,
                             )
-                        h = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+                        h = _sha256_archivo(csv_path)  # por bloques: eventos puede ser enorme
                         n = await conn.fetchval(f"select count(*) from public.{_q(t)}")
                         manifest["tablas"][t] = {
                             "filas": n,

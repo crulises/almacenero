@@ -67,8 +67,20 @@ const DESC_CONFIG = {
   alias_bloqueados: "Fragmentos que no se aceptan en un alias (sin tildes ni mayúsculas).",
   grafico_zoom_activo: "Muestra en el gráfico del historial las fichas de rango y el zoom.",
   grafico_promedios_activo: "Permite ver el promedio por mes o por año en el gráfico.",
+  panel_categorias_max_casillas: "Con más categorías que esto, el selector pasa de casillas a una lista que se filtra.",
   mensajes_reglas: "Mensajes de error editados (se cambian en la tabla de abajo).",
 };
+
+// Ajustes agrupados por tema (una pestaña cada uno). Lo que no figure acá cae en «Otros».
+const GRUPOS_AJUSTES = [
+  { id: "precios", titulo: "Precios y frescura", claves: ["geofence_metros", "geofence_precision_max_m", "radio_precios_m", "radio_referencia_km", "recientes_max", "ventana_frescura_dias", "umbral_verde_dias", "umbral_amarillo_dias"] },
+  { id: "locales", titulo: "Locales", claves: ["alta_locales_abierta", "max_locales_por_dia", "local_duplicado_metros", "local_duplicado_similitud"] },
+  { id: "acceso", titulo: "Acceso y límites", claves: ["modo_acceso", "auth_altas_por_hora_ip", "auth_refresh_por_hora_ip", "max_precios_por_hora", "max_precios_por_dia"] },
+  { id: "karma", titulo: "Karma", claves: ["karma_por_carga", "karma_primer_precio", "karma_umbral_aviso", "karma_umbral_restriccion", "karma_umbral_ligar_cuenta", "karma_sugerencia_aprobada"] },
+  { id: "cuentas", titulo: "Alias y gráfico", claves: ["alias_editable_por_rol", "alias_max_cambios_por_dia", "alias_bloqueados", "grafico_zoom_activo", "grafico_promedios_activo"] },
+  { id: "panel", titulo: "Panel y eventos", claves: ["panel_zona_horaria", "dashboard_activo_dias", "panel_categorias_max_casillas", "eventos_max_filas", "max_lotes_eventos_por_hora", "eventos_export_filas_por_archivo"] },
+];
+const GRUPO_OTROS = { id: "otros", titulo: "Otros", claves: [] };
 
 const GRUPOS_NAV = [
   { titulo: "", vistas: ["dashboard"] },
@@ -87,12 +99,14 @@ function panel() {
     sec[n] = { items: [], total: 0, offset: 0, limit: 50, f: { ...d.filtros }, sel: {}, cargando: false };
   }
   return {
-    API, TITULOS, GRUPOS_NAV, AYUDAS, DESC_CONFIG, sec,
+    API, TITULOS, GRUPOS_NAV, AYUDAS, DESC_CONFIG, GRUPOS_AJUSTES, sec,
     sesion: leerSesion(),
     vista: "dashboard",
     subcatalogo: "productos",  // dentro de Catálogo: productos | sugerencias | alta | conflictos
     login: { email: "", password: "", error: "", enviando: false },
     config: [],
+    subetl: "lanzar",  // dentro de ETL: lanzar | historial | programaciones | almacen
+    subajustes: "precios",  // dentro de Ajustes: un grupo de GRUPOS_AJUSTES | otros | errores
     subconfig: "ajustes",  // dentro de Configuración: ajustes | parametros
     subparametros: "categorias",  // dentro de Parámetros: categorias | envases | marcas | abreviaturas
     // Parámetros del normalizador (corte 26). Se editan en la fila y se guardan con su botón.
@@ -114,6 +128,7 @@ function panel() {
     // y la intención de selección (marcados a mano / «todos los que coinciden» menos excluidos).
     asig: null,
     acontecimientos: [],
+    acCatQ: "",  // filtro del selector de categorías en forma de lista
     acForm: { id: null, fecha: "", texto: "", activo: true, categoria_ids: [] },
     reglas: [],  // mensajes de error editables (docs/04 §10-E)
     estandares: [],  // ayuda: estándares de carga (Doc 8)
@@ -243,7 +258,7 @@ function panel() {
       clearInterval(this._etlTimer);
       if (v === "etl") { this.iniciarEtl(); return; }
       if (v === "dashboard") { this.cargarDashboard(); return; }
-      if (v === "acontecimientos") { this.cargarAcontecimientos(); this.cargarCategorias(); return; }
+      if (v === "acontecimientos") { this.cargarAcontecimientos(); this.cargarCategorias(); this.cargarConfig(); return; }
       if (v === "config") { this.cargarConfig(); this.cargarReglas(); this.cargarCategorias(); }
       else if (v === "ayuda") this.cargarAyuda();
       else if (!(v === "catalogo" && this.subcatalogo === "alta")) this.cargar(v === "catalogo" ? this.subcatalogo : v);
@@ -623,7 +638,8 @@ function panel() {
     // Grupos visibles ahora: Catálogo, Configuración y, dentro de Configuración › Parámetros, las suyas.
     get gruposDePestanas() {
       if (this.vista === "catalogo") return ["catalogo"];
-      if (this.vista === "config") return this.subconfig === "parametros" ? ["config", "parametros"] : ["config"];
+      if (this.vista === "etl") return ["etl"];
+      if (this.vista === "config") return this.subconfig === "parametros" ? ["config", "parametros"] : ["config", "ajustes"];
       return [];
     },
     pestanas(grupo) {
@@ -632,17 +648,32 @@ function panel() {
           ["productos", "Productos"], ["sugerencias", "Sugerencias", this.pendientesSugerencias],
           ["alta", "Alta / corrección por EAN"], ["conflictos", "Conflictos del ETL", this.pendientesConflictos],
         ],
+        etl: [["lanzar", "Lanzar"], ["historial", "Historial"], ["programaciones", "Programaciones"], ["almacen", "Almacén"]],
         config: [["ajustes", "Ajustes"], ["parametros", "Parámetros"]],
+        ajustes: [...this.gruposAjustes.map((g) => [g.id, g.titulo]), ["errores", "Mensajes de error"]],
         parametros: [
           ["categorias", "Categorías"], ["envases", "Envases"], ["marcas", "Marcas"], ["abreviaturas", "Abreviaturas"],
         ],
       };
       return P[grupo].map(([id, titulo, badge]) => ({ id, titulo, badge: badge || 0 }));
     },
-    subActiva(grupo) { return { catalogo: this.subcatalogo, config: this.subconfig, parametros: this.subparametros }[grupo]; },
+    subActiva(grupo) { return { catalogo: this.subcatalogo, config: this.subconfig, parametros: this.subparametros, ajustes: this.subajustes, etl: this.subetl }[grupo]; },
+    // Los grupos que tienen algo para mostrar («Otros» solo si hay ajustes sin grupo).
+    get gruposAjustes() {
+      const conocidas = new Set(GRUPOS_AJUSTES.flatMap((g) => g.claves));
+      const sueltas = this.config.filter((c) => !conocidas.has(c.clave)).map((c) => c.clave);
+      return sueltas.length ? [...GRUPOS_AJUSTES, { ...GRUPO_OTROS, claves: sueltas }] : GRUPOS_AJUSTES;
+    },
+    ajustesDelGrupo() {
+      const g = this.gruposAjustes.find((x) => x.id === this.subajustes);
+      if (!g) return [];
+      return g.claves.map((k) => this.config.filter((c) => c.clave === k)).flat();
+    },
     irPestana(grupo, id) {
       if (grupo === "catalogo") this.irCatalogo(id);
       else if (grupo === "config") this.irConfig(id);
+      else if (grupo === "ajustes") this.subajustes = id;
+      else if (grupo === "etl") this.subetl = id;
       else this.irParametros(id);
     },
 
@@ -844,6 +875,25 @@ function panel() {
         this.cargarTablero();
       });
       A.enviando = false;
+    },
+    // «Cat. 1, Cat. 2 y N más» en vez de una fila interminable; el título tiene la lista entera.
+    alcance(a) {
+      const n = a.categorias.map((c) => c.nombre);
+      if (!n.length) return "Global";
+      return n.length <= 2 ? n.join(", ") : `${n[0]}, ${n[1]} y ${n.length - 2} más`;
+    },
+    // Selector de categorías: casillas hasta el límite de Ajustes; más que eso, lista con filtro.
+    get catsComoLista() {
+      const lim = (this.config.find((c) => c.clave === "panel_categorias_max_casillas" && !c.rubro) || {}).valor;
+      return this.categorias.length > (Number.isFinite(lim) ? lim : 20);
+    },
+    catsFiltradas() {
+      const q = this.acCatQ.trim().toLowerCase();
+      return this.categorias.filter((c) => !q || c.nombre.toLowerCase().includes(q));
+    },
+    acCatAlternar(id) {
+      const l = this.acForm.categoria_ids;
+      this.acForm.categoria_ids = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
     },
     async cargarAcontecimientos() {
       await this.intentar(async () => { this.acontecimientos = await this.api("/admin/acontecimientos"); });
