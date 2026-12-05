@@ -1,4 +1,5 @@
 import 'package:almacenero/app_deps.dart';
+import 'package:almacenero/data/api_client.dart';
 import 'package:almacenero/data/auth_repository.dart';
 import 'package:almacenero/data/user_repository.dart';
 import 'package:almacenero/main.dart';
@@ -15,10 +16,18 @@ class _Mundo {
   Object? errorAlEntrar;
   final llamadas = <String>[];
   bool sinSesion = false;
+  bool fusionada = false;
 
   AppDeps deps() => AppDeps(
     loadMe: () async {
       if (sinSesion) throw const InvitacionRequerida();
+      if (fusionada) {
+        throw ApiException(
+          'Error 403',
+          statusCode: 403,
+          detail: {'codigo': 'cuenta_fusionada'},
+        );
+      }
       return Me(
         id: 'u1',
         alias: 'anon-abc123',
@@ -41,7 +50,9 @@ class _Mundo {
         throw e;
       }
       sinSesion = false;
+      fusionada = false;
     },
+    descartarGooglePendiente: () => llamadas.add('descartar'),
     leerAvisoLigarOculto: () async => oculto,
     ocultarAvisoLigar: () async {
       llamadas.add('ocultar');
@@ -156,6 +167,30 @@ void main() {
       expect(m.llamadas, ['ligar', 'entrar:-']);
     });
 
+    testWidgets(
+      'ese Google no es cuenta del servidor: pide el código y entra',
+      (tester) async {
+        m.errorAlLigar = const GoogleYaLigado();
+        m.errorAlEntrar = const InvitacionRequerida();
+        await abrir(tester);
+        await tester.tap(find.text('Asociar cuenta de Google'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Entrar con esa cuenta'));
+        await tester.pumpAndSettle();
+        expect(find.text('Hace falta un código de invitación'), findsOneWidget);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          ),
+          'bueno',
+        );
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(m.llamadas, ['ligar', 'entrar:-', 'entrar:bueno']);
+      },
+    );
+
     testWidgets('un error inesperado se avisa sin romper', (tester) async {
       m.errorAlLigar = Exception('boom');
       await abrir(tester);
@@ -220,6 +255,26 @@ void main() {
       expect(find.text('anon-abc123'), findsOneWidget);
     });
 
+    testWidgets('«Volver» descarta el Google y el código va al alta anónima', (
+      tester,
+    ) async {
+      m.errorAlEntrar = const InvitacionRequerida();
+      await abrir(tester);
+      await tester.tap(find.text('Iniciar sesión con Google'));
+      await tester.pumpAndSettle();
+      expect(find.text('Volver'), findsOneWidget);
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-', 'descartar']);
+      expect(find.text('Volver'), findsNothing);
+      expect(find.text('Iniciar sesión con Google'), findsOneWidget);
+      m.sinSesion = false;
+      await tester.enterText(find.byType(TextField).first, 'bueno');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-', 'descartar']); // no pasó por Google
+    });
+
     testWidgets('código rechazado: lo avisa y sigue en la pantalla', (
       tester,
     ) async {
@@ -243,6 +298,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Código de invitación'), findsOneWidget);
       expect(find.textContaining('canceló'), findsOneWidget);
+    });
+  });
+
+  group('cuenta fusionada (403 cuenta_fusionada)', () {
+    testWidgets('muestra una salida: entrar con Google', (tester) async {
+      m.fusionada = true;
+      await abrir(tester);
+      expect(find.byKey(const Key('cuenta-fusionada')), findsOneWidget);
+      expect(find.text('Iniciar sesión con Google'), findsOneWidget);
+      await tester.tap(find.text('Iniciar sesión con Google'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-']);
+      expect(find.byKey(const Key('cuenta-fusionada')), findsNothing);
+      expect(find.text('anon-abc123'), findsOneWidget);
     });
   });
 }

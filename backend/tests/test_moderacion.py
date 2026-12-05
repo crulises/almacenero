@@ -12,7 +12,14 @@ from app.config import get_settings
 from app.main import app
 from app.services.moderacion import escalon
 from tests.conftest import make_token
-from tests.db import cuerpo_carga, hacer_admin, poner_estado_sin_fecha, poner_karma, sql
+from tests.db import (
+    cuerpo_carga,
+    hacer_admin,
+    poner_estado,
+    poner_estado_sin_fecha,
+    poner_karma,
+    sql,
+)
 
 EAN = "7790070411112"
 LOCAL_SEED = "00000000-0000-0000-0000-000000000001"
@@ -412,3 +419,12 @@ def test_umbrales_en_config_se_validan(client, admin, config_temporal):
     assert put("karma_umbral_restriccion", -4).status_code == 422  # no puede ser mayor al aviso
     assert put("karma_umbral_restriccion", -20).status_code == 200
     assert put("karma_umbral_aviso", -25).status_code == 422  # el aviso no baja de la restricción
+
+
+def test_fusionada_en_no_se_cambia_a_mano(client):
+    _, huerfana, _ = _nuevo(client)
+    _, destino, _ = _nuevo(client)
+    _, otro, _ = _nuevo(client)
+    poner_estado(huerfana, "fusionada", destino)
+    with pytest.raises(Exception, match="estado no se puede modificar directamente"):
+        sql("update usuarios set fusionada_en = $2::uuid where id = $1::uuid", huerfana, otro)

@@ -1208,6 +1208,44 @@ Decisiones en `docs/04` §9.
   (`describirFalloGoogle`, `app/lib/data/google_signin_service.dart`).
 - **Solución:** sumar la cuenta en Google Auth Platform › Público › Usuarios de prueba (o publicar la app).
 
+### Ligar a Google «no funciona» (reportado el 2026-12-04): diagnóstico
+
+- **Síntoma:** en el celular, «Asociar con Google» no termina de ligar la cuenta.
+- **Evidencia (2026-12-05):** (1) el flujo completo **ya anduvo** con este mismo cliente OAuth: hay dos
+  identidades `google` en `auth.identities` creadas el 27/11, y `test_auth_google.py` cubre el backend;
+  `applicationId` no cambió desde el 25/11. (2) El 4/12 **no llegó ningún** `POST /token?grant_type=id_token`
+  a GoTrue ni ningún `/v1/auth/google/*` al backend: el corte está en el celular, antes de la red
+  (selector de Google o `id_token` ausente). (3) En esta Mac el SHA-1 de `~/.android/debug.keystore` es
+  `0E:F0:8B:30:76:E1:E1:9A:3F:67:6F:B9:DD:C7:2D:1D:41:C0:10:19`: tiene que ser el que figura en el cliente Android.
+- **Defecto de código hallado y arreglado:** `make apk` compilaba **sin avisar** con `GOOGLE_WEB_CLIENT_ID`
+  vacío cuando no hay `.env` en la carpeta (los worktrees no lo tienen). Ahora aborta con un mensaje claro.
+  Una build así no puede pedir el `id_token` (el plugin responde «CredentialManager requires a serverClientId»).
+- **Cómo cerrar el diagnóstico:** el texto exacto que muestra la app lleva el código entre corchetes
+  (`[canceled: …]`, `[unknownError: … 28444]`, «esta build no trae GOOGLE_WEB_CLIENT_ID»…); con ese código:
+  `28444`/`[16]` → falta o no coincide el cliente **Android** (paquete `dev.crulises.almacenero` + SHA-1 de la
+  keystore que firmó *ese* APK); «no trae GOOGLE_WEB_CLIENT_ID» → APK armado sin `.env`, rearmar con `make apk`
+  desde la carpeta con `.env`; `canceled` con cuenta que no es la dueña → usuarios de prueba (Testing);
+  error de la app tras elegir cuenta (`sesión inválida`) → mirar `docker logs supabase_auth_almacenero`
+  (audiencia: el `GOOGLE_CLIENT_ID` del `.env` debe ser el cliente **Web** y el mismo del `--dart-define`).
+
+### Una cuenta de Google que SÍ está en «Usuarios de prueba» tampoco entra (2026-12-05)
+
+- **Síntoma:** con una cuenta ajena (la de un familiar, ya cargada como usuario de prueba) el ingreso no termina y
+  la app no muestra ningún mensaje. Con la cuenta dueña del proyecto anda.
+- **Evidencia:** GoTrue contestó 200 al `grant_type=id_token` de esa cuenta (Google SÍ la dejó pasar), y el backend
+  contestó 403 en `/v1/auth/google/entrar`. Es decir, no era Google ni el `android_id`.
+- **Causa:** la identidad existía en GoTrue (`auth.users`/`auth.identities`) pero **no había fila en `usuarios`**
+  (se perdió en la recuperación de la base local del 27/11: `usuarios` sin `auth.users` y al revés). Para el backend
+  eso es un alta nueva, y con `modo_acceso = solo_invitacion` exige código (403 `invitacion_requerida`). Como esa
+  cuenta entraba por «Asociar › Entrar con esa cuenta», la app tragaba el 403 con un genérico «No pudimos entrar».
+- **Cómo se detecta:** `select u.id from auth.users u where not exists (select 1 from usuarios x where x.auth_id =
+  u.id) and not u.is_anonymous;` (huérfanos de GoTrue).
+- **Solución en la app:** ese camino ahora pide el código de invitación (como la pantalla de invitación) y reintenta
+  con el mismo Google. En desarrollo, además, se puede dar un código nuevo desde el panel o poner `modo_acceso`
+  en `abierto` un rato.
+- **Ojo:** «Usuarios de prueba» vale para todo el proyecto, no por cliente OAuth; si una cuenta de ese listado
+  falla, mirar primero `docker logs supabase_auth_almacenero` y el backend antes de culpar a Google.
+
 ### La consola de Google Cloud no muestra actividad del login
 
 - **Es lo esperado.** El ingreso nativo entrega un `id_token` firmado por Google; GoTrue lo valida con las

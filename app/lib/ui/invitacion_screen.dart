@@ -11,11 +11,16 @@ class InvitacionScreen extends StatefulWidget {
     required this.onEnviar,
     this.rechazada = false,
     this.onGoogle,
+    this.onVolver,
   });
 
   /// «Iniciar sesión con Google»: para quien ya asoció su cuenta (reinstalación u otro celular).
   /// Sin esto el botón no se muestra.
   final Future<void> Function()? onGoogle;
+
+  /// «Volver»: solo cuando el código que se pide es para un Google nuevo; deja el Google y
+  /// vuelve al alta anónima con invitación.
+  final VoidCallback? onVolver;
 
   /// Guarda el código y reintenta el alta. La pantalla la reemplaza el home.
   final Future<void> Function(String codigo) onEnviar;
@@ -78,9 +83,12 @@ class _InvitacionScreenState extends State<InvitacionScreen> {
                     style: tema.textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Para entrar, ingresá el código de invitación '
-                    'que te dieron.',
+                  Text(
+                    widget.onVolver == null
+                        ? 'Para entrar, ingresá el código de invitación '
+                              'que te dieron.'
+                        : 'Esa cuenta de Google es nueva: ingresá el código de '
+                              'invitación que te dieron para crearla.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),
@@ -111,7 +119,14 @@ class _InvitacionScreenState extends State<InvitacionScreen> {
                     onPressed: _enviando ? null : _enviar,
                     child: const Text('Entrar'),
                   ),
-                  if (widget.onGoogle != null) ...[
+                  if (widget.onVolver != null) ...[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _enviando ? null : widget.onVolver,
+                      child: const Text('Volver'),
+                    ),
+                  ],
+                  if (widget.onGoogle != null && widget.onVolver == null) ...[
                     const SizedBox(height: 24),
                     const Text(
                       '¿Ya tenés cuenta?',
@@ -132,6 +147,72 @@ class _InvitacionScreenState extends State<InvitacionScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 403 `cuenta_fusionada`: un admin unió esta cuenta anónima a otra ligada a Google. No es una baja:
+/// se sale entrando con esa cuenta de Google.
+class CuentaFusionadaScreen extends StatefulWidget {
+  const CuentaFusionadaScreen({super.key, required this.onGoogle});
+
+  final Future<void> Function() onGoogle;
+
+  @override
+  State<CuentaFusionadaScreen> createState() => _CuentaFusionadaScreenState();
+}
+
+class _CuentaFusionadaScreenState extends State<CuentaFusionadaScreen> {
+  bool _enviando = false;
+
+  Future<void> _google() async {
+    if (_enviando) return;
+    setState(() => _enviando = true);
+    try {
+      await widget.onGoogle();
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Almacenero')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.merge_type, size: 56),
+                const SizedBox(height: 16),
+                const Text(
+                  'Esta cuenta se unió a otra',
+                  key: Key('cuenta-fusionada'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Tus precios y tu karma pasaron a tu cuenta de Google. '
+                  'Entrá con ella para seguir.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _enviando ? null : _google,
+                  icon: const GoogleLogo(),
+                  label: const Text('Iniciar sesión con Google'),
+                ),
+              ],
             ),
           ),
         ),
