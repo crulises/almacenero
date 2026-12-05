@@ -203,6 +203,10 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
             onGoogle: _entrarConGoogle,
           );
         }
+        // Cuenta fusionada por un admin: sin salida propia, hay que entrar con Google.
+        if (error is ApiException && error.isCuentaFusionada) {
+          return CuentaFusionadaScreen(onGoogle: _entrarConGoogle);
+        }
         // Cuenta de baja: pantalla final, sin reintentos ni cuenta nueva.
         if (error is ApiException && error.isCuentaBaja) {
           return const CuentaBajaScreen();

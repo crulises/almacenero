@@ -1,4 +1,5 @@
 import 'package:almacenero/app_deps.dart';
+import 'package:almacenero/data/api_client.dart';
 import 'package:almacenero/data/auth_repository.dart';
 import 'package:almacenero/data/user_repository.dart';
 import 'package:almacenero/main.dart';
@@ -15,10 +16,18 @@ class _Mundo {
   Object? errorAlEntrar;
   final llamadas = <String>[];
   bool sinSesion = false;
+  bool fusionada = false;
 
   AppDeps deps() => AppDeps(
     loadMe: () async {
       if (sinSesion) throw const InvitacionRequerida();
+      if (fusionada) {
+        throw ApiException(
+          'Error 403',
+          statusCode: 403,
+          detail: {'codigo': 'cuenta_fusionada'},
+        );
+      }
       return Me(
         id: 'u1',
         alias: 'anon-abc123',
@@ -41,6 +50,7 @@ class _Mundo {
         throw e;
       }
       sinSesion = false;
+      fusionada = false;
     },
     leerAvisoLigarOculto: () async => oculto,
     ocultarAvisoLigar: () async {
@@ -243,6 +253,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Código de invitación'), findsOneWidget);
       expect(find.textContaining('canceló'), findsOneWidget);
+    });
+  });
+
+  group('cuenta fusionada (403 cuenta_fusionada)', () {
+    testWidgets('muestra una salida: entrar con Google', (tester) async {
+      m.fusionada = true;
+      await abrir(tester);
+      expect(find.byKey(const Key('cuenta-fusionada')), findsOneWidget);
+      expect(find.text('Iniciar sesión con Google'), findsOneWidget);
+      await tester.tap(find.text('Iniciar sesión con Google'));
+      await tester.pumpAndSettle();
+      expect(m.llamadas, ['entrar:-']);
+      expect(find.byKey(const Key('cuenta-fusionada')), findsNothing);
+      expect(find.text('anon-abc123'), findsOneWidget);
     });
   });
 }

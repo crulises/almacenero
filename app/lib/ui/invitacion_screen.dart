@@ -139,3 +139,69 @@ class _InvitacionScreenState extends State<InvitacionScreen> {
     );
   }
 }
+
+/// 403 `cuenta_fusionada`: un admin unió esta cuenta anónima a otra ligada a Google. No es una baja:
+/// se sale entrando con esa cuenta de Google.
+class CuentaFusionadaScreen extends StatefulWidget {
+  const CuentaFusionadaScreen({super.key, required this.onGoogle});
+
+  final Future<void> Function() onGoogle;
+
+  @override
+  State<CuentaFusionadaScreen> createState() => _CuentaFusionadaScreenState();
+}
+
+class _CuentaFusionadaScreenState extends State<CuentaFusionadaScreen> {
+  bool _enviando = false;
+
+  Future<void> _google() async {
+    if (_enviando) return;
+    setState(() => _enviando = true);
+    try {
+      await widget.onGoogle();
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Almacenero')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.merge_type, size: 56),
+                const SizedBox(height: 16),
+                const Text(
+                  'Esta cuenta se unió a otra',
+                  key: Key('cuenta-fusionada'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 22),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Tus precios y tu karma pasaron a tu cuenta de Google. '
+                  'Entrá con ella para seguir.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _enviando ? null : _google,
+                  icon: const GoogleLogo(),
+                  label: const Text('Iniciar sesión con Google'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
