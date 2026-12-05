@@ -268,6 +268,19 @@ void main() {
       expect(store.session?.accessToken, 'acc1'); // sigue con su cuenta
     });
 
+    test('ligar: ya_ligada (409) cuenta como éxito y refresca la sesión', () async {
+      final auth = build();
+      await auth.accessToken();
+      estados['/v1/auth/google/ligar'] = 409;
+      detalles['/v1/auth/google/ligar'] = {'codigo': 'ya_ligada'};
+
+      await auth.ligarConGoogle(); // no lanza
+
+      // Se pidió una sesión nueva para que ya diga «ligada».
+      expect(llamadas.last, '/v1/auth/refresh');
+      expect(store.session?.accessToken, 'acc3');
+    });
+
     test('entrar: abre sesión sin token previo y la guarda', () async {
       final auth = build();
 

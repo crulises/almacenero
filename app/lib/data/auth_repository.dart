@@ -107,6 +107,12 @@ class AuthRepository {
       if (e.statusCode == 409 && e.codigo == 'google_ya_ligado') {
         throw const GoogleYaLigado();
       }
+      if (e.statusCode == 409 && e.codigo == 'ya_ligada') {
+        // Se perdió la respuesta de un ligado anterior: la cuenta ya está ligada. Se pide
+        // una sesión nueva (la que tenemos todavía dice «anónima») y listo.
+        await accessToken(forceRefresh: true);
+        return;
+      }
       rethrow;
     }
   }
