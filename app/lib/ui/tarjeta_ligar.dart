@@ -58,6 +58,25 @@ Future<bool> ligarCuentaConGoogle(BuildContext context, AppDeps deps) async {
     try {
       await deps.entrarConGoogle();
       return true;
+    } on InvitacionRequerida catch (e) {
+      // Ese Google existe en el proveedor de auth pero el servidor no lo conoce como
+      // cuenta: entra como alta nueva y, con `solo_invitacion`, pide el código.
+      if (!context.mounted) return false;
+      final codigo = await _pedirCodigo(context, rechazado: e.rechazada);
+      if (codigo == null || codigo.isEmpty) return false;
+      try {
+        await deps.entrarConGoogle(codigoInvitacion: codigo);
+        return true;
+      } on InvitacionRequerida {
+        _avisar(
+          mensajes,
+          'Ese código no sirve: ya se usó, venció o está mal escrito.',
+        );
+        return false;
+      } catch (_) {
+        _avisar(mensajes, 'No pudimos entrar. Probá de nuevo.');
+        return false;
+      }
     } on GoogleCancelado {
       _avisar(mensajes, 'Se canceló el ingreso con Google.');
       return false;
@@ -153,4 +172,33 @@ class _TarjetaLigarState extends State<TarjetaLigar> {
       ),
     );
   }
+}
+
+Future<String?> _pedirCodigo(BuildContext context, {bool rechazado = false}) {
+  final controller = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Hace falta un código de invitación'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        autocorrect: false,
+        decoration: InputDecoration(
+          labelText: 'Código de invitación',
+          errorText: rechazado ? 'Ese código no sirve' : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+          child: const Text('Entrar'),
+        ),
+      ],
+    ),
+  );
 }

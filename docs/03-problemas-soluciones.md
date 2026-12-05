@@ -1228,6 +1228,24 @@ Decisiones en `docs/04` §9.
   error de la app tras elegir cuenta (`sesión inválida`) → mirar `docker logs supabase_auth_almacenero`
   (audiencia: el `GOOGLE_CLIENT_ID` del `.env` debe ser el cliente **Web** y el mismo del `--dart-define`).
 
+### Una cuenta de Google que SÍ está en «Usuarios de prueba» tampoco entra (2026-12-05)
+
+- **Síntoma:** con una cuenta ajena (la de un familiar, ya cargada como usuario de prueba) el ingreso no termina y
+  la app no muestra ningún mensaje. Con la cuenta dueña del proyecto anda.
+- **Evidencia:** GoTrue contestó 200 al `grant_type=id_token` de esa cuenta (Google SÍ la dejó pasar), y el backend
+  contestó 403 en `/v1/auth/google/entrar`. Es decir, no era Google ni el `android_id`.
+- **Causa:** la identidad existía en GoTrue (`auth.users`/`auth.identities`) pero **no había fila en `usuarios`**
+  (se perdió en la recuperación de la base local del 27/11: `usuarios` sin `auth.users` y al revés). Para el backend
+  eso es un alta nueva, y con `modo_acceso = solo_invitacion` exige código (403 `invitacion_requerida`). Como esa
+  cuenta entraba por «Asociar › Entrar con esa cuenta», la app tragaba el 403 con un genérico «No pudimos entrar».
+- **Cómo se detecta:** `select u.id from auth.users u where not exists (select 1 from usuarios x where x.auth_id =
+  u.id) and not u.is_anonymous;` (huérfanos de GoTrue).
+- **Solución en la app:** ese camino ahora pide el código de invitación (como la pantalla de invitación) y reintenta
+  con el mismo Google. En desarrollo, además, se puede dar un código nuevo desde el panel o poner `modo_acceso`
+  en `abierto` un rato.
+- **Ojo:** «Usuarios de prueba» vale para todo el proyecto, no por cliente OAuth; si una cuenta de ese listado
+  falla, mirar primero `docker logs supabase_auth_almacenero` y el backend antes de culpar a Google.
+
 ### La consola de Google Cloud no muestra actividad del login
 
 - **Es lo esperado.** El ingreso nativo entrega un `id_token` firmado por Google; GoTrue lo valida con las

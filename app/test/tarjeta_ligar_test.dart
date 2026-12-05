@@ -167,6 +167,30 @@ void main() {
       expect(m.llamadas, ['ligar', 'entrar:-']);
     });
 
+    testWidgets(
+      'ese Google no es cuenta del servidor: pide el código y entra',
+      (tester) async {
+        m.errorAlLigar = const GoogleYaLigado();
+        m.errorAlEntrar = const InvitacionRequerida();
+        await abrir(tester);
+        await tester.tap(find.text('Asociar cuenta de Google'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Entrar con esa cuenta'));
+        await tester.pumpAndSettle();
+        expect(find.text('Hace falta un código de invitación'), findsOneWidget);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          ),
+          'bueno',
+        );
+        await tester.tap(find.text('Entrar'));
+        await tester.pumpAndSettle();
+        expect(m.llamadas, ['ligar', 'entrar:-', 'entrar:bueno']);
+      },
+    );
+
     testWidgets('un error inesperado se avisa sin romper', (tester) async {
       m.errorAlLigar = Exception('boom');
       await abrir(tester);
