@@ -1190,7 +1190,8 @@ Decisiones en `docs/04` §9.
 - **Causa 2:** la pantalla de consentimiento está en **Testing** (Google Auth Platform › Público) y la cuenta
   no figura en «Usuarios de prueba». Aplica a las demás personas: la cuenta dueña del proyecto de Google Cloud
   entra igual sin figurar (verificado quitándola de la lista). En producción (con solo `email`/`profile`/
-  `openid`) no hace falta.
+  `openid`) no hace falta. Ojo: la lista es del **proyecto**, no de cada cliente OAuth; si una cuenta que sí está
+  en la lista falla, el rechazo probablemente no es de Google (ver «Una cuenta de Google que SÍ está en…»).
 - **Cómo se reconoce la causa 1:** `canceled: [16]…` aparece al faltar el cliente Android del SHA-1 con el que
   se firmó el APK (verificado: borrarlo lo provoca; recrearlo con los mismos datos lo arregla en minutos).
 - **Cada APK, su cliente:** debug → SHA-1 de debug; `--release` → SHA-1 de la keystore de release; si algún día
@@ -1214,8 +1215,9 @@ Decisiones en `docs/04` §9.
 - **Evidencia (2026-12-05):** (1) el flujo completo **ya anduvo** con este mismo cliente OAuth: hay dos
   identidades `google` en `auth.identities` creadas el 27/11, y `test_auth_google.py` cubre el backend;
   `applicationId` no cambió desde el 25/11. (2) El 4/12 **no llegó ningún** `POST /token?grant_type=id_token`
-  a GoTrue ni ningún `/v1/auth/google/*` al backend: el corte está en el celular, antes de la red
-  (selector de Google o `id_token` ausente). (3) En esta Mac el SHA-1 de `~/.android/debug.keystore` es
+  a GoTrue ni ningún `/v1/auth/google/*` al backend en esas pruebas (el APK de ese momento). **Después** se
+  aisló la causa del caso de otra cuenta: ver «Una cuenta de Google que SÍ está en “Usuarios de prueba” tampoco
+  entra», más abajo. (3) En esta Mac el SHA-1 de `~/.android/debug.keystore` es
   `0E:F0:8B:30:76:E1:E1:9A:3F:67:6F:B9:DD:C7:2D:1D:41:C0:10:19`: tiene que ser el que figura en el cliente Android.
 - **Defecto de código hallado y arreglado:** `make apk` compilaba **sin avisar** con `GOOGLE_WEB_CLIENT_ID`
   vacío cuando no hay `.env` en la carpeta (los worktrees no lo tienen). Ahora aborta con un mensaje claro.
@@ -1224,7 +1226,8 @@ Decisiones en `docs/04` §9.
   (`[canceled: …]`, `[unknownError: … 28444]`, «esta build no trae GOOGLE_WEB_CLIENT_ID»…); con ese código:
   `28444`/`[16]` → falta o no coincide el cliente **Android** (paquete `dev.crulises.almacenero` + SHA-1 de la
   keystore que firmó *ese* APK); «no trae GOOGLE_WEB_CLIENT_ID» → APK armado sin `.env`, rearmar con `make apk`
-  desde la carpeta con `.env`; `canceled` con cuenta que no es la dueña → usuarios de prueba (Testing);
+  desde la carpeta con `.env`; `canceled` con cuenta que no es la dueña → usuarios de prueba (Testing) **solo
+  si esa cuenta no figura en la lista**: si figura, no es Google, mirá los logs (ver la entrada de abajo);
   error de la app tras elegir cuenta (`sesión inválida`) → mirar `docker logs supabase_auth_almacenero`
   (audiencia: el `GOOGLE_CLIENT_ID` del `.env` debe ser el cliente **Web** y el mismo del `--dart-define`).
 
@@ -1243,6 +1246,8 @@ Decisiones en `docs/04` §9.
 - **Solución en la app:** ese camino ahora pide el código de invitación (como la pantalla de invitación) y reintenta
   con el mismo Google. En desarrollo, además, se puede dar un código nuevo desde el panel o poner `modo_acceso`
   en `abierto` un rato.
+- **Modo de acceso:** con `modo_acceso = solo_invitacion`, cualquier Google que el servidor no conozca pide código
+  de invitación. Es el comportamiento esperado, no una falla de Google: la app ahora lo pide en pantalla.
 - **Ojo:** «Usuarios de prueba» vale para todo el proyecto, no por cliente OAuth; si una cuenta de ese listado
   falla, mirar primero `docker logs supabase_auth_almacenero` y el backend antes de culpar a Google.
 
@@ -1296,6 +1301,17 @@ Decisiones en `docs/04` §9.
 - **Prevención:** antes de tocar migraciones corré `make backup` (deja `backups/almacenero-<fecha>.dump`, ignorado
   por git). Nunca uses `db reset` en la base con datos reales. Si necesitás probar migraciones, hacelo en otra
   base (`make restore-test` crea y borra una temporal).
+
+### Después de un reset o restauración, un Google «ya existe» pero la app no lo deja entrar
+
+- **Síntoma:** una cuenta que ya había ligado Google ahora pide código de invitación (o no entra).
+- **Causa:** se restauró o recreó `usuarios` pero GoTrue conserva su identidad (o al revés): queda un
+  `auth.users` sin fila en `usuarios`, que el backend trata como un alta nueva.
+- **Cómo se ve:** `select u.id from auth.users u where not exists (select 1 from usuarios x where x.auth_id = u.id)
+  and not u.is_anonymous;`
+- **Solución:** que la persona entre con un código de invitación (la app lo pide; se crea su fila), o, si no
+  importa perderla, borrar ese usuario de GoTrue (Studio › Authentication). El karma y las cargas anteriores no
+  vuelven: estaban en `usuarios`. Si hay que conservarlas, restaurar desde `make backup`.
 
 ### `migration up` dice «Remote migration versions not found»
 
