@@ -202,6 +202,9 @@ Diseño: `docs/superpowers/specs/2026-11-26-cuentas-ligables-design.md`; plan: `
 - **Estado `fusionada`** (`usuarios.estado`, `fusionada_en` → destino; check de coherencia): no es `baja`
   porque la baja marca el dispositivo y bloquearía altas legítimas. `current_user` y `/refresh` la
   rechazan con 403 `cuenta_fusionada`.
+- **Locales fusionados** (`locales.fusionado_en` → destino): fusionar en el panel no borra el origen, lo marca; sus
+  precios, ítems y vínculos ETL pasan al destino. El fusionado no aparece en la app, no acepta precios (404), no cuenta
+  como duplicado para el ETL ni se exporta, y no se puede editar ni volver a fusionar (corte 27).
 - **Reclamo** (`POST /v1/admin/usuarios/{id}/reclamar`, capacidad `usuario.reclamar`, solo admin,
   `services/reclamos.py`): bloquea ambas filas, suma el karma, reasigna autoría (`precios`, `locales`,
   `sugerencias_catalogo`, `avisos_catalogo`, `validaciones`; un choque de unicidad se queda con la huérfana

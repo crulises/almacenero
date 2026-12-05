@@ -301,7 +301,8 @@ def test_fusionar_locales_mueve_los_precios(client, admin, auth):
     )
     assert r.status_code == 200
     assert r.json()["precios"] == 1 and len(r.json()["refs"]) == 1
-    assert _consulta("select 1 from locales where id = $1::uuid", origen) == []
+    # el origen no se borra: queda marcado como fusionado en el destino
+    assert _consulta("select 1 from locales where id = $1::uuid", origen) != []
     assert (
         client.post(
             "/v1/admin/locales/fusionar",
@@ -310,6 +311,42 @@ def test_fusionar_locales_mueve_los_precios(client, admin, auth):
         ).status_code
         == 422
     )
+
+
+def test_local_fusionado_no_acepta_precios_ni_se_ve_en_la_app(client, admin, auth):
+    destino, origen = _local(), _local()
+    assert (
+        client.post(
+            "/v1/admin/locales/fusionar",
+            headers=admin,
+            json={"destino_id": destino, "origen_ids": [origen]},
+        ).status_code
+        == 200
+    )
+    # no acepta precios nuevos
+    r = client.post("/v1/precios", headers=auth, json=cuerpo_carga(origen, EAN, "9999.99"))
+    assert r.status_code == 404
+    # no aparece en la lista de la app
+    ids = [x["id"] for x in client.get("/v1/locales", headers=auth).json()]
+    assert destino in ids and origen not in ids
+    # en el panel: oculto por defecto, visible con el filtro, con su destino
+    items = client.get("/v1/admin/locales?limit=200", headers=admin).json()["items"]
+    assert origen not in [x["id"] for x in items]
+    solo = client.get("/v1/admin/locales?fusionados=solo&limit=200", headers=admin).json()["items"]
+    fila = next(x for x in solo if x["id"] == origen)
+    assert fila["fusionado_en"] == destino and fila["fusionado_en_nombre"]
+    # no se puede editar, ni volver a fusionar, ni usar como destino
+    assert (
+        client.patch(f"/v1/admin/locales/{origen}", headers=admin, json={"nombre": "x"}).status_code
+        == 409
+    )
+    for body in (
+        {"destino_id": destino, "origen_ids": [origen]},
+        {"destino_id": origen, "origen_ids": [destino]},
+    ):
+        assert (
+            client.post("/v1/admin/locales/fusionar", headers=admin, json=body).status_code == 422
+        )
 
 
 def test_borrar_locales_omite_los_que_tienen_precios(client, admin, auth):

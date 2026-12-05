@@ -61,6 +61,9 @@ DEFAULTS: dict[str, Any] = {
     # de rango y zoom; `promedios` = elegir ver promedio por mes o año.
     "grafico_zoom_activo": False,
     "grafico_promedios_activo": False,
+    # Panel (corte 27): con más categorías que esto, el selector pasa de casillas a una lista que se
+    # filtra con selección múltiple.
+    "panel_categorias_max_casillas": 20,
 }
 
 

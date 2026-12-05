@@ -52,7 +52,9 @@ class LocalIn(BaseModel):
 async def listar_locales(
     _: Usuario = Depends(current_user), pool: asyncpg.Pool = Depends(get_pool)
 ) -> list[LocalOut]:
-    rows = await pool.fetch(f"select {_COLUMNAS} from locales l order by l.created_at")
+    rows = await pool.fetch(
+        f"select {_COLUMNAS} from locales l where l.fusionado_en is null order by l.created_at"
+    )
     return [LocalOut(**dict(r)) for r in rows]
 
 
@@ -74,7 +76,7 @@ async def locales_cerca(
                st_distance(l.ubicacion, p.punto) as distancia_m
         from locales l,
              lateral (select st_setsrid(st_makepoint($2, $1), 4326)::geography as punto) p
-        where st_dwithin(l.ubicacion, p.punto, $3)
+        where l.fusionado_en is null and st_dwithin(l.ubicacion, p.punto, $3)
         order by distancia_m
         limit 20
         """,
@@ -124,7 +126,8 @@ async def crear_local(
             f"""
             select {_COLUMNAS}
             from locales l
-            where st_dwithin(l.ubicacion,
+            where l.fusionado_en is null
+              and st_dwithin(l.ubicacion,
                              st_setsrid(st_makepoint($2, $1), 4326)::geography, $3)
               and similarity(lower(l.nombre), lower($4)) >= $5
             order by similarity(lower(l.nombre), lower($4)) desc
@@ -174,7 +177,8 @@ async def verificar_local(
     row = await pool.fetchrow(
         f"""
         with actualizado as (
-            update locales set verificado = true where id = $1 returning *
+            update locales set verificado = true
+            where id = $1 and fusionado_en is null returning *
         )
         select {_COLUMNAS} from actualizado l
         """,

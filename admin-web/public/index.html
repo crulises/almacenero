@@ -69,7 +69,7 @@
             <option value="hora">Hora</option><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option>
           </select>
           <button @click="cargarDashboard()" :disabled="dash.cargando">Actualizar</button>
-          <span class="suave">Zona: <span class="mono" x-text="dash.zona"></span> (se cambia en Configuración: <span class="mono">panel_zona_horaria</span>)</span>
+          <span class="suave">Hora de <span x-text="dash.zona"></span></span><span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Las fechas y horas del dashboard usan esta zona horaria. Se cambia en Configuración › Ajustes (<code>panel_zona_horaria</code>).</span></span>
         </div>
 
         <template x-if="dash.resumen && dash.resumen.eventos.superado">
@@ -77,7 +77,7 @@
             <b>Hay <span x-text="dash.resumen.eventos.total"></span> eventos guardados</b> y el tope es
             <span x-text="dash.resumen.eventos.max_filas"></span> (<span class="mono">eventos_max_filas</span>).
             <button class="primario" @click="exportarEventosAhora()">Exportar ahora</button>
-            <span class="suave">Exporta a un .zip y vacía la tabla solo si el archivo se guardó bien. Se puede programar en ETL.</span>
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Exporta a un .zip y vacía la tabla solo si el archivo se guardó bien. También se puede programar en ETL.</span></span>
           </div>
         </template>
 
@@ -85,16 +85,17 @@
           <div>
             <div class="tarjetas">
               <div class="tarjeta"><div class="suave">Precios cargados</div><div class="num" x-text="dash.resumen.precios.periodo"></div><div class="suave" x-text="'de ' + dash.resumen.precios.total + ' en total'"></div></div>
-              <div class="tarjeta"><div class="suave">Precios validados</div><div class="num" x-text="dash.resumen.validaciones.periodo"></div><div class="suave">llega con la validación colaborativa (0.2.x)</div></div>
+              <div class="tarjeta"><div class="suave">Precios validados</div><div class="num" x-text="dash.resumen.validaciones.periodo"></div><div class="suave">todavía no disponible</div></div>
               <div class="tarjeta"><div class="suave" x-text="'Usuarios activos (' + dash.resumen.usuarios_activos.dias + ' días)'"></div>
                 <div class="num" x-text="dash.resumen.usuarios_activos.anonimos + dash.resumen.usuarios_activos.registrados"></div>
                 <div class="suave" x-text="dash.resumen.usuarios_activos.anonimos + ' anónimos · ' + dash.resumen.usuarios_activos.registrados + ' registrados'"></div></div>
               <div class="tarjeta"><div class="suave">Invitaciones aceptadas</div><div class="num" x-text="dash.resumen.invitaciones.aceptadas_periodo"></div>
-                <div class="suave" x-text="dash.resumen.invitaciones.aceptadas_total + ' en total · ' + dash.resumen.invitaciones.emitidas + ' emitidas, ' + dash.resumen.invitaciones.disponibles + ' disponibles, ' + dash.resumen.invitaciones.vencidas + ' vencidas'"></div></div>
+                <div class="suave" x-text="dash.resumen.invitaciones.aceptadas_total + ' en total'"></div>
+                <div class="suave" x-text="dash.resumen.invitaciones.disponibles + ' disponibles · ' + dash.resumen.invitaciones.vencidas + ' vencidas · ' + dash.resumen.invitaciones.emitidas + ' emitidas'"></div></div>
             </div>
 
             <div class="caja">
-              <h3>Serie
+              <h3>Evolución
                 <select x-model="dash.metrica" @change="cargarDashboard()">
                   <option value="precios">Precios cargados</option><option value="validaciones">Precios validados</option>
                   <option value="activos">Usuarios activos</option><option value="invitaciones">Invitaciones aceptadas</option>
@@ -148,7 +149,7 @@
                       <td x-text="e.usuarios + (e.usuarios === 1 ? ' usuario' : ' usuarios')"></td><td class="suave" x-text="e.escaneos + (e.escaneos === 1 ? ' escaneo' : ' escaneos')"></td></tr>
                   </template>
                 </table>
-                <p class="suave" x-show="!dash.estrellas.length">Sin escaneos en el período (la app los manda desde la 0.1.x).</p>
+                <p class="suave" x-show="!dash.estrellas.length">Todavía no hay escaneos en el período.</p>
               </div>
             </div>
           </div>
@@ -157,7 +158,7 @@
 
       <!-- ============================================================= ETL -->
       <section x-show="vista === 'etl'">
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'lanzar'">
           <h3>Lanzar un ETL</h3>
           <div class="form">
             <label>ETL
@@ -170,8 +171,9 @@
           <template x-if="etlDef">
             <div>
               <p x-text="etlDef.descripcion"></p>
-              <p class="suave" x-show="etlDef.ejecutor === 'local'">Es pesado: lo toma el <b>worker local</b>. Tenés que tener <span class="mono">make etl-worker</span> corriendo en tu máquina (con <span class="mono">DATABASE_URL</span> apuntando a esta base); el botón solo lo deja en cola.</p>
-              <p class="suave" x-show="etlDef.ejecutor === 'web'">Es liviano: corre como proceso del backend, de a uno por vez.</p>
+              <p class="suave" x-show="etlDef.ejecutor === 'local'">Es pesado: lo toma el worker local. Tené <span class="mono">make etl-worker</span> corriendo en tu máquina; el botón solo lo deja en cola.
+                <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>El worker tiene que usar un <span class="mono">DATABASE_URL</span> que apunte a esta misma base.</span></span></p>
+              <p class="suave" x-show="etlDef.ejecutor === 'web'">Es liviano: corre en el backend, de a uno por vez.</p>
               <div class="form">
                 <template x-for="p in etlDef.parametros" :key="p.nombre">
                   <label>
@@ -201,11 +203,12 @@
           </template>
         </div>
 
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'almacen'" x-cloak>
           <h3>Almacén de exportaciones
             <button @click="probarAlmacen()" :disabled="almacen.probando">Probar almacén</button>
           </h3>
-          <p class="suave">Dónde queda lo que el sistema exporta solo (eventos): un bucket S3 (<span class="mono">EXPORT_S3_*</span>) o, sin eso, la carpeta de exports. Probalo al configurarlo y antes de activar una programación: sube un archivo, lo relee, compara y lo borra.</p>
+          <p class="suave">Dónde queda lo que el sistema exporta solo (eventos).
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Es un bucket S3 (<span class="mono">EXPORT_S3_*</span>) o, sin eso, la carpeta de exports. «Probar almacén» sube un archivo, lo relee, compara y lo borra: usalo al configurarlo y antes de activar una programación.</span></span></p>
           <p x-show="almacen.resultado" :class="almacen.resultado?.ok ? '' : 'error'" x-text="almacen.resultado?.texto"></p>
           <details><summary>Exportaciones de eventos (<span x-text="exportaciones.length"></span>)</summary>
             <div class="tabla"><table>
@@ -219,9 +222,10 @@
           </details>
         </div>
 
-        <div class="caja">
+        <div class="caja" x-show="subetl === 'programaciones'" x-cloak>
           <h3>Programaciones</h3>
-          <p class="suave">Cron en <b>UTC</b> (acá se muestra la hora de Buenos Aires). Ej.: <span class="mono">0 6 * * *</span> = todos los días 03:00 en Buenos Aires. Se encolan en la misma cola de arriba.</p>
+          <p class="suave">Corridas automáticas con un horario cron en UTC.
+            <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Ej.: <span class="mono">0 6 * * *</span> = todos los días 03:00 en Buenos Aires. Las próximas corridas se muestran en hora local. Se encolan en la misma cola de arriba.</span></span></p>
           <div class="tabla" x-show="prog.lista.length"><table>
             <thead><tr><th>ETL</th><th>Cron (UTC)</th><th>Parámetros</th><th>Activa</th><th>Próxima</th><th>Última</th><th></th></tr></thead>
             <tbody><template x-for="p in prog.lista" :key="p.id">
@@ -240,13 +244,13 @@
               </select></label>
             <label>Cron (UTC)<input x-model="prog.form.cron" class="mono"></label>
             <label>Parámetros (JSON)<input x-model="prog.form.parametros" class="mono"></label>
-            <label><span><input type="checkbox" x-model="prog.form.al_superar_umbral"> además, al pasar el tope de eventos</span><span class="suave">solo eventos_exportar</span></label>
+            <label><span><input type="checkbox" x-model="prog.form.al_superar_umbral"> además, al pasar el tope de eventos</span><span class="suave">solo para exportar eventos</span></label>
             <label><span><input type="checkbox" x-model="prog.form.activa"> activa desde ya</span></label>
           </div>
           <button class="primario" @click="crearProg()">Crear programación</button>
         </div>
 
-        <h3>Historial</h3>
+        <div x-show="subetl === 'historial'" x-cloak>
         <div class="filtros">
           <select x-model="sec.etl.f.estado" @change="cargar('etl', true)">
             <option value="">Todos los estados</option>
@@ -256,23 +260,20 @@
           <span class="suave" x-text="rango('etl')"></span>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>Cuándo</th><th>ETL</th><th>Dónde</th><th>Estado</th><th>Filas</th><th>Duración</th><th>Parámetros</th><th>Quién</th><th></th></tr></thead>
+          <thead><tr><th>Cuándo</th><th>ETL</th><th>Estado <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>En cola: esperando que lo tome el backend o el worker local. Corriendo: en marcha. OK: terminó bien. Fallo: terminó con error (mirá el log). Cancelada: la frenaste vos.</span></span></th><th>Resultado</th><th>Parámetros</th><th></th></tr></thead>
           <tbody>
             <template x-for="e in sec.etl.items" :key="e.id">
               <tr>
-                <td class="suave" x-text="fecha(e.creado_en)"></td>
-                <td x-text="etlTitulo(e)"></td>
-                <td class="suave" x-text="e.ejecutor === 'local' ? 'worker local' : 'backend'"></td>
+                <td><span x-text="fecha(e.creado_en)"></span><div class="suave" x-text="e.creado_por_alias"></div></td>
+                <td><span x-text="etlTitulo(e)"></span><div class="suave" x-text="e.ejecutor === 'local' ? 'worker local' : 'backend'"></div></td>
                 <td><span class="badge" :class="etlClase(e.estado)" x-text="e.estado"></span>
                   <div class="suave" x-show="e.estado === 'en_cola'" x-text="etlEspera(e)"></div></td>
-                <td x-text="e.filas ?? ''"></td>
-                <td class="suave" x-text="etlDuracion(e)"></td>
+                <td><span x-text="e.filas != null ? e.filas + ' filas' : ''"></span><div class="suave" x-text="etlDuracion(e)"></div></td>
                 <td class="suave ancho" x-text="resumenParametros(e)"></td>
-                <td class="suave" x-text="e.creado_por_alias"></td>
                 <td>
-                  <button @click="verEtl(e)">Ver log</button>
+                  <button @click="verEtl(e)" title="Muestra el reporte y lo que fue escribiendo">Ver log</button>
                   <button class="peligro" x-show="['en_cola','corriendo'].includes(e.estado)" @click="cancelarEtl(e)">Cancelar</button>
-                  <button class="primario" x-show="puedeAplicar(e)" @click="repetirAplicando(e)">Importar de verdad</button>
+                  <button class="primario" x-show="puedeAplicar(e)" @click="repetirAplicando(e)" title="Repite esta corrida de prueba, pero ahora sí escribe en la base">Importar de verdad</button>
                 </td>
               </tr>
             </template>
@@ -293,21 +294,25 @@
           </template>
           <pre class="mono" style="max-width:100%;max-height:420px;overflow:auto" x-text="etlDetalle ? (etlDetalle.log || etlSinSalida(etlDetalle)) : ''"></pre>
         </div>
+        </div>
       </section>
 
       <!-- ========================================================= LOCALES -->
       <section x-show="vista === 'locales'">
         <div class="filtros">
           <select x-model="sec.locales.f.verificado" @change="cargar('locales', true)">
-            <option value="">Todos</option><option value="false">Sin verificar</option><option value="true">Verificados</option>
+            <option value="">Todos los estados</option><option value="false">Sin verificar</option><option value="true">Verificados</option>
           </select>
           <select x-model="sec.locales.f.fuente" @change="cargar('locales', true)">
-            <option value="">Cualquier fuente</option><option value="osm">OSM</option><option value="sepa">SEPA</option><option value="manual">Usuario / admin</option>
+            <option value="">Cualquier origen</option><option value="osm">OpenStreetMap</option><option value="sepa">SEPA</option><option value="manual">Cargado a mano</option>
           </select>
           <input type="search" placeholder="Nombre o dirección" x-model="sec.locales.f.q" @input.debounce.400ms="cargar('locales', true)">
-          <label><input type="checkbox" x-model="sec.locales.f.sin_precios" @change="cargar('locales', true)"> Sin precios</label>
+          <label><input type="checkbox" x-model="sec.locales.f.sin_precios" @change="cargar('locales', true)"> Solo sin precios</label>
+          <select x-model="sec.locales.f.fusionados" @change="cargar('locales', true)">
+            <option value="ocultar">Sin los fusionados</option><option value="incluir">Con los fusionados</option><option value="solo">Solo fusionados</option>
+          </select>
           <select x-model="sec.locales.f.orden" @change="cargar('locales', true)">
-            <option value="alta">Más nuevos</option><option value="nombre">Nombre</option><option value="precios">Más precios</option>
+            <option value="alta">Orden: más nuevos</option><option value="nombre">Orden: nombre</option><option value="precios">Orden: más precios</option>
           </select>
         </div>
         <div class="masivas" x-show="elegidos('locales').length">
@@ -316,9 +321,9 @@
           <button class="peligro" @click="borrarLocales(elegidos('locales'))">Borrar</button>
           <template x-if="elegidos('locales').length > 1">
             <span>
-              Fusionar en
+              Fusionar en <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Deja un solo local: los precios de los otros pasan al que elegís y los otros quedan marcados como «fusionados».</span></span>
               <select x-model="destino">
-                <option value="">— elegí el destino —</option>
+                <option value="">— elegí cuál se queda —</option>
                 <template x-for="l in sec.locales.items.filter(i => sec.locales.sel[i.id])" :key="l.id">
                   <option :value="l.id" x-text="l.nombre"></option>
                 </template>
@@ -330,26 +335,26 @@
         <div class="tabla"><table>
           <thead><tr>
             <th><input type="checkbox" @change="marcarTodos('locales', $event.target.checked)"></th>
-            <th>Nombre</th><th>Dirección</th><th>Lat</th><th>Lng</th><th>Estado</th><th>Fuente</th>
-            <th>Precios</th><th>Creado por</th><th>Vínculos ETL</th><th></th>
+            <th>Local</th><th>Estado <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>«Sin verificar»: nadie lo revisó todavía. «Verificado»: un admin confirmó que existe y está bien ubicado. «Fusionado»: se unió a otro local; sus precios pasaron al otro, ya no se ve en la app ni acepta precios nuevos.</span></span></th><th>Origen</th><th>Precios</th><th></th>
           </tr></thead>
           <tbody>
             <template x-for="l in sec.locales.items" :key="l.id">
               <tr>
                 <td><input type="checkbox" x-model="sec.locales.sel[l.id]"></td>
-                <td><input type="text" :value="l.nombre" @change="local(l, 'nombre', $event.target.value)"></td>
-                <td><input type="text" :value="l.direccion" @change="local(l, 'direccion', $event.target.value)"></td>
-                <td><input type="number" step="any" class="num" :value="l.lat" @change="ubicacion(l, parseFloat($event.target.value), l.lng)"></td>
-                <td><input type="number" step="any" class="num" :value="l.lng" @change="ubicacion(l, l.lat, parseFloat($event.target.value))"></td>
-                <td><span class="badge" :class="l.verificado ? 'ok' : 'mal'" x-text="l.verificado ? 'verificado' : 'sin verificar'"></span></td>
-                <td x-text="l.fuente"></td>
-                <td><a href="#" @click.prevent="ir('precios', {local_id: l.id})" x-text="l.precios"></a></td>
-                <td class="suave" x-text="l.creado_por_alias || '—'"></td>
-                <td class="mono suave" x-text="l.refs.join(', ')"></td>
                 <td>
+                  <a href="#" @click.prevent="abrir('local', l.id)"><b x-text="l.nombre"></b></a>
+                  <div class="suave" x-text="l.direccion || 'sin dirección'"></div>
+                </td>
+                <td>
+                  <template x-if="l.fusionado_en"><span class="badge baja" :title="'Fusionado en ' + l.fusionado_en_nombre" x-text="'fusionado → ' + l.fusionado_en_nombre"></span></template>
+                  <template x-if="!l.fusionado_en"><span class="badge" :class="l.verificado ? 'ok' : 'mal'" x-text="l.verificado ? 'verificado' : 'sin verificar'"></span></template>
+                </td>
+                <td class="suave" x-text="l.fuente + (l.creado_por_alias ? ' · ' + l.creado_por_alias : '')"></td>
+                <td><a href="#" @click.prevent="ir('precios', {local_id: l.id})" x-text="l.precios"></a></td>
+                <td class="acciones">
                   <button class="primario" @click="abrir('local', l.id)">Ficha</button>
-                  <button x-show="!l.verificado" @click="validarLocales([l.id])">Validar</button>
-                  <a :href="mapa(l)" target="_blank" rel="noopener">mapa</a>
+                  <button x-show="!l.verificado && !l.fusionado_en" @click="validarLocales([l.id])">Validar</button>
+                  <a :href="mapa(l)" target="_blank" rel="noopener">Mapa</a>
                 </td>
               </tr>
             </template>
@@ -366,41 +371,37 @@
       <section x-show="vista === 'usuarios'">
         <div class="filtros">
           <select x-model="sec.usuarios.f.tipo" @change="cargar('usuarios', true)">
-            <option value="">Anónimos y registrados</option><option value="anonimo">Anónimos</option><option value="registrado">Registrados</option>
+            <option value="">Todas las cuentas</option><option value="anonimo">Solo anónimas</option><option value="registrado">Solo registradas</option>
           </select>
           <select x-model="sec.usuarios.f.rol" @change="cargar('usuarios', true)">
             <option value="">Cualquier rol</option><option value="usuario">usuario</option><option value="moderador">moderador</option><option value="admin">admin</option>
           </select>
           <select x-model="sec.usuarios.f.estado" @change="cargar('usuarios', true)">
-            <option value="">Activos y de baja</option><option value="activo">Activos</option><option value="baja">De baja</option>
+            <option value="">Activas y de baja</option><option value="activo">Solo activas</option><option value="baja">Solo de baja</option>
           </select>
           <select x-model="sec.usuarios.f.escalon" @change="cargar('usuarios', true)">
-            <option value="">Cualquier escalón</option><option value="normal">Normal</option><option value="aviso">Con aviso</option><option value="restringido">Restringidos</option>
+            <option value="">Cualquier nivel de karma</option><option value="normal">Normal</option><option value="aviso">Con aviso</option><option value="restringido">Restringidos</option>
           </select>
           <input type="search" placeholder="Alias, email o id" x-model="sec.usuarios.f.q" @input.debounce.400ms="cargar('usuarios', true)">
           <select x-model="sec.usuarios.f.orden" @change="cargar('usuarios', true)">
-            <option value="alta">Más nuevos</option><option value="karma">Karma</option><option value="cargas">Cargas</option>
+            <option value="alta">Orden: más nuevos</option><option value="karma">Orden: karma</option><option value="cargas">Orden: cargas</option>
           </select>
         </div>
         <div class="tabla"><table>
-          <thead><tr><th>Alias</th><th>Tipo</th><th>Email</th><th>Anónimo asociado</th><th>Rol</th><th>Karma</th><th>Estado</th><th>Cargas</th><th>Locales creados</th><th>Alta</th><th>Id</th><th></th></tr></thead>
+          <thead><tr><th>Usuario</th><th>Rol</th><th>Karma <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Con poco karma la app avisa (aviso) y con menos todavía solo deja consultar (restringido). Los umbrales se cambian en Configuración: <span class="mono">karma_umbral_aviso</span> y <span class="mono">karma_umbral_restriccion</span>. «De baja» = no puede entrar. El rol y el karma se cambian desde la ficha.</span></span></th><th>Estado</th><th>Cargas</th><th>Alta</th><th></th></tr></thead>
           <tbody>
             <template x-for="u in sec.usuarios.items" :key="u.id">
               <tr>
-                <td><input type="text" :value="u.alias" @change="alias(u, $event.target.value)"></td>
-                <td><span class="badge" :class="u.es_anonimo ? 'mal' : 'ok'" x-text="u.es_anonimo ? 'anónimo' : 'registrado'"></span></td>
-                <td x-text="u.email || '—'"></td>
-                <td class="mono">
-                  <span x-show="!u.anonimo_auth_id" class="suave">nació registrado</span>
-                  <span x-show="u.anonimo_auth_id" x-text="u.es_anonimo ? 'es este' : corto(u.anonimo_auth_id) + '…'"></span>
+                <td>
+                  <a href="#" @click.prevent="abrir('usuario', u.id)"><b x-text="u.alias"></b></a>
+                  <span class="badge" :class="u.es_anonimo ? 'mal' : 'ok'" x-text="u.es_anonimo ? 'anónimo' : 'registrado'"></span>
+                  <div class="suave" x-show="u.email" x-text="u.email"></div>
                 </td>
                 <td x-text="u.rol"></td>
                 <td x-text="u.karma"></td>
                 <td><span class="badge" :class="insignia(u).clase" x-text="insignia(u).texto"></span></td>
                 <td><a href="#" @click.prevent="ir('precios', {user_id: u.id})" x-text="u.cargas"></a></td>
-                <td x-text="u.locales_creados"></td>
                 <td class="suave" x-text="fecha(u.created_at)"></td>
-                <td class="mono suave" :title="u.id" x-text="corto(u.id)"></td>
                 <td><button class="primario" @click="abrir('usuario', u.id)">Ficha</button></td>
               </tr>
             </template>
@@ -411,9 +412,7 @@
           <span x-text="rango('usuarios')"></span>
           <button @click="pagina('usuarios', 1)" :disabled="sec.usuarios.offset + sec.usuarios.limit >= sec.usuarios.total">→</button>
         </div>
-        <p class="suave">Escalones por karma (se configuran en Configuración: <span class="mono">karma_umbral_aviso</span> y <span class="mono">karma_umbral_restriccion</span>): <b>aviso</b> = la app avisa; <b>restringido</b> = solo puede consultar; <b>de baja</b> = no entra.</p>
-        <p class="suave">El rol y el karma no se editan desde acá: están protegidos en la base (rol: <span class="mono">make admin-crear</span> / <span class="mono">make admin</span>).</p>
-      </section>
+        </section>
 
       <!-- ========================================================= PRECIOS -->
       <section x-show="vista === 'precios'">
@@ -424,6 +423,7 @@
           <label>Desde <input type="date" x-model="sec.precios.f.desde" @change="cargar('precios', true)"></label>
           <label>Hasta <input type="date" x-model="sec.precios.f.hasta" @change="cargar('precios', true)"></label>
           <button @click="Object.assign(sec.precios.f, {local_id:'', ean:'', user_id:'', desde:'', hasta:''}); cargar('precios', true)">Limpiar</button>
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Los ids de local y de usuario se completan solos al venir desde una ficha o desde la cantidad de precios o cargas de una lista.</span></span>
         </div>
         <div class="masivas" x-show="elegidos('precios').length">
           <b x-text="elegidos('precios').length + ' seleccionados'"></b>
@@ -432,7 +432,7 @@
         <div class="tabla"><table>
           <thead><tr>
             <th><input type="checkbox" @change="marcarTodos('precios', $event.target.checked)"></th>
-            <th>Fecha</th><th>Local</th><th>EAN</th><th>Producto</th><th>Precio</th><th>Usuario</th><th></th>
+            <th>Fecha</th><th>Local</th><th>Producto</th><th>Precio <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Podés corregir el monto acá mismo. Para dejar un motivo o quitar el karma que ganó la carga, abrí la ficha.</span></span></th><th>Usuario</th><th></th>
           </tr></thead>
           <tbody>
             <template x-for="p in sec.precios.items" :key="p.id">
@@ -440,8 +440,7 @@
                 <td><input type="checkbox" x-model="sec.precios.sel[p.id]"></td>
                 <td class="suave" x-text="fecha(p.fecha)"></td>
                 <td><a href="#" @click.prevent="ir('precios', {local_id: p.local_id})" x-text="p.local_nombre"></a></td>
-                <td class="mono" x-text="p.ean"></td>
-                <td x-text="p.producto_nombre"></td>
+                <td><span x-text="p.producto_nombre"></span><div class="mono suave" x-text="p.ean"></div></td>
                 <td><input type="number" step="0.01" min="0.01" class="num" :value="p.precio" @change="monto(p, $event.target.value)"></td>
                 <td><a href="#" @click.prevent="ir('precios', {user_id: p.user_id})" x-text="p.user_alias"></a></td>
                 <td><button class="primario" @click="abrir('precio', p.id)">Ficha</button></td>
@@ -776,12 +775,12 @@
 
       <!-- ========================================================== CONFIG -->
       <section x-show="vista === 'config' && subconfig === 'ajustes'">
-        <div class="tabla"><table>
-          <thead><tr><th>Clave</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
+        <div class="tabla" x-show="subajustes !== 'errores'"><table>
+          <thead><tr><th>Ajuste</th><th>Valor</th><th>Por defecto</th><th>Rubro</th><th></th></tr></thead>
           <tbody>
-            <template x-for="c in config" :key="c.clave + '/' + (c.rubro || '')">
+            <template x-for="c in ajustesDelGrupo()" :key="c.clave + '/' + (c.rubro || '')">
               <tr>
-                <td class="mono" x-text="c.clave"></td>
+                <td><span class="mono" x-text="c.clave"></span><div class="suave" x-show="DESC_CONFIG[c.clave]" x-text="DESC_CONFIG[c.clave]"></div></td>
                 <td>
                   <template x-if="c.rubro">
                     <span class="mono" x-text="json(c.valor)"></span>
@@ -810,9 +809,9 @@
           </tbody>
         </table></div>
 
-        <h3 style="margin-top:24px">Mensajes de error</h3>
-        <p class="suave">Cuando una acción no se puede aplicar, la app y el panel muestran el código de la regla y este texto,
-          más la guía para resolverlo. Acá podés reescribir el texto (el código y la regla no cambian); vacío = el original.</p>
+        <div x-show="subajustes === 'errores'" x-cloak>
+        <p class="suave">Lo que ve la persona cuando una acción no se puede aplicar.
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>La app y el panel muestran el código de la regla, este texto y la guía para resolverlo. Podés reescribir el texto (el código y la regla no cambian); vacío = el original.</span></span></p>
         <div class="tabla"><table>
           <thead><tr><th>Regla</th><th>Mensaje que ve la persona</th><th>Cómo resolverlo</th><th></th></tr></thead>
           <tbody>
@@ -832,6 +831,7 @@
             </template>
           </tbody>
         </table></div>
+        </div>
       </section>
 
       <!-- ============================================ CONFIG › PARÁMETROS -->
@@ -1122,35 +1122,50 @@
 
       <!-- ===================================================== ACONTECIMIENTOS -->
       <section x-show="vista === 'acontecimientos'">
-        <p class="suave">Hechos con fecha («Aumento de combustibles 30%») que la app dibuja como una línea vertical en el
-          gráfico del historial. Sin categorías son <b>globales</b> (se ven en todos los productos); con categorías, solo en
-          productos de esas categorías. Si hay dos el mismo día, la app muestra uno.</p>
+        <p class="suave">Hechos con fecha («Aumento de combustibles 30%») que la app dibuja como una línea en el gráfico del historial.
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Sin categorías son globales: se ven en todos los productos. Con categorías, solo en productos de esas categorías. Si hay dos el mismo día, la app muestra uno.</span></span></p>
         <form class="caja" @submit.prevent="guardarAcontecimiento()">
           <h3 x-text="acForm.id ? 'Editar acontecimiento' : 'Nuevo acontecimiento'"></h3>
           <div class="filtros">
             <label>Fecha <input type="date" x-model="acForm.fecha" required></label>
-            <label>Texto <input type="text" maxlength="120" size="50" x-model="acForm.texto" required>
+            <label class="ancho">Texto <textarea rows="2" maxlength="120" x-model="acForm.texto" required></textarea>
               <span class="suave" x-text="acForm.texto.length + '/120'"></span></label>
             <label><input type="checkbox" x-model="acForm.activo"> Activo</label>
           </div>
-          <div class="filtros">
-            <span>Categorías:</span>
-            <template x-for="c in categorias" :key="c.id">
-              <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
-            </template>
-            <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna: global, aplica a todos los productos.</span>
+          <div class="cats-sel">
+            <b>Categorías</b> <span class="suave" x-show="!acForm.categoria_ids.length">Ninguna = global (todos los productos).</span>
+            <span class="suave" x-show="acForm.categoria_ids.length" x-text="acForm.categoria_ids.length + ' elegida' + (acForm.categoria_ids.length !== 1 ? 's' : '')"></span>
+            <div class="filtros" x-show="!catsComoLista">
+              <template x-for="c in categorias" :key="c.id">
+                <label><input type="checkbox" :value="c.id" x-model="acForm.categoria_ids"> <span x-text="c.nombre"></span></label>
+              </template>
+            </div>
+            <div x-show="catsComoLista" x-cloak>
+              <div class="chips">
+                <template x-for="c in categorias.filter(c => acForm.categoria_ids.includes(c.id))" :key="c.id">
+                  <button type="button" class="chip" @click="acCatAlternar(c.id)" :title="'Quitar ' + c.nombre"><span x-text="c.nombre"></span> ×</button>
+                </template>
+              </div>
+              <input type="search" placeholder="Filtrar categorías…" x-model="acCatQ">
+              <div class="lista-multi">
+                <template x-for="c in catsFiltradas()" :key="c.id">
+                  <label class="fila"><input type="checkbox" :checked="acForm.categoria_ids.includes(c.id)" @change="acCatAlternar(c.id)"> <span x-text="c.nombre"></span></label>
+                </template>
+                <span class="suave" x-show="!catsFiltradas().length">Ninguna coincide.</span>
+              </div>
+            </div>
           </div>
           <button class="primario" type="submit" x-text="acForm.id ? 'Guardar cambios' : 'Agregar'"></button>
           <button type="button" x-show="acForm.id" @click="acNuevo()">Cancelar</button>
         </form>
         <div class="tabla"><table>
-          <thead><tr><th>Fecha</th><th>Texto</th><th>Alcance</th><th>Activo</th><th></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Texto</th><th>Alcance</th><th>Activo <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Si lo desactivás, deja de mostrarse en la app pero queda guardado.</span></span></th><th></th></tr></thead>
           <tbody>
             <template x-for="a in acontecimientos" :key="a.id">
               <tr>
                 <td class="mono" x-text="a.fecha"></td>
-                <td x-text="a.texto"></td>
-                <td x-text="a.categorias.length ? a.categorias.map(c => c.nombre).join(', ') : 'Global'"></td>
+                <td class="texto-largo" x-text="a.texto"></td>
+                <td class="texto-largo" :title="a.categorias.map(c => c.nombre).join(', ')" x-text="alcance(a)"></td>
                 <td><input type="checkbox" :checked="a.activo" @change="activarAcontecimiento(a, $event.target.checked)"></td>
                 <td>
                   <button @click="editarAcontecimiento(a)">Editar</button>
@@ -1167,10 +1182,11 @@
       <section x-show="vista === 'auditoria'">
         <div class="filtros">
           <select x-model="sec.auditoria.f.entidad" @change="cargar('auditoria', true)">
-            <option value="">Todo</option>
+            <option value="">Todas las entidades</option>
             <template x-for="e in ['local','precio','config','producto','conflicto','usuario','invitacion','sugerencia','etl','categoria','acontecimiento']"><option :value="e" x-text="e"></option></template>
           </select>
           <span class="suave" x-text="rango('auditoria')"></span>
+          <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Registro de lo que hicieron los admins: no se puede borrar. En «Entidad» se ve el tipo y el comienzo del id; pasá el mouse para ver el id completo.</span></span>
         </div>
         <div class="tabla"><table>
           <thead><tr><th>Cuándo</th><th>Quién</th><th>Acción</th><th>Entidad</th><th>Antes</th><th>Después</th><th>Nota</th></tr></thead>
@@ -1208,18 +1224,22 @@
       <!-- ---------------------------------------------------------- LOCAL -->
       <template x-if="ficha && ficha.d && ficha.tipo === 'local'">
         <div class="cuerpo">
+          <section class="caja aviso-caja" x-show="ficha.d.fusionado_en">
+            <h3><span class="badge baja">fusionado</span></h3>
+            <p>Este local se fusionó en <a href="#" @click.prevent="irFicha('local', ficha.d.fusionado_en)" x-text="ficha.d.fusionado_en_nombre"></a>: sus precios pasaron allá, ya no se ve en la app ni acepta precios nuevos. No se puede modificar.</p>
+          </section>
           <section class="caja">
-            <h3>Datos <span class="badge" :class="ficha.d.verificado ? 'ok' : 'mal'" x-text="ficha.d.verificado ? 'verificado' : 'sin verificar'"></span></h3>
-            <div class="form">
+            <h3>Datos <span class="badge" :class="ficha.d.fusionado_en ? 'baja' : (ficha.d.verificado ? 'ok' : 'mal')" x-text="ficha.d.fusionado_en ? 'fusionado' : (ficha.d.verificado ? 'verificado' : 'sin verificar')"></span></h3>
+            <div class="form" :class="ficha.d.fusionado_en ? 'solo-lectura' : ''">
               <label>Nombre <input type="text" x-model="ficha.b.nombre"></label>
               <label>Dirección <input type="text" x-model="ficha.b.direccion"></label>
               <label>Latitud <input type="number" step="any" x-model="ficha.b.lat"></label>
               <label>Longitud <input type="number" step="any" x-model="ficha.b.lng"></label>
             </div>
             <div class="filas">
-              <button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar cambios</button>
+              <button class="primario" :disabled="!hayCambios() || ficha.d.fusionado_en" @click="guardarFicha()">Guardar cambios</button>
               <a :href="mapa(ficha.d)" target="_blank" rel="noopener">Ver ubicación en el mapa</a>
-              <span class="suave">Cambiar nombre o ubicación revisa si queda duplicado de otro local.</span>
+              <span class="suave">Si cambiás nombre o ubicación se revisa que no quede duplicado.</span>
             </div>
           </section>
 
@@ -1227,17 +1247,19 @@
             <h3>Estado y origen</h3>
             <p>Fuente: <b x-text="ficha.d.fuente"></b> · Creado por: <b x-text="ficha.d.creado_por_alias || 'ETL (sin usuario)'"></b> · Alta: <span x-text="fecha(ficha.d.created_at)"></span></p>
             <div class="filas">
-              <button class="primario" x-show="!ficha.d.verificado" @click="validarFicha()">Validar local</button>
-              <button x-show="ficha.d.verificado" @click="quitarValidacion()">Quitar verificación</button>
+              <button class="primario" x-show="!ficha.d.verificado && !ficha.d.fusionado_en" @click="validarFicha()">Validar local</button>
+              <button x-show="ficha.d.verificado && !ficha.d.fusionado_en" @click="quitarValidacion()">Quitar verificación</button>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Verificado: un admin confirmó que el local existe y está bien ubicado.</span></span>
             </div>
+            <h4 x-show="ficha.d.fuentes.length" class="suave">Vínculos con fuentes del ETL</h4>
             <template x-for="f in ficha.d.fuentes" :key="f.fuente + f.ref">
               <details><summary><span class="mono" x-text="f.fuente + ':' + f.ref"></span> <span class="suave" x-text="'· cargado ' + fecha(f.cargado_en)"></span></summary><pre x-text="JSON.stringify(f.datos, null, 2)"></pre></details>
             </template>
-            <p class="suave" x-show="!ficha.d.fuentes.length">Sin vínculos con fuentes del ETL.</p>
+            <p class="suave" x-show="!ficha.d.fuentes.length">No viene de ninguna fuente del ETL.</p>
           </section>
 
-          <section class="caja">
-            <h3>Posibles duplicados <span class="suave" x-text="'(' + ficha.d.duplicados.length + ')'"></span></h3>
+          <section class="caja" x-show="!ficha.d.fusionado_en">
+            <h3>Posibles duplicados <span class="suave" x-text="'(' + ficha.d.duplicados.length + ')'"></span> <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Locales cercanos con nombre parecido. Fusionar deja uno solo: los precios pasan al que se queda y el otro queda marcado como «fusionado».</span></span></h3>
             <p class="suave" x-show="!ficha.d.duplicados.length">No hay locales cerca con un nombre parecido.</p>
             <table x-show="ficha.d.duplicados.length"><tbody>
               <template x-for="d in ficha.d.duplicados" :key="d.id">
@@ -1246,8 +1268,8 @@
                   <td class="suave" x-text="Math.round(d.distancia_m) + ' m · parecido ' + Math.round(d.similitud * 100) + '% · ' + d.precios + ' precios · ' + d.fuente"></td>
                   <td><span class="badge" :class="d.verificado ? 'ok' : 'mal'" x-text="d.verificado ? 'verificado' : 'sin verificar'"></span></td>
                   <td>
-                    <button @click="fusionarFicha(d, true)">Fusionar este en aquel</button>
-                    <button @click="fusionarFicha(d, false)">Absorber aquel</button>
+                    <button @click="fusionarFicha(d, false)" x-text="'Quedarme con este y sumar «' + d.nombre + '»'"></button>
+                    <button @click="fusionarFicha(d, true)" x-text="'Pasar todo a «' + d.nombre + '»'"></button>
                   </td>
                 </tr>
               </template>
@@ -1270,7 +1292,7 @@
 
           <section class="caja peligro-caja">
             <h3>Borrar</h3>
-            <p class="suave">Solo si no tiene precios. Si es un duplicado, mejor fusionarlo.</p>
+            <p class="suave">Solo se puede si no tiene precios. Si es un duplicado, mejor fusionarlo.</p>
             <button class="peligro" :disabled="ficha.d.precios > 0" @click="borrarLocalFicha()">Borrar local</button>
           </section>
         </div>
@@ -1289,13 +1311,13 @@
               (karma <span x-text="ficha.d.user_karma"></span>) · validaciones: <span x-text="ficha.d.validaciones"></span></p>
             <div class="form">
               <label>Monto <input type="number" step="0.01" min="0.01" x-model="ficha.b.precio"></label>
-              <label>Motivo (queda en la auditoría) <input type="text" x-model="ficha.x.motivo" placeholder="p. ej. error de tipeo"></label>
+              <label>Motivo (queda en Auditoría) <input type="text" x-model="ficha.x.motivo" placeholder="p. ej. error de tipeo"></label>
             </div>
             <div class="filas"><button class="primario" :disabled="Number(ficha.b.precio) === Number(ficha.d.precio)" @click="guardarPrecio()">Corregir monto</button>
-              <span class="suave">La fecha no cambia: la frescura sigue siendo la de la carga.</span></div>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>La fecha no cambia: la frescura sigue siendo la de la carga.</span></span></div>
           </section>
           <section class="caja">
-            <h3>Comparación con el mismo producto en este local</h3>
+            <h3>Otros precios de este producto en este local</h3>
             <p x-show="ficha.d.promedio_otros_local === null" class="suave">No hay otros precios de este producto en este local.</p>
             <p x-show="ficha.d.promedio_otros_local !== null">Promedio de los otros: <b x-text="ficha.d.promedio_otros_local"></b> →
               este está <b :class="Math.abs(ficha.d.diferencia_pct) >= 30 ? 'error' : ''" x-text="(ficha.d.diferencia_pct > 0 ? '+' : '') + ficha.d.diferencia_pct + '%'"></b></p>
@@ -1309,7 +1331,7 @@
           <section class="caja peligro-caja">
             <h3>Borrar este precio</h3>
             <label class="fila"><input type="checkbox" x-model="ficha.x.revertir"> Quitarle al autor el karma que ganó por esta carga</label>
-            <p class="suave">Usa el mismo motivo de arriba. Queda la fila completa en la auditoría.</p>
+            <p class="suave">Usa el motivo de arriba. Queda la fila completa en Auditoría.</p>
             <button class="peligro" @click="borrarPrecioFicha()">Borrar precio</button>
           </section>
         </div>
@@ -1322,19 +1344,21 @@
             <h3>Identidad <span class="badge" :class="ficha.d.es_anonimo ? 'mal' : 'ok'" x-text="ficha.d.es_anonimo ? 'anónimo' : 'registrado'"></span>
               <span class="badge" x-text="ficha.d.rol"></span>
               <span class="badge" :class="insignia(ficha.d).clase" x-text="insignia(ficha.d).texto"></span></h3>
-            <p>Email: <b x-text="ficha.d.email || '—'"></b>
-              <span class="suave" x-show="!ficha.d.es_anonimo">(solo lo ve el admin)</span></p>
+            <p x-show="ficha.d.email">Email: <b x-text="ficha.d.email"></b> <span class="suave">(solo lo ve el admin)</span></p>
             <p x-show="ficha.d.estado === 'fusionada'">Esta cuenta se unió a
               <a href="#" @click.prevent="irFicha('usuario', ficha.d.fusionada_en)">otra cuenta ligada</a>: ya no puede entrar ni cargar.</p>
-            <p class="mono">auth: <span x-text="ficha.d.auth_id"></span></p>
-            <p class="mono">anónimo asociado:
-              <span x-show="ficha.d.anonimo_auth_id" x-text="ficha.d.anonimo_auth_id + (ficha.d.anonimo_auth_id === ficha.d.auth_id ? '  (el mismo id: se ligó en el lugar)' : '')"></span>
-              <span x-show="!ficha.d.anonimo_auth_id" class="suave">no tiene (nació registrado)</span></p>
             <p>Alta: <span x-text="fecha(ficha.d.created_at)"></span> · Karma: <b x-text="ficha.d.karma"></b> · Cargas: <b x-text="ficha.d.cargas"></b> · Locales creados: <b x-text="ficha.d.locales_creados"></b></p>
             <p>Entró con el PIN:
               <b class="mono" x-show="ficha.d.invitacion_codigo" x-text="ficha.d.invitacion_codigo"></b>
               <span x-show="ficha.d.invitacion_nota" class="suave" x-text="'(' + ficha.d.invitacion_nota + ')'"></span>
-              <span x-show="!ficha.d.invitacion_codigo" class="suave">sin registro (entró con el código compartido —solo guarda al último—, antes de los PINs, o en modo abierto)</span></p>
+              <span x-show="!ficha.d.invitacion_codigo" class="suave">sin registro</span>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Sin registro: entró con el código compartido (solo guarda al último), antes de los PINs o en modo abierto.</span></span></p>
+            <details><summary class="suave">Datos técnicos</summary>
+            <p class="mono">auth: <span x-text="ficha.d.auth_id"></span></p>
+            <p class="mono">anónimo asociado:
+              <span x-show="ficha.d.anonimo_auth_id" x-text="ficha.d.anonimo_auth_id + (ficha.d.anonimo_auth_id === ficha.d.auth_id ? '  (el mismo id: se ligó en el lugar)' : '')"></span>
+              <span x-show="!ficha.d.anonimo_auth_id" class="suave">no tiene (nació registrado)</span></p>
+            </details>
             <p>Otras cuentas en el mismo dispositivo:
               <template x-for="c in ficha.d.mismo_dispositivo" :key="c.id">
                 <span><a href="#" @click.prevent="irFicha('usuario', c.id)" x-text="c.alias"></a>
@@ -1342,13 +1366,13 @@
                   <span class="badge" :class="c.es_anonimo ? 'mal' : 'ok'" x-text="c.es_anonimo ? 'anónima' : 'registrada'"></span>
                   <button x-show="!ficha.d.es_anonimo && ficha.d.estado === 'activo' && c.es_anonimo && c.estado === 'activo'" @click="reclamarHuerfana(c)" title="Pasa el karma y las cargas de esa cuenta a esta">Reclamar</button>&nbsp;</span>
               </template>
-              <span x-show="!ficha.d.mismo_dispositivo || !ficha.d.mismo_dispositivo.length" class="suave">ninguna (o el celular no mandó su identificador)</span></p>
+              <span x-show="!ficha.d.mismo_dispositivo || !ficha.d.mismo_dispositivo.length" class="suave">ninguna</span></p>
             <div class="form"><label>Alias <input type="text" x-model="ficha.b.alias"></label></div>
             <div class="filas"><button class="primario" :disabled="!hayCambios()" @click="guardarFicha()">Guardar alias</button></div>
           </section>
           <section class="caja">
             <h3>Alias que tuvo</h3>
-            <p class="suave">Del más nuevo al más viejo. El primero con «alta» es con el que nació la cuenta. Un alias que se soltó lo puede tomar otra persona: acá queda quién lo tuvo y cuándo.</p>
+            <p class="suave">Del más nuevo al más viejo. Un alias que se soltó lo puede tomar otra persona: acá queda quién lo tuvo y cuándo.</p>
             <table x-show="ficha.d.alias_historial && ficha.d.alias_historial.length"><thead><tr><th>Cuándo</th><th>Antes</th><th>Después</th><th>Lo cambió</th></tr></thead><tbody>
               <template x-for="h in ficha.d.alias_historial" :key="h.id">
                 <tr><td class="suave" x-text="fecha(h.cambiado_en)"></td>
@@ -1365,7 +1389,7 @@
               <label>Motivo <input type="text" x-model="ficha.x.motivoRol"></label>
             </div>
             <div class="filas"><button :disabled="ficha.x.rol === ficha.d.rol" @click="cambiarRolFicha()">Cambiar rol</button>
-              <span class="suave">No podés cambiar el tuyo. Un admin tiene que estar registrado (email): un usuario anónimo solo puede ser moderador.</span></div>
+              <span class="suave">No podés cambiar el tuyo. Un admin tiene que estar registrado (con email).</span></div>
           </section>
           <section class="caja">
             <h3>Ajustar karma</h3>
@@ -1378,8 +1402,8 @@
           <section class="caja" :class="ficha.d.estado === 'baja' ? 'peligro-caja' : ''">
             <h3>Moderación <span class="badge" :class="insignia(ficha.d).clase" x-text="insignia(ficha.d).texto"></span></h3>
             <p x-show="ficha.d.estado === 'baja'">De baja desde <b x-text="fecha(ficha.d.baja_at)"></b> No puede entrar ni renovar la sesión. Si vuelve con otra cuenta, necesita otro PIN: este usuario entró con el de arriba.</p>
-            <p x-show="ficha.d.estado === 'activo'">Escalón por karma: <b x-text="{normal: 'normal', aviso: 'aviso (la app le avisa; sigue usando todo)', restringido: 'restringido (solo consulta, no puede cargar)'}[ficha.d.escalon]"></b>.
-              Con karma <b x-text="ficha.d.karma"></b>. Para sancionar o levantar una restricción, ajustá el karma abajo.</p>
+            <p x-show="ficha.d.estado === 'activo'">Nivel por karma: <b x-text="{normal: 'normal', aviso: 'aviso', restringido: 'restringido'}[ficha.d.escalon]"></b> (karma <b x-text="ficha.d.karma"></b>)
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Aviso: la app le avisa y sigue usando todo. Restringido: solo puede consultar, no cargar. Para sancionar o levantar una restricción, ajustá el karma.</span></span></p>
             <div class="form"><label>Motivo (obligatorio, queda en la auditoría) <input type="text" x-model="ficha.x.motivoBaja" minlength="3" placeholder="p. ej. precios falsos reiterados"></label></div>
             <div class="filas">
               <button class="peligro" x-show="ficha.d.estado === 'activo'" :disabled="ficha.d.rol === 'admin' || (ficha.x.motivoBaja || '').trim().length < 3" @click="darBajaFicha()">Dar de baja</button>

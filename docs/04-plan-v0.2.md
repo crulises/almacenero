@@ -158,6 +158,18 @@ de producto ordenada (resumen arriba, conflictos solo si hay, fuentes e historia
 cortos. **Falta** (otra iteración, con el panel ya en uso): Dashboard, ETL, Moderación, Configuración › Ajustes,
 Locales, Usuarios, Precios, Acontecimientos y Auditoría; unificar tono y estilo de tarjetas en esas secciones.
 
+**2.ª tanda (rama `feat/pulido-panel-2`).** Hecho: Dashboard (textos claros, ⓘ de zona horaria y exportación), Usuarios (lista de 7 columnas, ⓘ de karma, ficha con datos técnicos plegados) y
+
+**Ajustes tras la prueba de la 2.ª tanda:** los ⓘ ya no salen en mayúsculas dentro de los encabezados; Acontecimientos resume el alcance («Cat. 1, Cat. 2 y N más»), parte el texto largo en renglones y, con más categorías que `panel_categorias_max_casillas` (20, editable en Ajustes), cambia las casillas por una lista filtrable con selección múltiple; ETL se divide en pestañas (Lanzar, Historial, Programaciones, Almacén) y su historial pierde columnas; Configuración › Ajustes se agrupa en pestañas por tema y «Mensajes de error» queda en la suya; el respaldo con eventos ya no carga cada tabla entera en memoria para calcular su hash (daba `MemoryError`). Anotado para el pulido final: cargar errores nuevos desde el panel; hoy cada regla nace en `services/reglas.py` y la dispara código del backend, así que hay que ver cómo alinearlo con esa forma (no se pueden agregar casos de manera indiscriminada).
+Locales (lista de 6 columnas, ⓘ de estados, botones de fusión con el nombre del local). A pedido del dueño,
+**«fusionado» es un estado real**: migración `20261208000001_locales_fusionados.sql` (`locales.fusionado_en`).
+Fusionar ya no borra el origen: precios, ítems y vínculos del ETL pasan al destino y el origen queda marcado; no se ve
+en la app (lista, cerca, por producto), no acepta precios (404), el ETL no lo toma como duplicado ni se exporta, y en el
+panel se oculta por defecto (filtro «Sin / Con / Solo fusionados»), su ficha es de solo lectura y no se puede volver a
+fusionar. No hay deshacer (los precios ya se mezclaron). Precios (producto y EAN en una columna, ⓘ), Acontecimientos, Auditoría, ETL (textos largos a ⓘ) y
+Configuración › Ajustes (cada ajuste con su descripción; mapa `DESC_CONFIG` en `app.js`). «Moderación» no es una pantalla
+aparte: vive en la ficha de usuario y ya quedó ordenada. **Falta:** pulido final tras el uso real y unificar estilos.
+
 *Qué probar:* `make admin-web` y recorrer cada sección tocada (Envases: cambiar opción, agregar código; Sugerencias:
 aprobar/rechazar/en masa; Invitaciones: crear y anular; ficha: bloquear/desbloquear). En un monitor ancho, que el
 panel quede centrado.

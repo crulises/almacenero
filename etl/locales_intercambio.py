@@ -81,7 +81,8 @@ select l.id, l.nombre, l.direccion, st_y(l.ubicacion::geometry) as lat,
        coalesce((select array_agg(f.fuente || ':' || f.ref order by f.fuente, f.ref)
                    from local_fuentes f where f.local_id = l.id), '{}') as referencias
   from locales l
- where ($1::boolean is false or l.verificado)
+ where l.fusionado_en is null
+   and ($1::boolean is false or l.verificado)
    and ($2::text is null or l.nombre like $2 || '%')
  order by st_y(l.ubicacion::geometry), st_x(l.ubicacion::geometry), l.nombre, l.id
 """
