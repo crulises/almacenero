@@ -5,7 +5,7 @@ import '../data/misiones_control.dart';
 import '../data/price_repository.dart';
 import '../domain/mision.dart';
 import '../domain/precio.dart';
-import 'moderacion.dart';
+import 'mensajes_carga.dart';
 import 'price_screen.dart';
 import '../data/product_repository.dart';
 
@@ -74,7 +74,7 @@ class _MisionesScreenState extends State<MisionesScreen> {
       );
       if (mounted) _cumplida(m, r);
     } on Object catch (e) {
-      if (mounted) _avisar(_errorDeEnvio(e, local.nombre));
+      if (mounted) _avisar(mensajeErrorCargaRapida(e, local.nombre));
     }
     if (mounted) setState(() => _ocupada = null);
   }
@@ -89,19 +89,6 @@ class _MisionesScreenState extends State<MisionesScreen> {
     }
     if (mounted) setState(() => _ocupada = null);
   }
-
-  String _errorDeEnvio(Object e, String local) =>
-      switch (clasificarErrorCarga(e)) {
-        CargaError.fueraDeRango =>
-          'Estás a ${distanciaFueraDeRango(e) ?? '?'} m de $local. '
-              'Acercate al local para hacerlo.',
-        CargaError.precisionBaja =>
-          'Tu ubicación es muy imprecisa. Esperá a que mejore el GPS.',
-        CargaError.limite => 'Hiciste muchas cargas seguidas. Esperá un rato.',
-        CargaError.cuentaRestringida => mensajeRestringido(),
-        CargaError.cuentaBaja => mensajeBaja,
-        _ => 'No pudimos guardarlo. Probá de nuevo.',
-      };
 
   @override
   Widget build(BuildContext context) {
