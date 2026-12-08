@@ -1271,12 +1271,12 @@ void main() {
     testWidgets('sin ubicación (GPS apagado) muestra todos igual', (
       tester,
     ) async {
-      backend
-        ..errorUbicacion = const UbicacionException(
-          UbicacionError.servicioApagado,
-        )
-        ..vigentes.add(vigente('a', '900.00'));
+      backend.vigentes.add(vigente('a', '900.00'));
       await abrir(tester);
+      // Después de abrir: el inicio también pide la ubicación (misiones) y gastaría la falla.
+      backend.errorUbicacion = const UbicacionException(
+        UbicacionError.servicioApagado,
+      );
       await _buscar(tester, _aceite.ean);
       expect(find.text(r'$ 900,00'), findsWidgets);
       expect(backend.ubicacionesVigentes.single, isNull);
