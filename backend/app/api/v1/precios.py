@@ -3,12 +3,12 @@ from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.api.v1.productos import es_ean_de_balanza
 from app.auth import CUENTA_FUSIONADA, Usuario
 from app.db import get_pool
-from app.services import config
+from app.services import config, misiones
 from app.services.karma import karma_por_carga, sumar_karma
 from app.services.permisos import exigir
 
@@ -18,11 +18,21 @@ router = APIRouter(tags=["precios"])
 class PrecioIn(BaseModel):
     ean: str
     local_id: UUID
-    precio: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    # Con `sigue_igual` no se manda: el servidor repite el último precio del producto en el local.
+    precio: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    sigue_igual: bool = False
+    # Misión que se cumple con esta carga (parte B); si no es de esta persona no da bonus.
+    mision_id: UUID | None = None
     # Dónde está el usuario al cargar (geofence, Doc 1): el celular la informa.
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
     precision_m: float | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def _precio_o_sigue_igual(self) -> "PrecioIn":
+        if self.sigue_igual == (self.precio is not None):
+            raise ValueError("mandá `precio`, o `sigue_igual` sin precio (una cosa o la otra)")
+        return self
 
 
 class PrecioCreado(BaseModel):
@@ -30,6 +40,7 @@ class PrecioCreado(BaseModel):
     karma: int  # karma del usuario ya actualizado
     karma_sumado: int  # 0 si repetía un precio ya cargado por el mismo usuario
     primer_precio: bool = False  # fue el primer precio del producto en cualquier local (bonus)
+    mision_cumplida: bool = False  # la carga cumplió una misión (el bonus va en `karma_sumado`)
 
 
 async def _exigir_cerca(
@@ -126,6 +137,24 @@ async def cargar_precio(
             raise HTTPException(404, "local no encontrado")
         await _exigir_cerca(conn, distancia, body.precision_m)
 
+        valor = body.precio
+        if body.sigue_igual:
+            # «Sigue igual»: se repite el último precio del producto en este local.
+            valor = await conn.fetchval(
+                "select precio from precios where producto_canonico_id = $1 and local_id = $2 "
+                "order by fecha desc, created_at desc limit 1",
+                producto_id,
+                body.local_id,
+            )
+            if valor is None:
+                raise HTTPException(
+                    422,
+                    detail={
+                        "codigo": "sin_precio_vigente",
+                        "mensaje": "este local no tiene un precio de este producto para repetir",
+                    },
+                )
+
         # Repetir el mismo precio en el mismo local dentro de la ventana de frescura
         # no suma karma (corta el farmeo). El precio se guarda igual: confirma que
         # sigue vigente.
@@ -140,7 +169,7 @@ async def cargar_precio(
             user.id,
             producto_id,
             body.local_id,
-            body.precio,
+            valor,
             int(await config.leer(conn, "ventana_frescura_dias")),
         )
 
@@ -158,13 +187,42 @@ async def cargar_precio(
             """,
             producto_id,
             body.local_id,
-            body.precio,
+            valor,
             user.id,
         )
-        sumado = 0 if repetido else karma_por_carga()
-        if primero:
-            sumado += int(await config.leer(conn, "karma_primer_precio"))
+        if body.sigue_igual:
+            # Es un toque, no una carga: solo `karma_sigue_igual` (y nada si repite lo propio).
+            sumado = 0 if repetido else int(await config.leer(conn, "karma_sigue_igual"))
+        else:
+            sumado = 0 if repetido else karma_por_carga()
+            if primero:
+                sumado += int(await config.leer(conn, "karma_primer_precio"))
+
+        cumplida = False
+        if body.mision_id is not None:
+            reserva = await misiones.buscar_reserva(conn, user.id, body.mision_id)
+            if (
+                reserva is not None
+                and reserva.local_id == body.local_id
+                and reserva.producto_id == producto_id
+                and not (reserva.tipo == "sin_precio" and body.sigue_igual)
+            ):
+                pagado = 0
+                if not repetido:
+                    pagado = await misiones.karma_de_cumplir(
+                        conn, user.id, reserva.tipo, sigue_igual=body.sigue_igual
+                    )
+                    if body.sigue_igual:
+                        sumado = pagado  # ya incluye karma_sigue_igual, recortado por el tope
+                    else:
+                        sumado += pagado
+                await misiones.cumplir(conn, user.id, reserva, pagado)
+                cumplida = True
         karma = await sumar_karma(conn, user.id, sumado)
     return PrecioCreado(
-        precio_id=precio_id, karma=karma, karma_sumado=sumado, primer_precio=primero
+        precio_id=precio_id,
+        karma=karma,
+        karma_sumado=sumado,
+        primer_precio=primero,
+        mision_cumplida=cumplida,
     )

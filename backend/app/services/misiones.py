@@ -254,3 +254,61 @@ async def responder(
             r["tipo"],
             respuesta,
         )
+
+
+@dataclass(frozen=True)
+class Reserva:
+    id: UUID
+    local_id: UUID
+    producto_id: UUID
+    tipo: str
+
+
+async def buscar_reserva(
+    conn: asyncpg.Connection, usuario_id: UUID, mision_id: UUID
+) -> Reserva | None:
+    """La reserva vigente de esta persona, o None (ajena, vencida o inexistente)."""
+    r = await conn.fetchrow(
+        "select id, local_id, producto_canonico_id, tipo from mision_reservas "
+        "where id = $1 and usuario_id = $2 and vence_en > now() for update",
+        mision_id,
+        usuario_id,
+    )
+    if r is None:
+        return None
+    return Reserva(r["id"], r["local_id"], r["producto_canonico_id"], r["tipo"])
+
+
+async def karma_de_cumplir(
+    conn: asyncpg.Connection, usuario_id: UUID, tipo: str, *, sigue_igual: bool
+) -> int:
+    """Karma que paga cumplir la misión (sin contar `karma_por_carga`), recortado por lo que
+    queda del tope diario `mision_karma_max_dia` (últimas 24 h)."""
+    if sigue_igual:
+        bruto = int(await config.leer(conn, "karma_sigue_igual"))
+    elif tipo == "sin_precio":
+        bruto = int(await config.leer(conn, "karma_mision_sin_precio"))
+    else:
+        bruto = int(await config.leer(conn, "karma_mision_refrescar"))
+    tope = int(await config.leer(conn, "mision_karma_max_dia"))
+    pagado = await conn.fetchval(
+        "select coalesce(sum(karma), 0) from mision_respuestas "
+        "where usuario_id = $1 and created_at > now() - interval '1 day'",
+        usuario_id,
+    )
+    return max(0, min(bruto, tope - int(pagado)))
+
+
+async def cumplir(conn: asyncpg.Connection, usuario_id: UUID, reserva: Reserva, karma: int) -> None:
+    """La misión se cumplió: se libera la reserva y se anota lo que pagó."""
+    await conn.execute("delete from mision_reservas where id = $1", reserva.id)
+    await conn.execute(
+        "insert into mision_respuestas "
+        "(usuario_id, local_id, producto_canonico_id, tipo, respuesta, karma) "
+        "values ($1, $2, $3, $4, 'cumplida', $5)",
+        usuario_id,
+        reserva.local_id,
+        reserva.producto_id,
+        reserva.tipo,
+        karma,
+    )
