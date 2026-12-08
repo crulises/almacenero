@@ -114,3 +114,12 @@ def test_restringida_403(client):
     m.local()
     _, h = m.usuario(client, karma=-20)
     assert _pedir(client, h).status_code == 403
+
+
+def test_toma_el_local_habilitado_mas_cercano_aunque_haya_uno_no_habilitado_mas_cerca(client):
+    # Calle comercial: una despensa verificada sin misiones a ~40 m y un súper habilitado a ~110 m.
+    m.local(habilitado=False, lat=LAT + 0.00036, lng=LNG)
+    super_ = m.local(lat=LAT - 0.00099, lng=LNG)
+    _, h = m.usuario(client)
+    j = _pedir(client, h).json()
+    assert j["estado"] == "ok" and j["local"]["id"] == super_

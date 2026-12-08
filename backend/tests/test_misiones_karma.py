@@ -97,14 +97,16 @@ def test_sigue_igual_sin_precio_vigente_422(client):
     assert r.json()["detail"]["codigo"] == "sin_precio_vigente"
 
 
-def test_sigue_igual_repetido_no_suma(client):
+def test_sigue_igual_dos_veces_seguidas_no_suma_dos_veces(client):
     loc, _, h, eans = _escenario(client, viejo_en_local=True)
     cuerpo = cuerpo_carga(loc, eans[0], "1")
     del cuerpo["precio"]
     primero = client.post("/v1/precios", headers=h, json={**cuerpo, "sigue_igual": True})
     segundo = client.post("/v1/precios", headers=h, json={**cuerpo, "sigue_igual": True})
     assert primero.json()["karma_sumado"] == 1
-    assert segundo.status_code == 201 and segundo.json()["karma_sumado"] == 0
+    # Ya quedó fresco: no hay nada más para renovar (y no suma de nuevo).
+    assert segundo.status_code == 422
+    assert segundo.json()["detail"]["codigo"] == "ya_esta_fresco"
 
 
 def test_sigue_igual_exige_geofence(client):
@@ -145,3 +147,15 @@ def test_mision_ajena_no_da_bonus(client):
     r = _cargar(client, h2, loc, ajena["ean"], mision_id=ajena["id"]).json()
     assert r["mision_cumplida"] is False and r["karma_sumado"] == 1
     assert fila("select count(*) n from mision_reservas where id = $1::uuid", ajena["id"])["n"] == 1
+
+
+def test_sigue_igual_sobre_un_precio_fresco_422(client):
+    loc, otro = m.local(), m.local(lat=-30.0, lng=-60.0)
+    uid, h = m.usuario(client)
+    e = m.producto(1)
+    m.precio(e, otro, uid=uid)
+    m.precio(e, loc, uid=uid, hace_dias=1)  # verde: no hay nada que renovar
+    cuerpo = cuerpo_carga(loc, e, "1")
+    del cuerpo["precio"]
+    r = client.post("/v1/precios", headers=h, json={**cuerpo, "sigue_igual": True})
+    assert r.status_code == 422 and r.json()["detail"]["codigo"] == "ya_esta_fresco"

@@ -154,6 +154,22 @@ async def cargar_precio(
                         "mensaje": "este local no tiene un precio de este producto para repetir",
                     },
                 )
+            # Solo se renueva lo que ya envejeció: sobre un precio fresco no hay nada que confirmar
+            # (y sería una forma de sumar karma sin aportar nada).
+            edad = await conn.fetchval(
+                "select current_date - max(fecha)::date from precios "
+                "where producto_canonico_id = $1 and local_id = $2",
+                producto_id,
+                body.local_id,
+            )
+            if edad <= int(await config.leer(conn, "umbral_verde_dias")):
+                raise HTTPException(
+                    422,
+                    detail={
+                        "codigo": "ya_esta_fresco",
+                        "mensaje": "ese precio es reciente: todavía no hace falta renovarlo",
+                    },
+                )
 
         # Repetir el mismo precio en el mismo local dentro de la ventana de frescura
         # no suma karma (corta el farmeo). El precio se guarda igual: confirma que

@@ -109,3 +109,10 @@ def test_los_tunables_clave_no_pueden_ser_cero(client, clave):
     adm = _admin(client)
     r = client.put(f"/v1/admin/config/{clave}", headers=adm, json={"valor": 0})
     assert r.status_code == 422
+
+
+def test_habilitar_con_null_es_422_no_500(client):
+    adm = _admin(client)
+    loc = m.local(habilitado=False)
+    r = client.patch(f"/v1/admin/locales/{loc}", headers=adm, json={"misiones_habilitadas": None})
+    assert r.status_code == 422

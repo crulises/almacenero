@@ -91,13 +91,15 @@ async def pedir_misiones(
             estado="sin_ubicacion_precisa",
             mensaje="La ubicación es muy imprecisa: esperá a que mejore el GPS.",
         )
+    # Gana el habilitado más cercano; sin ninguno, el verificado más cercano (para explicarlo).
     local = await pool.fetchrow(
         """
         select l.id, l.nombre, l.misiones_habilitadas
         from locales l
         where l.fusionado_en is null and l.verificado
           and st_dwithin(l.ubicacion, st_makepoint($2::float8, $1::float8)::geography, $3)
-        order by st_distance(l.ubicacion, st_makepoint($2::float8, $1::float8)::geography)
+        order by l.misiones_habilitadas desc,
+                 st_distance(l.ubicacion, st_makepoint($2::float8, $1::float8)::geography)
         limit 1
         """,
         lat,

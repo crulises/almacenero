@@ -84,6 +84,14 @@ class LocalPatch(BaseModel):
     # Confirma que NO es un duplicado cuando el backend sospecha que sí (409).
     forzar: bool = False
 
+    @field_validator("misiones_habilitadas")
+    @classmethod
+    def _no_nulo(cls, v: bool | None) -> bool | None:
+        # Solo corre si el campo viene explícito: `null` no apaga ni prende nada.
+        if v is None:
+            raise ValueError("tiene que ser true o false")
+        return v
+
     @field_validator("nombre", "direccion")
     @classmethod
     def _recortar(cls, v: str | None) -> str | None:
