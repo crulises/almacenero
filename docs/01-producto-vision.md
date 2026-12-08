@@ -74,6 +74,22 @@ kilo/litro y comparar productos de distinto tamaño.
   En el interior el índice nacional es poco confiable; mejor pedir precio fresco
   que estimar.
 
+### Misiones por refrescar (corte 28)
+
+- A quien está en un **supermercado o despensa habilitado** la app puede pedirle cargar o refrescar lo que
+  más falta en ese local: un producto muy consultado que no tiene precio ahí, o un precio ya viejo. Se llama
+  **misión**. Es **opcional**: la app sigue siendo, ante todo, para consultar precios, y ignorar una misión
+  no tiene costo ni culpa.
+- Qué se pide sale de la **demanda real** (personas distintas que escanearon el producto, no escaneos
+  sueltos) y de la **necesidad** (sin precio pesa más que un precio rojo, y este más que uno amarillo). Un
+  admin puede marcar rubros prioritarios. A dos personas en el mismo local no se les piden las mismas.
+- Cumplir una misión suma un poco más de karma que cargar de pasada. **«Sigue igual»** (repetir el último
+  precio con un toque) renueva la frescura y suma poco: es una confirmación, no una carga nueva.
+  **«No lo encuentro»** y **«Ahora no»** no suman karma (la salida honesta no se premia) y quedan
+  registradas; con «No lo encuentro» de dos personas distintas la misión se esconde un tiempo, porque en un
+  local grande no encontrarlo no prueba que no esté.
+- Nada se acumula ni se compara entre personas: no hay rachas ni ranking (eso es gamificación, 0.3).
+
 ### Historial de un producto en un local (transparencia)
 
 - Desde la ficha se puede ver **cómo se movió el precio de ese producto en un local**: para saber si un
