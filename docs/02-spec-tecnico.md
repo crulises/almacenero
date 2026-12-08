@@ -404,7 +404,8 @@ Diseño: `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md`; pl
   `fuera_de_local`, `local_no_habilitado`), `mensaje`, `local`, `cantidad` y `misiones` (nunca 403 por
   ubicación: la app explica el motivo; 60 pedidos por hora). `POST /misiones/{id}/responder`
   (`rechazada|no_encontrado`, 204; 404 si no es tuya). `POST /precios` acepta `mision_id` y `sigue_igual`
-  (sin `precio`: repite el último del local, 422 `sin_precio_vigente` si no hay; una cosa o la otra).
+  (sin `precio`: repite el último del local; 422 `sin_precio_vigente` si no hay y 422 `ya_esta_fresco` si ese precio
+  todavía es verde, o sea solo se renueva lo que envejeció; una cosa o la otra).
   La respuesta suma `mision_cumplida`.
 - **Karma:** cumplir paga `karma_por_carga` + `karma_mision_sin_precio` (5) o `karma_mision_refrescar` (3);
   «sigue igual» solo `karma_sigue_igual` (1); nada si repite lo propio dentro de la ventana de frescura.
@@ -413,10 +414,12 @@ Diseño: `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md`; pl
 - **Eventos nuevos** (sin migración): `mision.mostrada` y `mision.abierta` (`{local_id, cantidad}`).
 - **Admin:** `PATCH /admin/locales/{id}` con `misiones_habilitadas` (auditado) y filtro en la lista;
   `PATCH /admin/categorias/{id}` con `prioridad_mision`; `GET /admin/misiones/resumen?dias=30`
-  (`dashboard.ver`). Los 16 tunables están en `DEFAULTS` (se editan en Configuración › Ajustes › Misiones).
+  (`dashboard.ver`). El local es **el habilitado más cercano** dentro del geofence (si no hay ninguno, el verificado más cercano, para explicar
+  `local_no_habilitado`). Los 16 tunables están en `DEFAULTS` (se editan en Configuración › Ajustes › Misiones).
 - **App:** `HomeScreen` tiene la barra inferior (Inicio / Misiones con globito) y el aviso; el estado vive en
   `data/misiones_control.dart` (pide al abrir, al volver a primer plano y al volver de otra pantalla, como
-  mucho cada 2 min; si falla, el inicio sigue igual). `ui/misiones_screen.dart` tiene las tarjetas
+  mucho cada 2 min; si falla, el inicio sigue igual). Al abrir **no pide permiso de GPS** (`obtenerUbicacionSinPedir`):
+  solo con «Reintentar» en la pestaña, tocado por la persona; sin permiso la pestaña lo explica. `ui/misiones_screen.dart` tiene las tarjetas
   (Cargar / Sigue igual / No lo encuentro / Ahora no). En la ficha, «¿Sigue igual?» en precios amarillo/rojo de
   un local a ≤ 500 m. `ApiClient` acepta respuestas 204 sin cuerpo.
 

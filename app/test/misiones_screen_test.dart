@@ -39,13 +39,18 @@ class _Mundo {
     misiones: [_nueva, _vieja],
   );
   Object? errorAlEnviar;
+  bool cumpleLaMision = true;
+  int pedidos = 0;
   final llamadas = <String>[];
 
   AppDeps deps() => AppDeps(
     loadMe: () async =>
         const Me(id: 'u1', alias: 'anon', karma: 0, ligada: true),
     obtenerUbicacion: () async => _u,
-    loadMisiones: (_) async => respuesta,
+    loadMisiones: (_) async {
+      pedidos++;
+      return respuesta;
+    },
     responderMision: (id, r) async => llamadas.add('responder:$id:${r.valor}'),
     sigueIgual:
         ({
@@ -74,11 +79,11 @@ class _Mundo {
           precio,
         }) async {
           llamadas.add('cargar:$ean:$localId:$misionId:$precio');
-          return const PrecioCargado(
+          return PrecioCargado(
             precioId: 'p',
             karma: 14,
-            karmaSumado: 6,
-            misionCumplida: true,
+            karmaSumado: cumpleLaMision ? 6 : 1,
+            misionCumplida: cumpleLaMision,
           );
         },
     loadLocalesCerca: (_) async => const [Local(id: 'l1', nombre: 'Día Sur')],
@@ -207,4 +212,22 @@ void main() {
     );
     expect(find.text('Reintentar'), findsOneWidget);
   });
+
+  testWidgets(
+    'si el servidor no dio la misión por cumplida, no se la saca como cumplida',
+    (tester) async {
+      m.cumpleLaMision =
+          false; // por ejemplo, la reserva venció o cargó en otro local
+      await abrirMisiones(tester);
+      final antes = m.pedidos;
+      await tester.tap(boton('Cargar', 'Yerba suave'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '2500');
+      await tester.tap(find.widgetWithText(FilledButton, 'Cargar precio'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Precio cargado'), findsOneWidget);
+      expect(find.textContaining('+6 karma'), findsNothing);
+      expect(m.pedidos, greaterThan(antes)); // se vuelve a pedir la lista real
+    },
+  );
 }

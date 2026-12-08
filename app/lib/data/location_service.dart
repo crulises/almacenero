@@ -41,12 +41,18 @@ UbicacionError clasificarErrorUbicacion(Object error) =>
 /// Pide permiso y lee el GPS. Es lo único que toca `geolocator`, así el resto de la
 /// app (y los tests) trabajan con [Ubicacion] y funciones.
 class LocationService {
-  Future<Ubicacion> actual() async {
+  /// Igual que [actual], pero **sin preguntar**: si la persona no dio el permiso, falla. Es para
+  /// lo que la app hace sola (ver si hay misiones): consultar precios no tiene que pedir GPS.
+  Future<Ubicacion> actualSinPedirPermiso() => _leer(pedirPermiso: false);
+
+  Future<Ubicacion> actual() => _leer(pedirPermiso: true);
+
+  Future<Ubicacion> _leer({required bool pedirPermiso}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const UbicacionException(UbicacionError.servicioApagado);
     }
     var permiso = await Geolocator.checkPermission();
-    if (permiso == LocationPermission.denied) {
+    if (permiso == LocationPermission.denied && pedirPermiso) {
       permiso = await Geolocator.requestPermission();
     }
     if (permiso == LocationPermission.deniedForever) {

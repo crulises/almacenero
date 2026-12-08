@@ -151,4 +151,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Acercate'), findsOneWidget);
   });
+
+  testWidgets('un 422 del servidor se muestra con su mensaje', (tester) async {
+    m.errorAlEnviar = ApiException(
+      'x',
+      statusCode: 422,
+      detail: {
+        'codigo': 'ya_esta_fresco',
+        'mensaje': 'ese precio es reciente: todavía no hace falta renovarlo',
+      },
+    );
+    m.precios = [_precio('b', frescura: 'amarillo', dias: 10)];
+    await abrir(tester);
+    await tester.tap(find.text('¿Sigue igual?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ese precio es reciente'), findsOneWidget);
+  });
 }

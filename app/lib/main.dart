@@ -110,6 +110,7 @@ void main() {
         cambiarAlias: UserRepository(api: authed).cambiarAlias,
         loadProducto: productos.porEan,
         obtenerUbicacion: location.actual,
+        obtenerUbicacionSinPedir: location.actualSinPedirPermiso,
         abrirAjustes: location.abrirAjustes,
         loadLocalesCerca: LocalRepository(api: authed).cerca,
         crearLocal: LocalRepository(api: authed).crear,

@@ -33,6 +33,17 @@ class _MisionesScreenState extends State<MisionesScreen> {
 
   /// El resultado de cumplir: sale de la lista y se dice cuánto karma sumó.
   void _cumplida(Mision m, PrecioCargado r) {
+    if (!r.misionCumplida) {
+      // El precio se guardó, pero el servidor no dio la misión por cumplida (venció, o se
+      // cargó en otro local): no se la saca ni se promete su bonus; se vuelve a pedir la lista.
+      _avisar(
+        r.karmaSumado > 0
+            ? 'Precio cargado · +${r.karmaSumado} karma'
+            : 'Precio cargado',
+      );
+      _c.refrescar(forzar: true);
+      return;
+    }
     _c.quitar(m.id);
     _avisar(
       r.karmaSumado > 0
@@ -101,7 +112,7 @@ class _MisionesScreenState extends State<MisionesScreen> {
         texto: _c.conError
             ? 'No pudimos traer las misiones. Probá de nuevo en un rato.'
             : r.mensaje,
-        onReintentar: () => _c.refrescar(forzar: true),
+        onReintentar: () => _c.refrescar(forzar: true, pedirPermiso: true),
       );
     }
     return ListView(

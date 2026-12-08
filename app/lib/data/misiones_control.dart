@@ -31,7 +31,12 @@ class MisionesControl extends ChangeNotifier {
     return cantidad > 0 && local != null && _avisoCerradoDe != local.id;
   }
 
-  Future<void> refrescar({bool forzar = false}) async {
+  /// [forzar] ignora el freno de 2 minutos. [pedirPermiso] (solo cuando lo toca la persona,
+  /// «Reintentar») deja que aparezca el diálogo del GPS; solo, al abrir, nunca lo pide.
+  Future<void> refrescar({
+    bool forzar = false,
+    bool pedirPermiso = false,
+  }) async {
     if (cargando) return;
     final ultimo = _ultimo;
     if (!forzar &&
@@ -42,15 +47,16 @@ class MisionesControl extends ChangeNotifier {
     cargando = true;
     notifyListeners();
     try {
-      final Ubicacion? ubicacion = await _ubicacion();
+      final Ubicacion? ubicacion = await _ubicacion(pedirPermiso);
       if (ubicacion == null) {
         respuesta = const MisionesRespuesta(
           estado: EstadoMisiones.sinUbicacionPrecisa,
           mensaje:
-              'Para ver misiones necesitamos tu ubicación. Prendé el GPS y '
-              'dale permiso a la app.',
+              'Para ver misiones necesitamos tu ubicación. Prendé el GPS, tocá '
+              '«Reintentar» y dale permiso a la app.',
         );
         conError = false;
+        _ultimo = DateTime.now(); // no se insiste al volver a la app
       } else {
         respuesta = await _deps.loadMisiones(ubicacion);
         conError = false;
@@ -67,12 +73,23 @@ class MisionesControl extends ChangeNotifier {
       conError = true;
     }
     cargando = false;
-    notifyListeners();
+    if (!_cerrado) notifyListeners();
   }
 
-  Future<Ubicacion?> _ubicacion() async {
+  bool _cerrado = false;
+
+  @override
+  void dispose() {
+    _cerrado = true;
+    super.dispose();
+  }
+
+  Future<Ubicacion?> _ubicacion(bool pedirPermiso) async {
     try {
-      return await _deps.obtenerUbicacion();
+      final silenciosa = _deps.obtenerUbicacionSinPedir;
+      return await (pedirPermiso || silenciosa == null
+          ? _deps.obtenerUbicacion()
+          : silenciosa());
     } on Object {
       return null;
     }

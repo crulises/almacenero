@@ -85,6 +85,7 @@ class AppDeps {
     this.loadHistorialLocal = _sinHistorialLocal,
     this.loadAcontecimientos = _sinAcontecimientos,
     this.loadFlagsGrafico = _sinFlags,
+    this.obtenerUbicacionSinPedir,
     this.loadMisiones = _sinMisiones,
     this.responderMision = _sinResponder,
     this.sigueIgual = _sinPrecio,
@@ -198,6 +199,11 @@ class AppDeps {
   })
   cargarPrecio;
   final Future<List<PrecioHistorial>> Function(String ean) loadHistorial;
+
+  /// La ubicación sin pedir permiso (falla si no se dio). La usa la app sola, al abrir, para ver
+  /// si hay misiones: consultar precios nunca tiene que abrir el diálogo del GPS. Si es `null`
+  /// (tests) se usa [obtenerUbicacion].
+  final Future<Ubicacion> Function()? obtenerUbicacionSinPedir;
 
   /// Misiones por refrescar (parte B): las del local donde está la persona, contestar una que
   /// no se cumple, «Sigue igual» (repite el último precio) y cargar un precio que cumple una

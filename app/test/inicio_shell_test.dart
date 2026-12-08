@@ -30,10 +30,25 @@ class _Mundo {
   int pedidos = 0;
   final eventos = <String>[];
 
+  /// Para probar que al abrir NO se pide permiso de ubicación: si `sinPedir` está en `null`
+  /// se usa `ubicacion` para todo (como antes).
+  Future<Ubicacion> Function()? sinPedir;
+  int ubicacionesSinPedir = 0;
+  int ubicacionesPidiendo = 0;
+
   AppDeps deps() => AppDeps(
     loadMe: () async =>
         const Me(id: 'u1', alias: 'anon', karma: 0, ligada: true),
-    obtenerUbicacion: () => ubicacion(),
+    obtenerUbicacion: () {
+      ubicacionesPidiendo++;
+      return ubicacion();
+    },
+    obtenerUbicacionSinPedir: sinPedir == null
+        ? null
+        : () {
+            ubicacionesSinPedir++;
+            return sinPedir!();
+          },
     loadMisiones: (_) {
       pedidos++;
       return misiones();
@@ -119,5 +134,54 @@ void main() {
     await abrir(tester);
     expect(m.pedidos, 0);
     expect(find.text('Escanear código'), findsOneWidget);
+  });
+
+  group('ubicación', () {
+    testWidgets('al abrir no pide permiso: lee la ubicación sin preguntar', (
+      tester,
+    ) async {
+      m.sinPedir = () async => _u;
+      await abrir(tester);
+      expect(m.ubicacionesSinPedir, 1);
+      expect(m.ubicacionesPidiendo, 0);
+      expect(m.pedidos, 1);
+    });
+
+    testWidgets('sin permiso la pestaña lo explica y «Reintentar» sí lo pide', (
+      tester,
+    ) async {
+      m.sinPedir = () async =>
+          throw const UbicacionException(UbicacionError.permisoDenegado);
+      await abrir(tester);
+      await tester.tap(enBarra(find.text('Misiones')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('necesitamos tu ubicación'), findsOneWidget);
+      expect(m.ubicacionesPidiendo, 0);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(m.ubicacionesPidiendo, 1); // acá sí: lo tocó la persona
+      expect(find.text('Producto 1'), findsOneWidget);
+    });
+
+    testWidgets('si falla la ubicación no se insiste al volver a la app', (
+      tester,
+    ) async {
+      m.sinPedir = () async =>
+          throw const UbicacionException(UbicacionError.permisoDenegado);
+      await abrir(tester);
+      for (final e in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(e);
+      }
+      await tester.pumpAndSettle();
+      expect(m.ubicacionesSinPedir, 1);
+    });
   });
 }
