@@ -23,6 +23,7 @@ from app.api.v1.admin import (
     etl,
     invitaciones,
     locales,
+    misiones,
     parametros,
     precios,
     programaciones,
@@ -102,6 +103,7 @@ router.include_router(acontecimientos.router, dependencies=_acceso)
 router.include_router(sugerencias.router, dependencies=_acceso)
 router.include_router(invitaciones.router, dependencies=_acceso)
 router.include_router(dashboard.router, dependencies=_acceso)
+router.include_router(misiones.router, dependencies=_acceso)
 router.include_router(etl.router, dependencies=_acceso)
 router.include_router(programaciones.router, dependencies=_acceso)
 router.include_router(auditoria.router, dependencies=_acceso)

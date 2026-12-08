@@ -18,6 +18,9 @@ OCULTAS = {"mensajes_reglas"}
 
 ROLES = {"usuario", "moderador", "admin"}
 
+# Misiones: con 0 la lista quedaría siempre vacía o las reservas vencerían al instante.
+MISIONES_AL_MENOS_UNO = {"mision_min_personas", "mision_max_por_visita", "mision_reserva_horas"}
+
 # Umbrales de moderación (docs/04 §9) → el otro de la pareja.
 UMBRALES_KARMA = {
     "karma_umbral_aviso": "karma_umbral_restriccion",
@@ -133,6 +136,8 @@ async def cambiar_config(
                 raise HTTPException(
                     422, "el umbral de restricción no puede estar por encima del de aviso"
                 )
+        elif clave in MISIONES_AL_MENOS_UNO and body.valor < 1:
+            raise HTTPException(422, "tiene que ser al menos 1")
         elif _tipo(actual) == "numero" and body.valor < 0:
             raise HTTPException(422, "el valor no puede ser negativo")
         await conn.execute(

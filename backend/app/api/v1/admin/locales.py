@@ -27,6 +27,7 @@ class LocalAdminOut(BaseModel):
     lat: float
     lng: float
     verificado: bool
+    misiones_habilitadas: bool = False  # ¿acepta misiones? (parte B)
     fuente: str  # manual | osm | sepa
     creado_por_alias: str | None
     precios: int
@@ -79,6 +80,7 @@ class LocalPatch(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
     verificado: bool | None = None
+    misiones_habilitadas: bool | None = None
     # Confirma que NO es un duplicado cuando el backend sospecha que sí (409).
     forzar: bool = False
 
@@ -115,7 +117,8 @@ class ResultadoMasivo(BaseModel):
 
 
 _SELECT = """
-    select l.id, l.nombre, l.direccion, l.verificado, l.fuente, l.created_at, l.fusionado_en,
+    select l.id, l.nombre, l.direccion, l.verificado, l.misiones_habilitadas, l.fuente,
+           l.created_at, l.fusionado_en,
            (select d.nombre from locales d where d.id = l.fusionado_en) as fusionado_en_nombre,
            st_y(l.ubicacion::geometry) as lat, st_x(l.ubicacion::geometry) as lng,
            u.alias as creado_por_alias,
@@ -126,7 +129,7 @@ _SELECT = """
 """
 
 _INSTANTANEA = """
-    select l.nombre, l.direccion, l.verificado, l.fuente,
+    select l.nombre, l.direccion, l.verificado, l.misiones_habilitadas, l.fuente,
            st_y(l.ubicacion::geometry) as lat, st_x(l.ubicacion::geometry) as lng
     from locales l
 """
@@ -138,6 +141,7 @@ async def listar_locales(
     fuente: str | None = Query(None, pattern="^(manual|osm|sepa)$"),
     q: str | None = Query(None, max_length=100, description="nombre o dirección"),
     sin_precios: bool = False,
+    misiones_habilitadas: bool | None = None,
     fusionados: str = Query("ocultar", pattern="^(ocultar|incluir|solo)$"),
     orden: str = Query("alta", pattern="^(alta|nombre|precios)$"),
     limit: int = Query(50, ge=1, le=200),
@@ -150,6 +154,8 @@ async def listar_locales(
         c.donde("l.verificado = {}", verificado)
     if fuente:
         c.donde("l.fuente = {}", fuente)
+    if misiones_habilitadas is not None:
+        c.donde("l.misiones_habilitadas = {}", misiones_habilitadas)
     if q and q.strip():
         p = c.param(f"%{escapar_like(q.strip().lower())}%")
         c.condiciones.append(
@@ -284,7 +290,7 @@ async def corregir_local(
                     },
                 )
         sets, args = [], [local_id]
-        for campo in ("nombre", "direccion", "verificado"):
+        for campo in ("nombre", "direccion", "verificado", "misiones_habilitadas"):
             if campo in body.model_fields_set:
                 args.append(getattr(body, campo))
                 sets.append(f"{campo} = ${len(args)}")
