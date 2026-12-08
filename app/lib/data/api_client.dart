@@ -202,6 +202,8 @@ class ApiClient {
       throw ApiException('Sin conexión con el servidor: ${e.message}');
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
+      // Un 204 no trae cuerpo (p. ej. responder una misión).
+      if (response.bodyBytes.isEmpty) return <String, dynamic>{};
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
     final error = ApiException(

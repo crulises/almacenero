@@ -15,6 +15,7 @@ import 'data/cola_eventos.dart';
 import 'data/info_dispositivo.dart';
 import 'data/authed_api.dart';
 import 'data/local_repository.dart';
+import 'data/mision_repository.dart';
 import 'data/location_service.dart';
 import 'data/price_repository.dart';
 import 'data/product_repository.dart';
@@ -113,6 +114,35 @@ void main() {
         loadLocalesCerca: LocalRepository(api: authed).cerca,
         crearLocal: LocalRepository(api: authed).crear,
         cargarPrecio: precios.cargar,
+        loadMisiones: MisionRepository(api: authed).pedir,
+        responderMision: MisionRepository(api: authed).responder,
+        sigueIgual:
+            ({
+              required ean,
+              required localId,
+              required ubicacion,
+              misionId,
+              precio,
+            }) => precios.sigueIgual(
+              ean: ean,
+              localId: localId,
+              ubicacion: ubicacion,
+              misionId: misionId,
+            ),
+        cargarPrecioDeMision:
+            ({
+              required ean,
+              required localId,
+              required ubicacion,
+              misionId,
+              precio,
+            }) => precios.cargar(
+              ean: ean,
+              localId: localId,
+              precio: precio!,
+              ubicacion: ubicacion,
+              misionId: misionId,
+            ),
         loadHistorial: precios.historial,
         loadLocalesDelProducto: precios.localesDelProducto,
         loadHistorialLocal: precios.historialDeLocal,
