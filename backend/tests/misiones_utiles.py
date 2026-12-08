@@ -8,7 +8,7 @@ import asyncpg
 
 from app.config import get_settings
 from tests.conftest import make_token
-from tests.db import sql
+from tests.db import poner_karma, sql
 
 PREFIJO = "7790000099"  # EANs de estos tests: 7790000099NNN
 
@@ -37,12 +37,7 @@ def usuario(client, *, antiguo: bool = True, karma: int = 0) -> tuple[str, dict]
     if antiguo:
         sql("update usuarios set created_at = now() - interval '7 days' where id = $1::uuid", uid)
     if karma:
-        sql(
-            "select set_config('app.karma_write','on',false); "
-            "update usuarios set karma = $2 where id = $1::uuid",
-            uid,
-            karma,
-        )
+        poner_karma(uid, karma)
     return uid, h
 
 
