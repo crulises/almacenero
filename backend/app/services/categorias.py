@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from app.services import auditoria
 
 _SALIDA = """
-    select c.id, c.nombre,
+    select c.id, c.nombre, c.prioridad_mision,
            (select count(*) from productos_categorias pc where pc.categoria_id = c.id) as productos,
            (select count(*) from acontecimientos_categorias ac
              where ac.categoria_id = c.id) as acontecimientos
@@ -64,6 +64,24 @@ async def renombrar(
         await auditoria.registrar(
             conn, admin_id, "categoria.renombrar", "categoria", categoria_id,
             {"nombre": antes["nombre"]}, {"nombre": n},
+        )  # fmt: skip
+        return await _una(conn, categoria_id)
+
+
+async def cambiar_prioridad(
+    pool: asyncpg.Pool, admin_id: UUID, categoria_id: UUID, prioridad: float
+) -> asyncpg.Record:
+    """Multiplicador del puntaje de las misiones para los productos de esta categoría."""
+    if prioridad <= 0:
+        raise HTTPException(422, "la prioridad tiene que ser mayor que cero")
+    async with pool.acquire() as conn, conn.transaction():
+        antes = await _una(conn, categoria_id)
+        await conn.execute(
+            "update categorias set prioridad_mision = $2 where id = $1", categoria_id, prioridad
+        )
+        await auditoria.registrar(
+            conn, admin_id, "categoria.prioridad", "categoria", categoria_id,
+            {"prioridad_mision": float(antes["prioridad_mision"])}, {"prioridad_mision": prioridad},
         )  # fmt: skip
         return await _una(conn, categoria_id)
 

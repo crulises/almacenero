@@ -16,7 +16,7 @@ ya se sabe (la línea de ahorro en la ficha).
 | # | Parte | Qué trae | Depende de |
 |---|-------|----------|-----------|
 | A | **Cuentas ligables** | Ligar la cuenta anónima a **email y Google**, para recuperarla tras reinstalar o en otro celular y para abrir sesión con otra cuenta. Hoy «Otras cuentas en el mismo dispositivo» (panel) son cuentas anónimas huérfanas: no hay forma de volver a ellas. OAuth hoy está «cableado y apagado» (Doc 1, «Identidad»). | — |
-| B | **Precios por refrescar** | Lista, para el local donde estás, de los productos con precio viejo (más de N días) o sin precio, **priorizada por lo que más se consulta** (`eventos`, corte 19b). Refrescar vale más karma que cargar algo fresco. | 19b |
+| B | **Precios por refrescar** (hecha, corte 28: falta probarla en el celular) | Lista, para el local donde estás, de los productos con precio viejo (más de N días) o sin precio, **priorizada por lo que más se consulta** (`eventos`, corte 19b). Refrescar vale más karma que cargar algo fresco. | 19b |
 | C | **Validación colaborativa y cola** | Una persona confirma o desmiente el precio que cargó otra; la cola de validación; la tarjeta «precios validados» del dashboard (hoy en 0). Afecta al karma. Incluye el **aviso por desvío** (abajo). | A |
 | D | **Línea de ahorro en la ficha** | «Ahorrás 12% yendo a X». Solo con mínimos de datos, frescura y descontando la distancia. **No acumula nada.** | C (confianza del dato) |
 
@@ -228,6 +228,52 @@ tome el usuario de otro.
 - Abiertas: umbral de desvío (¿por categoría? ¿relativo al historial del local?), qué se compara (última carga,
   mediana de las últimas N) y cómo evitar que el aviso se use para ensayar el límite.
 
+## Corte 28 — Parte B: precios por refrescar (misiones) (2026-12-08, falta probarlo en el celular)
+
+Diseño: `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md`; plan:
+`docs/superpowers/plans/2026-12-08-precios-por-refrescar.md`. Detalle técnico en el Doc 2, «Misiones».
+
+**Qué es.** A quien está en un supermercado o despensa **habilitado** la app le pide cargar o refrescar lo
+que más falta: un producto muy consultado que ese local no tiene (`sin_precio`) o un precio ya viejo
+(`refrescar`). Se llama **misión**. Es opcional, chica (1 a 3 toques) y paga karma. Se puede ignorar, y
+«Ahora no» / «No lo encuentro» quedan registradas (no suman karma): es la métrica para saber a quién
+pedirle más adelante.
+
+**Decisiones tomadas con el dueño (2026-12-08):**
+- **Entrega dentro de la app** (barra inferior Inicio / Misiones con globito + aviso en el inicio). El push
+  por ubicación con la app cerrada queda para el 0.4; el endpoint ya sirve para eso.
+- **Las misiones se calculan, no se guardan:** nada vence ni se acumula. Solo se guarda la **reserva** por
+  persona (4 h) y sus **respuestas**. Si otra persona refresca, la misión se cae sola. Sin competencia.
+- **Demanda** = personas **distintas** que escanearon el producto (con `encontrado=true`) en los últimos
+  30 días; no cuentan cuentas nuevas ni con poco karma. Mínimo 3 personas (configurable).
+- **Puntaje** = personas × peso de necesidad (sin precio 3, rojo 2, amarillo 1) × prioridad del rubro.
+- **Solo en locales habilitados** (`locales.misiones_habilitadas`, desde la ficha del local en el panel).
+- **«Sigue igual»:** un toque guarda un precio nuevo con el mismo valor (renueva la frescura). Está en la
+  misión y en la fila del precio amarillo/rojo de la ficha (si el local está a ≤ 500 m). Karma chico
+  (1). «No lo encuentro» no paga y necesita 2 personas distintas para esconder la misión del local.
+- **Todo lo tunable está en Configuración › Ajustes › Misiones** y los rubros prioritarios en Parámetros ›
+  Categorías (columna «Prioridad en misiones»). El tablero (mostradas / cumplidas / rechazadas / «no lo
+  encuentro») está en el Inicio del panel.
+
+**Qué probar en el celular:**
+1. En el panel: ficha de un súper → «Activar misiones». Tienen que existir productos escaneados por 3
+   personas distintas y con precio en otro local (o bajar `mision_min_personas` para probar).
+2. Pararse en ese local con el GPS prendido: el globito de «Misiones» y el aviso arriba del inicio.
+3. En Misiones: **Cargar** (abre el precio con el local fijo), **Sigue igual** (solo en precios viejos),
+   **No lo encuentro** y **Ahora no** (la tarjeta se va; no suman karma).
+4. Con otro celular en el mismo local: tienen que recibir misiones distintas.
+5. En la ficha de un producto con precio amarillo/rojo en un local cercano: «¿Sigue igual?».
+
+**Pendientes / riesgos asumidos (anotados, no hechos):**
+- Un «sigue igual» falso crea un precio fresco falso hasta que exista la **validación (parte C)**. Por
+  ahora: karma chico, tope diario y topes de carga. En C: que el karma completo llegue cuando otra persona
+  lo confirma, y que un precio dudoso genere una misión de validar para otra persona (el esquema ya admite
+  el tipo `validar`).
+- La demanda sale de `eventos`; si se exportan/vacían (corte 19c) la ventana se acorta.
+- El panel web no tiene suite de tests: las pantallas nuevas (locales, categorías, ajustes, inicio) se
+  revisaron leyendo el código, hay que mirarlas tras `make admin-web`.
+- Sin push, sin aviso con la app cerrada, sin gamificación (0.3/0.4). iOS fuera de alcance.
+
 ## Reglas que ya están decididas (de `docs/10-roadmap.md`)
 
 1. La app es **guía, no tracker financiero**: sin «lo compré», sin ahorro acumulado.
@@ -241,8 +287,9 @@ tome el usuario de otro.
 - **A.** ¿Qué pasa con la cuenta anónima al ligarse (se conserva el mismo `usuario`)? ¿Se permite abrir
   sesión con una cuenta ya ligada desde un celular donde ya hay otra? Qué hacer con las «huérfanas»
   existentes. Cómo se mezcla con `ANDROID_ID` y las bajas (Doc 4 §9 del plan 0.1).
-- **B.** El umbral N (¿por categoría?), cómo se mide «lo más consultado» y cómo se evita que la cola se
-  vuelva un incentivo a cargar basura.
+- **B.** *(Cerrada en el corte 28.)* El umbral sale de los umbrales de frescura de siempre; «lo más consultado» =
+  personas distintas que escanearon; contra la basura: solo locales habilitados, geofence, topes y karma
+  chico para «sigue igual».
 - **C.** Cuántas confirmaciones hacen falta, qué hace una discrepancia, qué karma da validar y qué
   pasa si valida alguien con karma bajo o del mismo dispositivo.
 - **D.** Los mínimos exactos (cantidad de precios, antigüedad, distancia) y cómo se muestra «no hay

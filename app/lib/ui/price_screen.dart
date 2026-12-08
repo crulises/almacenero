@@ -12,10 +12,22 @@ import 'moderacion.dart';
 /// Carga el precio de un producto en el local. Al guardar vuelve a la ficha del producto
 /// (`pop` con el [PrecioCargado]); la ficha avisa y se recarga. No hay pantalla de éxito.
 class PriceScreen extends StatefulWidget {
-  const PriceScreen({super.key, required this.producto, required this.deps});
+  const PriceScreen({
+    super.key,
+    required this.producto,
+    required this.deps,
+    this.localId,
+    this.misionId,
+  });
 
   final Producto producto;
   final AppDeps deps;
+
+  /// Si viene (desde una misión), se elige ese local en vez del más cercano.
+  final String? localId;
+
+  /// La misión que cumple esta carga (suma su bonus de karma).
+  final String? misionId;
 
   @override
   State<PriceScreen> createState() => _PriceScreenState();
@@ -37,7 +49,12 @@ class _PriceScreenState extends State<PriceScreen> {
     final locales = await widget.deps.loadLocalesCerca(ubicacion);
     _ubicacion = ubicacion;
     _locales = locales;
-    _elegido = locales.isEmpty ? null : locales.first;
+    _elegido = locales.isEmpty
+        ? null
+        : locales.firstWhere(
+            (l) => l.id == widget.localId,
+            orElse: () => locales.first,
+          );
   }
 
   @override
@@ -121,12 +138,21 @@ class _PriceScreenState extends State<PriceScreen> {
       final ubicacion = await widget.deps.obtenerUbicacion().catchError(
         (Object _) => _ubicacion!,
       );
-      final resultado = await widget.deps.cargarPrecio(
-        ean: widget.producto.ean,
-        localId: local.id,
-        precio: precio,
-        ubicacion: ubicacion,
-      );
+      final misionId = widget.misionId;
+      final resultado = misionId == null
+          ? await widget.deps.cargarPrecio(
+              ean: widget.producto.ean,
+              localId: local.id,
+              precio: precio,
+              ubicacion: ubicacion,
+            )
+          : await widget.deps.cargarPrecioDeMision(
+              ean: widget.producto.ean,
+              localId: local.id,
+              precio: precio,
+              ubicacion: ubicacion,
+              misionId: misionId,
+            );
       if (!mounted) return;
       Navigator.of(context).pop(resultado);
     } on Object catch (e) {

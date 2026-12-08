@@ -4,12 +4,15 @@ import 'icono_codigo_barras.dart';
 import '../app_deps.dart';
 import '../data/api_client.dart';
 import '../data/auth_repository.dart';
+import '../data/misiones_control.dart';
 import '../data/user_repository.dart';
 import '../data/recientes.dart';
 import '../domain/ean.dart';
 import 'acerca_screen.dart';
 import 'alias_editable.dart';
 import 'invitacion_screen.dart';
+import 'misiones_aviso.dart';
+import 'misiones_screen.dart';
 import 'moderacion.dart';
 import 'product_screen.dart';
 import 'recientes.dart';
@@ -26,8 +29,14 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with RouteAware {
+class _HomeScreenState extends State<HomeScreen>
+    with RouteAware, WidgetsBindingObserver {
   late Future<Me> _me = _cargarMe();
+
+  /// Misiones por refrescar (parte B): globito de la barra inferior, aviso y pestaña.
+  late final MisionesControl _misiones = MisionesControl(widget.deps);
+  bool _misionesIniciadas = false;
+  int _pestana = 0; // 0 = Inicio, 1 = Misiones
   final _eanController = TextEditingController();
   bool _yaEntro =
       false; // hubo una sesión: los recargos no vuelven a la pantalla de carga
@@ -50,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cargarRecientes();
     widget.deps.leerAvisoLigarOculto().then((oculto) {
       if (mounted) setState(() => _avisoLigarOculto = oculto);
@@ -63,8 +73,16 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     if (ruta != null) routeObserver.subscribe(this, ruta);
   }
 
+  /// Al volver a la app (por ejemplo, al entrar a un local) se mira si hay misiones.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _yaEntro) _misiones.refrescar();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _misiones.dispose();
     routeObserver.unsubscribe(this);
     _eanController.dispose();
     super.dispose();
@@ -78,6 +96,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     FocusScope.of(context).unfocus();
     _retry();
     _cargarRecientes(alVolver: true);
+    _misiones.refrescar();
   }
 
   /// Muestra lo guardado enseguida y, aparte, lo refresca con red. Si no hay red no pasa
@@ -230,6 +249,12 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
           return const CuentaBajaScreen();
         }
         if (snapshot.hasData) _yaEntro = true;
+        if (snapshot.hasData && !_misionesIniciadas) {
+          _misionesIniciadas = true;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _misiones.refrescar(),
+          );
+        }
         if (snapshot.connectionState != ConnectionState.done && !_yaEntro) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
@@ -241,59 +266,103 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
   }
 
   Widget _principal(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Almacenero'),
-        actions: [
-          IconButton(
-            tooltip: 'Acerca de',
-            icon: const Icon(Icons.info_outline),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AcercaScreen(deps: widget.deps),
-              ),
-            ),
-          ),
-        ],
-      ),
-      // El teclado tapa la lista en vez de apretarla: lo de arriba no cambia de tamaño.
-      resizeToAvoidBottomInset: false,
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _usuario(context),
-            const SizedBox(height: 32),
-            FilledButton.icon(
-              onPressed: _escanear,
-              icon: const IconoCodigoBarras(),
-              label: const Text('Escanear código'),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _eanController,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _buscarManual(),
-              decoration: InputDecoration(
-                labelText: 'O ingresá el código',
-                errorText: _eanError,
-                suffixIcon: IconButton(
-                  tooltip: 'Buscar',
-                  icon: const Icon(Icons.search),
-                  onPressed: _buscarManual,
+    return ListenableBuilder(
+      listenable: _misiones,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: Text(_pestana == 0 ? 'Almacenero' : 'Misiones'),
+          actions: [
+            IconButton(
+              tooltip: 'Acerca de',
+              icon: const Icon(Icons.info_outline),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AcercaScreen(deps: widget.deps),
                 ),
-              ),
-            ),
-            Expanded(
-              child: RecientesSeccion(
-                recientes: _recientes,
-                onTap: (r) => _abrirProducto(r.ean),
               ),
             ),
           ],
         ),
+        // El teclado tapa la lista en vez de apretarla: lo de arriba no cambia de tamaño.
+        resizeToAvoidBottomInset: false,
+        body: _pestana == 0
+            ? _inicio(context)
+            : MisionesScreen(control: _misiones, deps: widget.deps),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _pestana,
+          onDestinationSelected: (i) {
+            setState(() => _pestana = i);
+            if (i == 1) _misiones.abrioPestana();
+          },
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Inicio',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                label: Text('${_misiones.cantidad}'),
+                isLabelVisible: _misiones.cantidad > 0,
+                child: const Icon(Icons.flag_outlined),
+              ),
+              selectedIcon: Badge(
+                label: Text('${_misiones.cantidad}'),
+                isLabelVisible: _misiones.cantidad > 0,
+                child: const Icon(Icons.flag),
+              ),
+              label: 'Misiones',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _inicio(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_misiones.mostrarAviso)
+            MisionesAviso(
+              control: _misiones,
+              onVer: () {
+                setState(() => _pestana = 1);
+                _misiones.abrioPestana();
+              },
+            ),
+          _usuario(context),
+          const SizedBox(height: 32),
+          FilledButton.icon(
+            onPressed: _escanear,
+            icon: const IconoCodigoBarras(),
+            label: const Text('Escanear código'),
+          ),
+          const SizedBox(height: 24),
+          TextField(
+            controller: _eanController,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _buscarManual(),
+            decoration: InputDecoration(
+              labelText: 'O ingresá el código',
+              errorText: _eanError,
+              suffixIcon: IconButton(
+                tooltip: 'Buscar',
+                icon: const Icon(Icons.search),
+                onPressed: _buscarManual,
+              ),
+            ),
+          ),
+          Expanded(
+            child: RecientesSeccion(
+              recientes: _recientes,
+              onTap: (r) => _abrirProducto(r.ean),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 import asyncpg
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,6 +49,14 @@ class DatosAppAbierta(BaseModel):
     red: Literal["wifi", "movil", "ethernet", "otra", "ninguna"] | None = None
 
 
+class DatosMision(BaseModel):
+    """Misiones que la app mostró o abrió: en qué local y cuántas. Sin ubicación ni texto."""
+
+    model_config = ConfigDict(extra="forbid")
+    local_id: UUID
+    cantidad: int = Field(ge=0, le=50)
+
+
 @dataclass(frozen=True)
 class TipoEvento:
     datos: type[BaseModel]
@@ -63,6 +72,14 @@ TIPOS: dict[str, TipoEvento] = {
         entidad=lambda d: ("producto", d.ean),  # type: ignore[attr-defined]
     ),
     "app.abierta": TipoEvento(DatosAppAbierta),
+    "mision.mostrada": TipoEvento(
+        DatosMision,
+        entidad=lambda d: ("local", str(d.local_id)),  # type: ignore[attr-defined]
+    ),
+    "mision.abierta": TipoEvento(
+        DatosMision,
+        entidad=lambda d: ("local", str(d.local_id)),  # type: ignore[attr-defined]
+    ),
 }
 
 

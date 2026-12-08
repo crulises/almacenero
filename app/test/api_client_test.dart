@@ -11,6 +11,7 @@ http.Response respuesta403(String codigo) =>
 void main() {
   idDispositivoTests();
   reintentosTests();
+  sinCuerpoTests();
   group('onCuentaBaja', () {
     test('avisa cuando CUALQUIER pedido recibe 403 cuenta_baja', () async {
       var avisos = 0;
@@ -233,5 +234,15 @@ void reintentosTests() {
       );
       expect(ApiException('Error 500').explicacion, 'Error 500');
     });
+  });
+}
+
+void sinCuerpoTests() {
+  test('una respuesta 204 sin cuerpo no rompe', () async {
+    final api = ApiClient(
+      baseUrl: 'http://x',
+      httpClient: MockClient((_) async => http.Response('', 204)),
+    );
+    expect(await api.post('/misiones/m1/responder', body: {}), isEmpty);
   });
 }
