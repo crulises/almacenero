@@ -6,6 +6,7 @@ persona y sus respuestas (docs/superpowers/specs/2026-12-08-precios-por-refresca
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -118,3 +119,138 @@ async def candidatas(
     # A igual puntaje, la de precio más viejo primero (sin precio = la más vieja).
     salida.sort(key=lambda c: (-c.puntaje, -(c.edad_dias if c.edad_dias is not None else 10**9)))
     return salida
+
+
+class MisionNoEncontrada(Exception):
+    """La misión no existe, venció o es de otra persona."""
+
+
+@dataclass(frozen=True)
+class Mision:
+    id: UUID  # id de la reserva
+    candidata: Candidata
+    vence_en: datetime
+
+
+async def obtener(conn: asyncpg.Connection, usuario_id: UUID, local_id: UUID) -> list[Mision]:
+    """Las misiones de esta persona en el local: las que ya tenía reservadas (si siguen
+    haciendo falta) y, hasta `mision_max_por_visita`, otras que nadie más tenga reservadas.
+
+    El lock por local serializa el armado: dos personas a la vez no se llevan las mismas."""
+    maximo = int(await config.leer(conn, "mision_max_por_visita"))
+    horas = int(await config.leer(conn, "mision_reserva_horas"))
+    dias_rechazo = int(await config.leer(conn, "mision_rechazo_dias"))
+    min_ausencias = int(await config.leer(conn, "mision_ausencia_min_reportes"))
+    dias_ausencia = int(await config.leer(conn, "mision_ausencia_dias"))
+    async with conn.transaction():
+        await conn.execute(
+            "select pg_advisory_xact_lock(hashtextextended($1, 0))", f"misiones:{local_id}"
+        )
+        await conn.execute(
+            "delete from mision_reservas where local_id = $1 and vence_en <= now()", local_id
+        )
+        cands = await candidatas(conn, local_id, usuario_id)
+        por_clave = {(c.producto_id, c.tipo): c for c in cands}
+
+        propias = await conn.fetch(
+            "select id, producto_canonico_id, tipo, vence_en from mision_reservas "
+            "where local_id = $1 and usuario_id = $2",
+            local_id,
+            usuario_id,
+        )
+        vigentes: dict[tuple[UUID, str], tuple[UUID, datetime]] = {}
+        for r in propias:
+            clave = (r["producto_canonico_id"], r["tipo"])
+            if clave in por_clave:
+                vigentes[clave] = (r["id"], r["vence_en"])
+            else:  # el precio ya quedó fresco (o cambió de tipo): la misión se cayó
+                await conn.execute("delete from mision_reservas where id = $1", r["id"])
+
+        if len(vigentes) < maximo:
+            ajenos = {
+                r["producto_canonico_id"]
+                for r in await conn.fetch(
+                    "select producto_canonico_id from mision_reservas "
+                    "where local_id = $1 and usuario_id <> $2",
+                    local_id,
+                    usuario_id,
+                )
+            }
+            rechazados = {
+                r["producto_canonico_id"]
+                for r in await conn.fetch(
+                    "select producto_canonico_id from mision_respuestas "
+                    "where local_id = $1 and usuario_id = $2 and respuesta = 'rechazada' "
+                    "and created_at > now() - make_interval(days => $3)",
+                    local_id,
+                    usuario_id,
+                    dias_rechazo,
+                )
+            }
+            ausentes = {
+                r["producto_canonico_id"]
+                for r in await conn.fetch(
+                    "select producto_canonico_id from mision_respuestas "
+                    "where local_id = $1 and respuesta = 'no_encontrado' "
+                    "and created_at > now() - make_interval(days => $2) "
+                    "group by producto_canonico_id having count(distinct usuario_id) >= $3",
+                    local_id,
+                    dias_ausencia,
+                    min_ausencias,
+                )
+            }
+            for c in cands:
+                if len(vigentes) >= maximo:
+                    break
+                if (c.producto_id, c.tipo) in vigentes:
+                    continue
+                if c.producto_id in ajenos | rechazados | ausentes:
+                    continue
+                fila = await conn.fetchrow(
+                    "insert into mision_reservas "
+                    "(usuario_id, local_id, producto_canonico_id, tipo, vence_en) "
+                    "values ($1, $2, $3, $4, now() + make_interval(hours => $5)) "
+                    "on conflict (local_id, producto_canonico_id, tipo) do nothing "
+                    "returning id, vence_en",
+                    usuario_id,
+                    local_id,
+                    c.producto_id,
+                    c.tipo,
+                    horas,
+                )
+                if fila is not None:
+                    vigentes[(c.producto_id, c.tipo)] = (fila["id"], fila["vence_en"])
+    orden = {(c.producto_id, c.tipo): i for i, c in enumerate(cands)}
+    return [
+        Mision(id=rid, candidata=por_clave[clave], vence_en=vence)
+        for clave, (rid, vence) in sorted(vigentes.items(), key=lambda kv: orden[kv[0]])
+    ]
+
+
+async def responder(
+    conn: asyncpg.Connection,
+    usuario_id: UUID,
+    mision_id: UUID,
+    respuesta: Literal["rechazada", "no_encontrado"],
+) -> None:
+    """«Ahora no» o «No lo encuentro»: se guarda (métrica y memoria) y se libera la reserva.
+    No paga karma: la salida honesta no se premia."""
+    async with conn.transaction():
+        r = await conn.fetchrow(
+            "delete from mision_reservas where id = $1 and usuario_id = $2 "
+            "returning local_id, producto_canonico_id, tipo",
+            mision_id,
+            usuario_id,
+        )
+        if r is None:
+            raise MisionNoEncontrada
+        await conn.execute(
+            "insert into mision_respuestas "
+            "(usuario_id, local_id, producto_canonico_id, tipo, respuesta) "
+            "values ($1, $2, $3, $4, $5)",
+            usuario_id,
+            r["local_id"],
+            r["producto_canonico_id"],
+            r["tipo"],
+            respuesta,
+        )
