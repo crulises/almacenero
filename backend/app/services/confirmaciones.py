@@ -36,7 +36,6 @@ cabeza as (
            (array_agg(id order by n))[1] as precio_id,
            (array_agg(precio order by n))[1] as precio,
            (array_agg(edad_dias order by n))[1] as edad_dias,
-           (array_agg(user_id order by n))[1] as ultimo_autor,
            (array_agg(user_id order by n desc))[1] as abrio
     from racha group by local_id
 ),
@@ -54,7 +53,7 @@ cuentan as (
     from respaldo s
     join cabeza c on c.local_id = s.local_id
     join usuarios u on u.id = s.user_id
-    where s.user_id <> c.abrio and u.karma > $4
+    where s.user_id <> c.abrio and u.estado = 'activo' and u.karma > $4
       and not exists (
           select 1 from usuarios o
           join dispositivos d1 on d1.auth_id = o.auth_id
@@ -66,12 +65,14 @@ cuentan as (
 select c.local_id, c.precio_id, c.precio, c.edad_dias, c.abrio,
        count(k.user_id) as confirmaciones,
        count(k.user_id) filter (where k.voto) as votos,
-       ($3 in (c.abrio, c.ultimo_autor)) as es_mio,
+       exists (
+           select 1 from racha r where r.local_id = c.local_id and r.user_id = $3
+       ) as es_mio,
        exists (
            select 1 from votos v where v.local_id = c.local_id and v.user_id = $3
        ) as ya_voto
 from cabeza c left join cuentan k on k.local_id = c.local_id
-group by c.local_id, c.precio_id, c.precio, c.edad_dias, c.abrio, c.ultimo_autor
+group by c.local_id, c.precio_id, c.precio, c.edad_dias, c.abrio
 """
 
 
@@ -113,6 +114,8 @@ async def anotar(
     antes = await estado(conn, producto_id, local_id, votante)
     if antes is None or antes["es_mio"]:
         return False
+    # El bono de quien cargó sale del tope diario de quien vota (si no, se farmea de a dos).
+    bono = await karma_de_confirmar(conn, votante, "karma_confirmado")
     await conn.execute(
         "insert into validaciones (precio_id, user_id, resultado) values ($1, $2, $3) "
         "on conflict do nothing",
@@ -125,7 +128,7 @@ async def anotar(
     despues = await estado(conn, producto_id, local_id, votante)
     cuenta = despues["votos"] > antes["votos"]
     if cuenta and antes["votos"] == 0:
-        await sumar_karma(conn, antes["abrio"], int(await config.leer(conn, "karma_confirmado")))
+        await sumar_karma(conn, antes["abrio"], bono)
     return cuenta
 
 

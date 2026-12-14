@@ -43,6 +43,8 @@ ese local. Respaldan ese valor las personas que lo cargaron durante la racha y l
 cualquiera de sus cargas. N = personas **distintas**, sin contar a quien abrió la racha.
 
 - Si alguien carga otro precio, la racha se corta y la cuenta vuelve a cero.
+- Quien cargó en cualquier punto de la racha ya respalda: no ve «¿Está bien?».
+- No cuentan las cuentas dadas de baja o fusionadas.
 - No cuentan las cuentas restringidas por karma ni las del **mismo dispositivo** que quien abrió la racha
   (frena confirmarse a uno mismo con otra cuenta).
 - Se calcula al pedir la ficha; no se guarda ningún contador.
@@ -71,6 +73,9 @@ cualquiera de sus cargas. N = personas **distintas**, sin contar a quien abrió 
 | A quien abrió la racha, con la **primera** confirmación | 1 | `karma_confirmado` |
 | Tope diario por confirmar | 10 | `validacion_karma_max_dia` |
 | «No» | lo de una carga normal | — |
+
+El bono de quien abrió la racha sale del tope diario de **quien vota**: sin eso, dos cuentas alternando
+valores sumaban sin límite.
 
 Nadie pierde karma por un «No»: con pocos datos no se sabe quién se equivocó o si hubo un remarque
 (Doc 1, «Conflicto de precios»). Los parámetros van a `config` y aparecen solos en el panel.

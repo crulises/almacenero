@@ -3,7 +3,7 @@
 import pytest
 
 from tests import misiones_utiles as m
-from tests.db import cuerpo_carga, fila, sql
+from tests.db import cuerpo_carga, fila, poner_estado, sql
 
 LAT, LNG = -34.6, -58.4
 AQUI = {"lat": LAT, "lng": LNG, "precision_m": 5}
@@ -182,3 +182,35 @@ def test_sigue_igual_sobre_un_precio_ajeno_anota_ok(client):
     assert r.status_code == 201
     assert fila("select resultado from validaciones where user_id = $1::uuid", uid)[0] == "ok"
     assert (_karma(autor), _fila(client, h, e)["confirmaciones"]) == (1, 1)
+
+
+def test_el_bono_a_quien_cargo_tambien_respeta_el_tope_de_quien_vota(client, config_temporal):
+    """Alternar valores y confirmarse de a dos no puede sumar sin límite."""
+    config_temporal("validacion_karma_max_dia", "1")
+    loc, e, autor, _ = _escenario(client)
+    _, h = m.usuario(client)
+    for valor in ("100", "120", "130"):
+        if valor != "100":
+            m.precio(e, loc, valor, uid=autor)
+        _confirmar(client, h, _fila(client, h, e)["precio_id"])
+    assert _karma(autor) == 1
+
+
+def test_quien_cargo_en_medio_de_la_racha_no_se_confirma(client):
+    loc, e, _, _ = _escenario(client, hace_dias=2)
+    medio, h = m.usuario(client)
+    ultimo, _ = m.usuario(client)
+    m.precio(e, loc, "100", uid=medio, hace_dias=1)
+    m.precio(e, loc, "100", uid=ultimo)
+    fila_medio = _fila(client, h, e)
+    assert fila_medio["es_mio"] is True
+    r = _confirmar(client, h, fila_medio["precio_id"])
+    assert r.json()["detail"]["codigo"] == "precio_propio"
+
+
+def test_no_cuentan_las_cuentas_dadas_de_baja(client):
+    loc, e, _, h = _escenario(client, hace_dias=2)
+    baja, _ = m.usuario(client)
+    m.precio(e, loc, "100", uid=baja, hace_dias=1)
+    poner_estado(baja, "baja")
+    assert _fila(client, h, e)["confirmaciones"] == 0
