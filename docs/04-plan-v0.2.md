@@ -274,6 +274,22 @@ pedirle más adelante.
   revisaron leyendo el código, hay que mirarlas tras `make admin-web`.
 - Sin push, sin aviso con la app cerrada, sin gamificación (0.3/0.4). iOS fuera de alcance.
 
+## Corte 29 — Parte C, primer corte: confirmaciones de precios (2026-12-14, falta probarlo en el celular)
+
+Diseño: `docs/superpowers/specs/2026-12-13-validacion-colaborativa-design.md`; plan:
+`docs/superpowers/plans/2026-12-14-validacion-confirmaciones.md`. Objetivo elegido por el dueño: **dar
+confianza al ver** (antes que frenar precios falsos). «No» pide el precio que se ve.
+
+**Qué probar en el celular** (hacen falta dos cuentas y estar en el local):
+1. Con la cuenta A, cargar un precio. Con la B, en la ficha: «¿Está bien?» → **Sí**. Tiene que aparecer
+   «Confirmado por 1 persona».
+2. **No**: escribir otro precio. Pasa a ser el vigente y la cuenta vuelve a cero.
+3. Sobre un precio propio no aparecen los botones.
+
+**Queda para el segundo corte de C:** aviso por desvío al cargar, cola de validación, misiones `validar`,
+penalización por karma y retener el karma hasta la confirmación. Tener en cuenta: las cuentas del **mismo
+celular** no suman, así que no sirve probarlo alternando cuentas en un solo teléfono.
+
 ## Reglas que ya están decididas (de `docs/10-roadmap.md`)
 
 1. La app es **guía, no tracker financiero**: sin «lo compré», sin ahorro acumulado.

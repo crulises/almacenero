@@ -1,6 +1,6 @@
 # Parte C (primer corte) — Confirmaciones: cuánto creerle a un precio (0.2.x)
 
-Estado: **diseño para aprobar** (2026-12-13). Plan del release: `docs/04-plan-v0.2.md`, parte C.
+Estado: **aprobado** (2026-12-14). Plan del release: `docs/04-plan-v0.2.md`, parte C.
 Ante una duda de comportamiento gana el Doc 1; ante una duda técnica, el Doc 2.
 
 ## Intención
@@ -60,7 +60,7 @@ cualquiera de sus cargas. N = personas **distintas**, sin contar a quien abrió 
 - Un «sigue igual» sobre un precio ajeno (ficha o misión) también anota `ok`.
 - `GET /v1/productos/{ean}/precios/vigentes` suma por fila `precio_id`, `confirmaciones`, `es_mio` y
   `ya_voto`.
-- Sin migración, salvo que la implementación pida un índice.
+- Una sola migración: los votos se borran en cascada con su precio.
 
 ## Karma
 

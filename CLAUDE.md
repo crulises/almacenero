@@ -36,6 +36,8 @@ Además:
   de archivos a tablas editables desde el panel; la base es la fuente de verdad (resumen en Doc 2).
 - `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md` — corte 28 (0.2.x, parte B): misiones por refrescar en el
   local, «sigue igual» y su panel (resumen en Doc 2, «Misiones»).
+- `docs/superpowers/specs/2026-12-13-validacion-colaborativa-design.md` — corte 29 (0.2.x, parte C, primer corte):
+  confirmaciones de precios («¿Está bien? Sí / No» y «Confirmado por N», resumen en Doc 2).
 - `docs/03-problemas-soluciones.md` — cómo armar el entorno desde cero y los
   problemas ya vividos (con su solución). **Leelo antes de debuggear un problema
   de entorno, de build o de auth**, y agregale lo nuevo que aparezca (formato

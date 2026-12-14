@@ -423,6 +423,19 @@ Diseño: `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md`; pl
   (Cargar / Sigue igual / No lo encuentro / Ahora no). En la ficha, «¿Sigue igual?» en precios amarillo/rojo de
   un local a ≤ 500 m. `ApiClient` acepta respuestas 204 sin cuerpo.
 
+## Confirmaciones de precios (corte 29)
+
+`services/confirmaciones.py` calcula, sin contadores guardados, el respaldo del **valor vigente** (la racha de
+cargas seguidas más recientes con el mismo precio; orden `fecha desc, created_at desc, id desc`). Los votos van
+en `validaciones` (`ok` / `mal`, uno por persona y precio), con borrado en cascada al borrar el precio.
+
+- `GET /v1/productos/{ean}/precios/vigentes` agrega `precio_id`, `confirmaciones`, `es_mio`, `ya_voto`.
+- `POST /v1/precios/{id}/confirmar`: geofence; 409 `precio_cambio` si ya no es el vigente; 422 `precio_propio`;
+  repetirlo no suma; un precio viejo se renueva.
+- `POST /v1/precios` acepta `corrige_precio_id` (el «No»); «sigue igual» sobre un precio ajeno vota `ok`.
+- Como confirmar puede pagarle karma a otra cuenta, las filas de `usuarios` se bloquean en orden de id.
+- Parámetros: `karma_validar`, `karma_confirmado`, `validacion_karma_max_dia`.
+
 ## Versionado de releases
 
 El esquema de versiones cambió: la 0.0.1 fue una compilación vieja y **ya no está vigente**; el próximo
