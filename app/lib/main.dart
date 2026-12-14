@@ -115,6 +115,21 @@ void main() {
         loadLocalesCerca: LocalRepository(api: authed).cerca,
         crearLocal: LocalRepository(api: authed).crear,
         cargarPrecio: precios.cargar,
+        confirmarPrecio: precios.confirmar,
+        corregirPrecio:
+            ({
+              required ean,
+              required localId,
+              required precio,
+              required ubicacion,
+              required corrigePrecioId,
+            }) => precios.cargar(
+              ean: ean,
+              localId: localId,
+              precio: precio,
+              ubicacion: ubicacion,
+              corrigePrecioId: corrigePrecioId,
+            ),
         loadMisiones: MisionRepository(api: authed).pedir,
         responderMision: MisionRepository(api: authed).responder,
         sigueIgual:

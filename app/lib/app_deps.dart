@@ -76,6 +76,19 @@ Future<PrecioCargado> _sinPrecio({
   String? precio,
 }) async => const PrecioCargado(precioId: '-', karma: 0);
 
+Future<int> _sinConfirmar({
+  required String precioId,
+  required Ubicacion ubicacion,
+}) async => 0;
+
+Future<PrecioCargado> _sinCorregir({
+  required String ean,
+  required String localId,
+  required String precio,
+  required Ubicacion ubicacion,
+  required String corrigePrecioId,
+}) async => const PrecioCargado(precioId: '-', karma: 0);
+
 Widget _escaner() => const ScanScreen();
 
 class AppDeps {
@@ -90,6 +103,8 @@ class AppDeps {
     this.responderMision = _sinResponder,
     this.sigueIgual = _sinPrecio,
     this.cargarPrecioDeMision = _sinPrecio,
+    this.confirmarPrecio = _sinConfirmar,
+    this.corregirPrecio = _sinCorregir,
     this.leerRecientes = _sinRecientes,
     this.guardarReciente = _sinGuardar,
     this.refrescarReciente = _sinRefrescar,
@@ -229,6 +244,23 @@ class AppDeps {
     String? precio,
   })
   cargarPrecioDeMision;
+
+  /// «Sí»: el precio está bien. Devuelve el karma sumado.
+  final Future<int> Function({
+    required String precioId,
+    required Ubicacion ubicacion,
+  })
+  confirmarPrecio;
+
+  /// «No»: igual que [cargarPrecio], reemplazando el precio que se vio mal.
+  final Future<PrecioCargado> Function({
+    required String ean,
+    required String localId,
+    required String precio,
+    required Ubicacion ubicacion,
+    required String corrigePrecioId,
+  })
+  corregirPrecio;
 
   /// Historial del producto en la pantalla «historial por local» (corte 22): los locales
   /// entre los que elegir y los precios de uno.
