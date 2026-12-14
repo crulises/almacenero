@@ -178,9 +178,7 @@ def test_corregir_un_precio_que_ya_no_es_el_vigente_no_carga(client):
 def test_sigue_igual_sobre_un_precio_ajeno_anota_ok(client):
     loc, e, autor, _ = _escenario(client, hace_dias=30)
     uid, h = m.usuario(client)
-    r = client.post(
-        "/v1/precios", headers=h, json=cuerpo_carga(loc, e, None, sigue_igual=True)
-    )
+    r = client.post("/v1/precios", headers=h, json=cuerpo_carga(loc, e, None, sigue_igual=True))
     assert r.status_code == 201
     assert fila("select resultado from validaciones where user_id = $1::uuid", uid)[0] == "ok"
     assert (_karma(autor), _fila(client, h, e)["confirmaciones"]) == (1, 1)

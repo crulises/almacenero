@@ -213,7 +213,7 @@ async def cargar_precio(
             "select exists (select 1 from precios where producto_canonico_id = $1)", producto_id
         )
 
-        # Voto sobre el precio previo: repetirlo (o «sigue igual») lo confirma; otro valor lo desmiente.
+        # Voto sobre el precio previo: repetirlo lo confirma; otro valor lo desmiente.
         if votando:
             previo = await confirmaciones.estado(conn, producto_id, body.local_id, user.id)
             if body.corrige_precio_id is not None and (
