@@ -10,6 +10,7 @@ class PrecioCargado {
     required this.karma,
     this.primerPrecio = false,
     this.karmaSumado = 0,
+    this.misionCumplida = false,
   });
 
   final String precioId;
@@ -19,11 +20,15 @@ class PrecioCargado {
   final bool primerPrecio;
   final int karmaSumado;
 
+  /// La carga cumplió una misión (su bonus ya va en [karmaSumado]).
+  final bool misionCumplida;
+
   factory PrecioCargado.fromJson(Map<String, dynamic> json) => PrecioCargado(
     precioId: json['precio_id'] as String,
     karma: json['karma'] as int,
     primerPrecio: json['primer_precio'] as bool? ?? false,
     karmaSumado: json['karma_sumado'] as int? ?? 0,
+    misionCumplida: json['mision_cumplida'] as bool? ?? false,
   );
 }
 
@@ -227,6 +232,7 @@ class PriceRepository {
     required String localId,
     required String precio,
     required Ubicacion ubicacion,
+    String? misionId,
   }) async => PrecioCargado.fromJson(
     await _api.post('/precios', {
       'ean': ean,
@@ -236,6 +242,26 @@ class PriceRepository {
       'lat': ubicacion.lat,
       'lng': ubicacion.lng,
       'precision_m': ubicacion.precisionM,
+      'mision_id': ?misionId,
+    }),
+  );
+
+  /// «Sigue igual»: repite el último precio del producto en ese local, sin teclear. El
+  /// backend toma el precio; suma poco karma (`karma_sigue_igual`).
+  Future<PrecioCargado> sigueIgual({
+    required String ean,
+    required String localId,
+    required Ubicacion ubicacion,
+    String? misionId,
+  }) async => PrecioCargado.fromJson(
+    await _api.post('/precios', {
+      'ean': ean,
+      'local_id': localId,
+      'sigue_igual': true,
+      'lat': ubicacion.lat,
+      'lng': ubicacion.lng,
+      'precision_m': ubicacion.precisionM,
+      'mision_id': ?misionId,
     }),
   );
 

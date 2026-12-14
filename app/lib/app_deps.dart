@@ -11,6 +11,7 @@ import 'data/recientes.dart';
 import 'data/sugerencia_repository.dart';
 import 'data/user_repository.dart';
 import 'domain/acontecimiento.dart';
+import 'domain/mision.dart';
 import 'ui/scan_screen.dart';
 
 /// Lo que las pantallas necesitan del backend, como funciones. Así los tests
@@ -62,6 +63,19 @@ Future<void> _sinEntrarGoogle({String? codigoInvitacion}) async {}
 
 Future<bool> _noOculto() async => false;
 
+Future<MisionesRespuesta> _sinMisiones(Ubicacion ubicacion) async =>
+    MisionesRespuesta.sinDatos;
+
+Future<void> _sinResponder(String misionId, RespuestaMision respuesta) async {}
+
+Future<PrecioCargado> _sinPrecio({
+  required String ean,
+  required String localId,
+  required Ubicacion ubicacion,
+  String? misionId,
+  String? precio,
+}) async => const PrecioCargado(precioId: '-', karma: 0);
+
 Widget _escaner() => const ScanScreen();
 
 class AppDeps {
@@ -71,6 +85,11 @@ class AppDeps {
     this.loadHistorialLocal = _sinHistorialLocal,
     this.loadAcontecimientos = _sinAcontecimientos,
     this.loadFlagsGrafico = _sinFlags,
+    this.obtenerUbicacionSinPedir,
+    this.loadMisiones = _sinMisiones,
+    this.responderMision = _sinResponder,
+    this.sigueIgual = _sinPrecio,
+    this.cargarPrecioDeMision = _sinPrecio,
     this.leerRecientes = _sinRecientes,
     this.guardarReciente = _sinGuardar,
     this.refrescarReciente = _sinRefrescar,
@@ -180,6 +199,36 @@ class AppDeps {
   })
   cargarPrecio;
   final Future<List<PrecioHistorial>> Function(String ean) loadHistorial;
+
+  /// La ubicación sin pedir permiso (falla si no se dio). La usa la app sola, al abrir, para ver
+  /// si hay misiones: consultar precios nunca tiene que abrir el diálogo del GPS. Si es `null`
+  /// (tests) se usa [obtenerUbicacion].
+  final Future<Ubicacion> Function()? obtenerUbicacionSinPedir;
+
+  /// Misiones por refrescar (parte B): las del local donde está la persona, contestar una que
+  /// no se cumple, «Sigue igual» (repite el último precio) y cargar un precio que cumple una
+  /// misión. Los tests ponen las suyas; por defecto no hay misiones.
+  final Future<MisionesRespuesta> Function(Ubicacion ubicacion) loadMisiones;
+  final Future<void> Function(String misionId, RespuestaMision respuesta)
+  responderMision;
+  final Future<PrecioCargado> Function({
+    required String ean,
+    required String localId,
+    required Ubicacion ubicacion,
+    String? misionId,
+    String? precio,
+  })
+  sigueIgual;
+
+  /// Igual que [cargarPrecio], pero cumple la misión [misionId].
+  final Future<PrecioCargado> Function({
+    required String ean,
+    required String localId,
+    required Ubicacion ubicacion,
+    String? misionId,
+    String? precio,
+  })
+  cargarPrecioDeMision;
 
   /// Historial del producto en la pantalla «historial por local» (corte 22): los locales
   /// entre los que elegir y los precios de uno.

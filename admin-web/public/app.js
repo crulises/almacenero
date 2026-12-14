@@ -5,7 +5,7 @@ const API = window.API_URL;
 const CLAVE = "almacenero_admin_sesion";
 
 const SECCIONES = {
-  locales: { ruta: "/admin/locales", filtros: { verificado: "", fuente: "", q: "", sin_precios: false, fusionados: "ocultar", orden: "alta" } },
+  locales: { ruta: "/admin/locales", filtros: { verificado: "", fuente: "", misiones_habilitadas: "", q: "", sin_precios: false, fusionados: "ocultar", orden: "alta" } },
   usuarios: { ruta: "/admin/usuarios", filtros: { tipo: "", rol: "", estado: "", escalon: "", q: "", orden: "alta" } },
   precios: { ruta: "/admin/precios", filtros: { local_id: "", ean: "", user_id: "", desde: "", hasta: "" } },
   productos: { ruta: "/admin/productos", filtros: { q: "", origen: "", con_conflictos: false, estado: "", motivo: "", orden: "nombre" } },
@@ -68,6 +68,22 @@ const DESC_CONFIG = {
   grafico_zoom_activo: "Muestra en el gráfico del historial las fichas de rango y el zoom.",
   grafico_promedios_activo: "Permite ver el promedio por mes o por año en el gráfico.",
   panel_categorias_max_casillas: "Con más categorías que esto, el selector pasa de casillas a una lista que se filtra.",
+  mision_ventana_demanda_dias: "Misiones: cuántos días hacia atrás se cuentan los escaneos para saber qué se consulta.",
+  mision_min_personas: "Misiones: personas distintas que tienen que haber escaneado un producto para pedirlo.",
+  mision_demanda_karma_min: "Misiones: el escaneo de quien tiene menos karma que esto no cuenta como demanda.",
+  mision_demanda_cuenta_dias: "Misiones: ni el de una cuenta creada hace menos de estos días.",
+  mision_peso_sin_precio: "Misiones: cuánto pesa un producto que el local no tiene cargado.",
+  mision_peso_rojo: "Misiones: cuánto pesa un precio viejo (rojo).",
+  mision_peso_amarillo: "Misiones: cuánto pesa un precio reciente (amarillo).",
+  mision_max_por_visita: "Misiones: cuántas se le ofrecen a una persona por visita.",
+  mision_reserva_horas: "Misiones: horas que una misión queda reservada a quien la recibió.",
+  mision_rechazo_dias: "Misiones: días que no vuelve a ofrecerse lo que alguien rechazó.",
+  mision_ausencia_min_reportes: "Misiones: personas distintas que dicen «no lo encuentro» para esconder la misión.",
+  mision_ausencia_dias: "Misiones: días hacia atrás que se miran los «no lo encuentro».",
+  karma_mision_sin_precio: "Karma extra por cumplir una misión de producto sin precio (se suma al de cargar).",
+  karma_mision_refrescar: "Karma extra por cumplir una misión de refrescar un precio viejo.",
+  karma_sigue_igual: "Karma por tocar «Sigue igual» (repetir el precio vigente).",
+  mision_karma_max_dia: "Tope de karma por día que pagan las misiones a una persona.",
   mensajes_reglas: "Mensajes de error editados (se cambian en la tabla de abajo).",
 };
 
@@ -78,6 +94,7 @@ const GRUPOS_AJUSTES = [
   { id: "acceso", titulo: "Acceso y límites", claves: ["modo_acceso", "auth_altas_por_hora_ip", "auth_refresh_por_hora_ip", "max_precios_por_hora", "max_precios_por_dia"] },
   { id: "karma", titulo: "Karma", claves: ["karma_por_carga", "karma_primer_precio", "karma_umbral_aviso", "karma_umbral_restriccion", "karma_umbral_ligar_cuenta", "karma_sugerencia_aprobada"] },
   { id: "cuentas", titulo: "Alias y gráfico", claves: ["alias_editable_por_rol", "alias_max_cambios_por_dia", "alias_bloqueados", "grafico_zoom_activo", "grafico_promedios_activo"] },
+  { id: "misiones", titulo: "Misiones", claves: ["mision_min_personas", "mision_max_por_visita", "mision_reserva_horas", "mision_ventana_demanda_dias", "mision_demanda_karma_min", "mision_demanda_cuenta_dias", "mision_peso_sin_precio", "mision_peso_rojo", "mision_peso_amarillo", "mision_rechazo_dias", "mision_ausencia_min_reportes", "mision_ausencia_dias", "karma_mision_sin_precio", "karma_mision_refrescar", "karma_sigue_igual", "mision_karma_max_dia"] },
   { id: "panel", titulo: "Panel y eventos", claves: ["panel_zona_horaria", "dashboard_activo_dias", "panel_categorias_max_casillas", "eventos_max_filas", "max_lotes_eventos_por_hora", "eventos_export_filas_por_archivo"] },
 ];
 const GRUPO_OTROS = { id: "otros", titulo: "Otros", claves: [] };
@@ -295,7 +312,7 @@ function panel() {
     dash: {
       periodo: "7d", granularidad: "dia", metrica: "precios", rankTipo: "precios", via: "",
       desde: "", hasta: "",  // solo para «rango» (fechas AAAA-MM-DD en la zona del panel)
-      zona: "", resumen: null, serie: null, ranking: [], estrellas: [], cargando: false,
+      zona: "", resumen: null, serie: null, ranking: [], estrellas: [], misiones: null, cargando: false,
     },
     // Diferencia (min) entre la hora de pared de `zona` y UTC en el instante `t`.
     _offsetMin(zona, t) {
@@ -341,13 +358,14 @@ function panel() {
         if (!r) return;
         const q = new URLSearchParams({ desde: r[0].toISOString(), hasta: r[1].toISOString(), zona: D.zona });
         const qs = new URLSearchParams({ desde: q.get("desde"), hasta: q.get("hasta") });
-        const [resumen, serie, ranking, estrellas] = await Promise.all([
+        const [resumen, serie, ranking, estrellas, misiones] = await Promise.all([
           this.api(`/admin/dashboard/resumen?${q}`),
           this.api(`/admin/dashboard/series?${new URLSearchParams({ metrica: D.metrica, granularidad: D.granularidad, desde: q.get("desde"), hasta: q.get("hasta"), zona: D.zona })}`),
           this.api(`/admin/dashboard/rankings?${new URLSearchParams({ tipo: D.rankTipo, desde: q.get("desde"), hasta: q.get("hasta") })}`),
           this.api(`/admin/dashboard/estrellas?${new URLSearchParams({ ...Object.fromEntries(qs), ...(D.via ? { via: D.via } : {}) })}`),
+          this.api("/admin/misiones/resumen?dias=30"),
         ]);
-        Object.assign(D, { resumen, serie, ranking, estrellas });
+        Object.assign(D, { resumen, serie, ranking, estrellas, misiones });
       });
       D.cargando = false;
     },
@@ -781,6 +799,15 @@ function panel() {
         this.avisar("Guardado");
       });
     },
+    async guardarPrioridadCategoria(c) {
+      const v = Number(c.prioridadNueva);
+      if (c.prioridadNueva === undefined || v === Number(c.prioridad_mision)) return;
+      await this.intentar(async () => {
+        await this.api(`/admin/categorias/${c.id}`, { method: "PATCH", body: { prioridad_mision: v } });
+        await this.cargarCategorias();
+        this.avisar("Prioridad guardada");
+      });
+    },
     async borrarCategoria(c) {
       if (!confirm(`¿Borrar la categoría «${c.nombre}»? Sus ${c.productos} productos quedan sin esta categoría.`)) return;
       await this.intentar(async () => {
@@ -1077,6 +1104,10 @@ function panel() {
 
     // --- local
     validarFicha() { return this.accion(() => this.api("/admin/locales/validar", { method: "POST", body: { ids: [this.ficha.id] } }), "Local validado"); },
+    alternarMisiones() {
+      const d = this.ficha.d;
+      return this.accion(() => this.api(`/admin/locales/${this.ficha.id}`, { method: "PATCH", body: { misiones_habilitadas: !d.misiones_habilitadas } }), d.misiones_habilitadas ? "Misiones desactivadas" : "Misiones activadas");
+    },
     quitarValidacion() { return this.accion(() => this.api(`/admin/locales/${this.ficha.id}`, { method: "PATCH", body: { verificado: false } }), "Verificación quitada"); },
     async fusionarFicha(dup, esteEnAquel) {
       const f = this.ficha;

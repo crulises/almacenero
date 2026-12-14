@@ -124,6 +124,22 @@
               <p class="suave" x-show="dash.serie && !dash.serie.puntos.length">Sin datos en el período.</p>
             </div>
 
+            <div class="caja" x-show="dash.misiones">
+              <h3>Misiones <span class="suave" x-text="'últimos ' + (dash.misiones?.dias || 30) + ' días'"></span></h3>
+              <p>
+                Mostradas: <b x-text="dash.misiones?.mostradas"></b> · Pestaña abierta: <b x-text="dash.misiones?.abiertas"></b> ·
+                Cumplidas: <b x-text="dash.misiones?.cumplidas"></b> · «Ahora no»: <b x-text="dash.misiones?.rechazadas"></b> ·
+                «No lo encuentro»: <b x-text="dash.misiones?.no_encontrado"></b>
+              </p>
+              <table x-show="dash.misiones?.por_local.length">
+                <thead><tr><th>Local</th><th>Cumplidas</th><th>Ahora no</th><th>No lo encuentro</th></tr></thead>
+                <template x-for="l in (dash.misiones?.por_local || [])" :key="l.local_id">
+                  <tr><td x-text="l.nombre"></td><td x-text="l.cumplidas"></td><td x-text="l.rechazadas"></td><td x-text="l.no_encontrado"></td></tr>
+                </template>
+              </table>
+              <p class="suave" x-show="dash.misiones && !dash.misiones.por_local.length">Todavía nadie respondió una misión.</p>
+            </div>
+
             <div class="dos">
               <div class="caja">
                 <h3>Ranking de usuarios
@@ -306,6 +322,9 @@
           <select x-model="sec.locales.f.fuente" @change="cargar('locales', true)">
             <option value="">Cualquier origen</option><option value="osm">OpenStreetMap</option><option value="sepa">SEPA</option><option value="manual">Cargado a mano</option>
           </select>
+          <select x-model="sec.locales.f.misiones_habilitadas" @change="cargar('locales', true)">
+            <option value="">Con o sin misiones</option><option value="true">Con misiones</option><option value="false">Sin misiones</option>
+          </select>
           <input type="search" placeholder="Nombre o dirección" x-model="sec.locales.f.q" @input.debounce.400ms="cargar('locales', true)">
           <label><input type="checkbox" x-model="sec.locales.f.sin_precios" @change="cargar('locales', true)"> Solo sin precios</label>
           <select x-model="sec.locales.f.fusionados" @change="cargar('locales', true)">
@@ -348,6 +367,7 @@
                 <td>
                   <template x-if="l.fusionado_en"><span class="badge baja" :title="'Fusionado en ' + l.fusionado_en_nombre" x-text="'fusionado → ' + l.fusionado_en_nombre"></span></template>
                   <template x-if="!l.fusionado_en"><span class="badge" :class="l.verificado ? 'ok' : 'mal'" x-text="l.verificado ? 'verificado' : 'sin verificar'"></span></template>
+                  <span class="badge ok" x-show="l.misiones_habilitadas && !l.fusionado_en" title="Este local acepta misiones">misiones</span>
                 </td>
                 <td class="suave" x-text="l.fuente + (l.creado_por_alias ? ' · ' + l.creado_por_alias : '')"></td>
                 <td><a href="#" @click.prevent="ir('precios', {local_id: l.id})" x-text="l.precios"></a></td>
@@ -853,7 +873,7 @@
           <button class="primario" type="submit">Agregar</button>
         </form>
         <div class="tabla"><table>
-          <thead><tr><th>Nombre</th><th>Productos</th><th>Acontecimientos</th><th></th></tr></thead>
+          <thead><tr><th>Nombre</th><th>Productos</th><th>Acontecimientos</th><th>Prioridad en misiones <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Multiplica el puntaje de las misiones de los productos de esta categoría. 1 = normal, 2 = el doble de prioridad.</span></span></th><th></th></tr></thead>
           <tbody>
             <template x-for="c in categorias" :key="c.id">
               <tr>
@@ -862,6 +882,7 @@
                   <a href="#" @click.prevent="verProductosCategoria(c)" x-text="c.productos" title="Ver los productos"></a>
                 </td>
                 <td x-text="c.acontecimientos"></td>
+                <td><input type="number" min="0.1" max="100" step="0.1" style="width:5rem" :value="c.prioridad_mision" @input="c.prioridadNueva = $event.target.value" @change="guardarPrioridadCategoria(c)"></td>
                 <td>
                   <button @click="abrirAsignar(c)">Asignar productos</button>
                   <button class="primario" @click="renombrarCategoria(c)">Guardar</button>
@@ -869,7 +890,7 @@
                 </td>
               </tr>
             </template>
-            <tr x-show="!categorias.length"><td colspan="4" class="suave">Todavía no hay categorías.</td></tr>
+            <tr x-show="!categorias.length"><td colspan="5" class="suave">Todavía no hay categorías.</td></tr>
           </tbody>
         </table></div>
 
@@ -1249,6 +1270,8 @@
             <div class="filas">
               <button class="primario" x-show="!ficha.d.verificado && !ficha.d.fusionado_en" @click="validarFicha()">Validar local</button>
               <button x-show="ficha.d.verificado && !ficha.d.fusionado_en" @click="quitarValidacion()">Quitar verificación</button>
+              <button x-show="!ficha.d.fusionado_en" :class="ficha.d.misiones_habilitadas ? '' : 'primario'" @click="alternarMisiones()" x-text="ficha.d.misiones_habilitadas ? 'Desactivar misiones' : 'Activar misiones'"></button>
+              <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Misiones: a quien está en este local la app le pide cargar o refrescar los precios que más faltan. Conviene activarlo en supermercados y despensas variadas, donde es probable que el producto esté.</span></span>
               <span class="ayuda" x-data="{a: false}" @click.outside="a = false" @keydown.escape="a = false"><button type="button" class="ayuda-btn" @click="a = !a" aria-label="Ayuda">ⓘ</button><span class="tip" x-show="a" x-cloak>Verificado: un admin confirmó que el local existe y está bien ubicado.</span></span>
             </div>
             <h4 x-show="ficha.d.fuentes.length" class="suave">Vínculos con fuentes del ETL</h4>

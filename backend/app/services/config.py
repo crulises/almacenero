@@ -36,6 +36,23 @@ DEFAULTS: dict[str, Any] = {
     "karma_umbral_restriccion": -15,  # desde acá no puede cargar; sí consultar
     # Cuentas ligables (docs/04-plan-v0.2.md, A): desde este karma la app sugiere ligar a Google.
     "karma_umbral_ligar_cuenta": 3,
+    # Misiones (docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md).
+    "mision_ventana_demanda_dias": 30,  # cuánto se mira atrás para contar quién escaneó
+    "mision_min_personas": 3,  # personas distintas que escanearon para que sea candidato
+    "mision_demanda_karma_min": 0,  # el escaneo de quien tiene menos karma no cuenta
+    "mision_demanda_cuenta_dias": 1,  # ni el de una cuenta creada hace menos de esto
+    "mision_peso_sin_precio": 3,
+    "mision_peso_rojo": 2,
+    "mision_peso_amarillo": 1,
+    "mision_max_por_visita": 3,
+    "mision_reserva_horas": 4,
+    "mision_rechazo_dias": 7,  # lo que rechazaste no vuelve en este tiempo
+    "mision_ausencia_min_reportes": 2,  # «no lo encuentro» de tantas personas esconde la misión
+    "mision_ausencia_dias": 14,
+    "karma_mision_sin_precio": 5,  # bonus por cumplir (se suma a karma_por_carga)
+    "karma_mision_refrescar": 3,
+    "karma_sigue_igual": 1,
+    "mision_karma_max_dia": 20,  # tope diario de karma pagado por misiones
     # Mensajes de error editados desde el panel: {codigo_de_regla: texto} (services/reglas.py).
     "mensajes_reglas": {},
     # Moderador (docs/04 §10-D): karma que gana al aprobarse una sugerencia suya.

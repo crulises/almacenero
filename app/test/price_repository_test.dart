@@ -85,6 +85,39 @@ void main() {
       expect(r.karma, 4);
     });
 
+    test('cargar con misión manda mision_id', () async {
+      await PriceRepository(api: build()).cargar(
+        ean: '7790070411112',
+        localId: 'l1',
+        precio: '10.00',
+        ubicacion: const Ubicacion(lat: 0, lng: 0),
+        misionId: 'm1',
+      );
+      expect(jsonDecode(pedidos.last.body)['mision_id'], 'm1');
+      expect(jsonDecode(pedidos.last.body).containsKey('sigue_igual'), false);
+    });
+
+    test('sigueIgual: sin precio y con sigue_igual', () async {
+      cuerpo = {
+        'precio_id': 'pr2',
+        'karma': 5,
+        'karma_sumado': 1,
+        'mision_cumplida': true,
+      };
+      final r = await PriceRepository(api: build()).sigueIgual(
+        ean: '7790070411112',
+        localId: 'l1',
+        ubicacion: const Ubicacion(lat: -34.6, lng: -58.4, precisionM: 9),
+        misionId: 'm1',
+      );
+      final body = jsonDecode(pedidos.last.body) as Map<String, dynamic>;
+      expect(body.containsKey('precio'), false);
+      expect(body['sigue_igual'], true);
+      expect(body['mision_id'], 'm1');
+      expect(r.karmaSumado, 1);
+      expect(r.misionCumplida, true);
+    });
+
     test('clasifica los errores de carga', () async {
       Future<Object> falla(int status) async {
         estado = (_) => status;

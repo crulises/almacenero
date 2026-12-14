@@ -4,7 +4,7 @@ from typing import Literal
 from uuid import UUID
 
 import asyncpg
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from app.api.v1.admin.filtros_catalogo import FiltrosProductos, construir
@@ -22,6 +22,7 @@ class CategoriaOut(BaseModel):
     nombre: str
     productos: int
     acontecimientos: int
+    prioridad_mision: float = 1.0
 
 
 class CategoriaChicaOut(BaseModel):
@@ -35,6 +36,12 @@ class CategoriasDeProductoIn(BaseModel):
 
 class CategoriaIn(BaseModel):
     nombre: str
+
+
+class CategoriaPatch(BaseModel):
+    nombre: str | None = None
+    # Multiplicador del puntaje de las misiones (1 = normal; 2 = el doble de prioridad).
+    prioridad_mision: float | None = Field(default=None, gt=0, le=100)
 
 
 class ProductoDeCategoriaOut(BaseModel):
@@ -62,11 +69,18 @@ async def crear(
 @router.patch("/categorias/{categoria_id}", response_model=CategoriaOut)
 async def renombrar(
     categoria_id: UUID,
-    body: CategoriaIn,
+    body: CategoriaPatch,
     admin: Usuario = Depends(exigir("categoria.editar")),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> CategoriaOut:
-    r = await categorias.renombrar(pool, admin.id, categoria_id, body.nombre)
+    """Renombra y/o cambia la prioridad para misiones. Solo cambia lo que viene."""
+    if body.nombre is None and body.prioridad_mision is None:
+        raise HTTPException(422, "no hay nada para cambiar")
+    r = None
+    if body.nombre is not None:
+        r = await categorias.renombrar(pool, admin.id, categoria_id, body.nombre)
+    if body.prioridad_mision is not None:
+        r = await categorias.cambiar_prioridad(pool, admin.id, categoria_id, body.prioridad_mision)
     return CategoriaOut(**dict(r))
 
 

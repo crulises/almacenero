@@ -10,6 +10,7 @@ import '../data/user_repository.dart';
 import '../domain/precio.dart';
 import 'escanear_otro.dart';
 import 'frescura.dart';
+import 'mensajes_carga.dart';
 import 'historial_local_screen.dart';
 import 'mapa_precios.dart';
 import 'moderacion.dart';
@@ -163,6 +164,49 @@ class _ProductScreenState extends State<ProductScreen> {
         builder: (_) => HistorialLocalScreen(producto: p, deps: widget.deps),
       ),
     );
+  }
+
+  /// «¿Sigue igual?» solo se ofrece en un local cercano (el servidor tiene la última palabra:
+  /// el geofence real es más chico) y con un precio que ya envejeció.
+  static const _radioSigueIgualM = 500.0;
+  bool _enviandoSigueIgual = false;
+
+  bool _puedeSigueIgual(PrecioVigente p) =>
+      _conUbicacion &&
+      p.frescura != 'verde' &&
+      p.distanciaM != null &&
+      p.distanciaM! <= _radioSigueIgualM;
+
+  /// Repite el precio vigente de ese local: renueva su fecha con un toque.
+  Future<void> _sigueIgual(PrecioVigente p) async {
+    if (_enviandoSigueIgual) return;
+    setState(() => _enviandoSigueIgual = true);
+    final mensajes = ScaffoldMessenger.of(context);
+    try {
+      final ubicacion = await widget.deps.obtenerUbicacion();
+      final r = await widget.deps.sigueIgual(
+        ean: widget.ean,
+        localId: p.localId,
+        ubicacion: ubicacion,
+      );
+      if (!mounted) return;
+      _recargarPrecios();
+      _anotarReciente();
+      mensajes.showSnackBar(
+        SnackBar(
+          content: Text(
+            r.karmaSumado > 0
+                ? 'Gracias, renovamos la fecha del precio · +${r.karmaSumado} karma'
+                : 'Gracias, renovamos la fecha del precio',
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      mensajes.showSnackBar(
+        SnackBar(content: Text(mensajeErrorCargaRapida(e, p.localNombre))),
+      );
+    }
+    if (mounted) setState(() => _enviandoSigueIgual = false);
   }
 
   Future<void> _cargarPrecio(Producto p) async {
@@ -528,6 +572,12 @@ class _ProductScreenState extends State<ProductScreen> {
         ),
       ),
       isThreeLine: true,
+      trailing: _puedeSigueIgual(p)
+          ? TextButton(
+              onPressed: _enviandoSigueIgual ? null : () => _sigueIgual(p),
+              child: const Text('¿Sigue igual?'),
+            )
+          : null,
     );
   }
 
