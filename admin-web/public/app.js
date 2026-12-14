@@ -84,6 +84,9 @@ const DESC_CONFIG = {
   karma_mision_refrescar: "Karma extra por cumplir una misión de refrescar un precio viejo.",
   karma_sigue_igual: "Karma por tocar «Sigue igual» (repetir el precio vigente).",
   mision_karma_max_dia: "Tope de karma por día que pagan las misiones a una persona.",
+  karma_validar: "Karma por confirmar un precio («Sí» en la ficha).",
+  karma_confirmado: "Karma para quien cargó un precio, la primera vez que otra persona lo confirma.",
+  validacion_karma_max_dia: "Tope de karma por día que se gana confirmando precios.",
   mensajes_reglas: "Mensajes de error editados (se cambian en la tabla de abajo).",
 };
 
@@ -94,6 +97,7 @@ const GRUPOS_AJUSTES = [
   { id: "acceso", titulo: "Acceso y límites", claves: ["modo_acceso", "auth_altas_por_hora_ip", "auth_refresh_por_hora_ip", "max_precios_por_hora", "max_precios_por_dia"] },
   { id: "karma", titulo: "Karma", claves: ["karma_por_carga", "karma_primer_precio", "karma_umbral_aviso", "karma_umbral_restriccion", "karma_umbral_ligar_cuenta", "karma_sugerencia_aprobada"] },
   { id: "cuentas", titulo: "Alias y gráfico", claves: ["alias_editable_por_rol", "alias_max_cambios_por_dia", "alias_bloqueados", "grafico_zoom_activo", "grafico_promedios_activo"] },
+  { id: "confirmaciones", titulo: "Confirmaciones", claves: ["karma_validar", "karma_confirmado", "validacion_karma_max_dia"] },
   { id: "misiones", titulo: "Misiones", claves: ["mision_min_personas", "mision_max_por_visita", "mision_reserva_horas", "mision_ventana_demanda_dias", "mision_demanda_karma_min", "mision_demanda_cuenta_dias", "mision_peso_sin_precio", "mision_peso_rojo", "mision_peso_amarillo", "mision_rechazo_dias", "mision_ausencia_min_reportes", "mision_ausencia_dias", "karma_mision_sin_precio", "karma_mision_refrescar", "karma_sigue_igual", "mision_karma_max_dia"] },
   { id: "panel", titulo: "Panel y eventos", claves: ["panel_zona_horaria", "dashboard_activo_dias", "panel_categorias_max_casillas", "eventos_max_filas", "max_lotes_eventos_por_hora", "eventos_export_filas_por_archivo"] },
 ];
