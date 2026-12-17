@@ -280,7 +280,12 @@ Diseño: `docs/superpowers/specs/2026-12-13-validacion-colaborativa-design.md`; 
 `docs/superpowers/plans/2026-12-14-validacion-confirmaciones.md`. Objetivo elegido por el dueño: **dar
 confianza al ver** (antes que frenar precios falsos). «No» pide el precio que se ve.
 
-**Qué probar en el celular** (hacen falta dos cuentas y estar en el local):
+**Con un solo celular:** `make demo-colaborativo` (centrado en tu último local cargado a mano, o `LAT=... LNG=...`)
+deja un súper habilitado a ~45 m con misiones (`sin_precio` y `refrescar`), precios ajenos para «¿Está bien?
+Sí / No» (uno ya confirmado por otra persona) y uno viejo para «Sí» que renueva. Pararse a menos de 150 m de él;
+`make demo-colaborativo-borrar` lo saca todo.
+
+**Qué probar en el celular** (con la demo no hace falta una segunda cuenta; sin ella, hacen falta dos y estar en el local):
 1. Con la cuenta A, cargar un precio. Con la B, en la ficha: «¿Está bien?» → **Sí**. Tiene que aparecer
    «Confirmado por 1 persona».
 2. **No**: escribir otro precio. Pasa a ser el vigente y la cuenta vuelve a cero.

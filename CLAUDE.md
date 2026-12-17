@@ -143,6 +143,9 @@ descripción (al agregar un target, ponele su `## descripción` en la misma lín
   panel web (sección ETL; Doc 4 §10-A).
 - `make demo-historial [EAN=...]` / `make demo-historial-borrar` — 2 locales con 5 años de precios para probar el
   gráfico del historial (corte 24; `supabase/demo_historial.sql`).
+- `make demo-colaborativo [LAT=... LNG=...]` / `make demo-colaborativo-borrar` — para probar **con un solo celular** lo
+  compartido (misiones y confirmaciones, cortes 28 y 29): un súper habilitado a ~45 m, 4 cuentas `demo-col-*` y 7
+  productos listos (`supabase/demo_colaborativo.sql`).
 - `make admin-crear EMAIL=...` — crea/promueve un admin con email y contraseña para el panel
   web (http://localhost:8080; `make admin-web` lo reconstruye).
 - `make apk` — APK debug para probar en un celular de la misma red (apunta a la
