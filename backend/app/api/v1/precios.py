@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.api.v1.productos import es_ean_de_balanza
 from app.auth import CUENTA_FUSIONADA, Usuario
 from app.db import get_pool
-from app.services import config, misiones
+from app.services import config, confirmaciones, misiones
 from app.services.karma import karma_por_carga, sumar_karma
 from app.services.permisos import exigir
 
@@ -23,6 +23,8 @@ class PrecioIn(BaseModel):
     sigue_igual: bool = False
     # Misión que se cumple con esta carga (parte B); si no es de esta persona no da bonus.
     mision_id: UUID | None = None
+    # El «No» de la ficha: el precio que la persona vio mal y está reemplazando.
+    corrige_precio_id: UUID | None = None
     # Dónde está el usuario al cargar (geofence, Doc 1): el celular la informa.
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
@@ -32,7 +34,15 @@ class PrecioIn(BaseModel):
     def _precio_o_sigue_igual(self) -> "PrecioIn":
         if self.sigue_igual == (self.precio is not None):
             raise ValueError("mandá `precio`, o `sigue_igual` sin precio (una cosa o la otra)")
+        if self.sigue_igual and self.corrige_precio_id is not None:
+            raise ValueError("`corrige_precio_id` va con `precio`, no con `sigue_igual`")
         return self
+
+
+PRECIO_CAMBIO = {
+    "codigo": "precio_cambio",
+    "mensaje": "ese precio ya cambió: mirá el nuevo antes de responder",
+}
 
 
 class PrecioCreado(BaseModel):
@@ -110,9 +120,16 @@ async def cargar_precio(
     async with pool.acquire() as conn, conn.transaction():
         # Serializa las cargas del mismo usuario: dos requests a la vez no se cuelan
         # por debajo del tope.
-        estado = await conn.fetchval(
-            "select estado from usuarios where id = $1 for update", user.id
-        )
+        votando = body.sigue_igual or body.corrige_precio_id is not None
+        abrio = None
+        if votando:
+            producto = await conn.fetchval(
+                "select id from productos_canonicos where ean = $1", body.ean
+            )
+            previo = await confirmaciones.estado(conn, producto, body.local_id, user.id)
+            abrio = previo and previo["abrio"]
+        await confirmaciones.bloquear_usuarios(conn, user.id, abrio)
+        estado = await conn.fetchval("select estado from usuarios where id = $1", user.id)
         if estado == "fusionada":
             # Un reclamo del admin pasó entre `current_user` y este lock: la cuenta ya no se usa.
             raise HTTPException(status_code=403, detail=CUENTA_FUSIONADA)
@@ -142,7 +159,7 @@ async def cargar_precio(
             # «Sigue igual»: se repite el último precio del producto en este local.
             valor = await conn.fetchval(
                 "select precio from precios where producto_canonico_id = $1 and local_id = $2 "
-                "order by fecha desc, created_at desc limit 1",
+                "order by fecha desc, created_at desc, id desc limit 1",
                 producto_id,
                 body.local_id,
             )
@@ -196,6 +213,17 @@ async def cargar_precio(
             "select exists (select 1 from precios where producto_canonico_id = $1)", producto_id
         )
 
+        # Voto sobre el precio previo: repetirlo lo confirma; otro valor lo desmiente.
+        if votando:
+            previo = await confirmaciones.estado(conn, producto_id, body.local_id, user.id)
+            if body.corrige_precio_id is not None and (
+                previo is None or previo["precio_id"] != body.corrige_precio_id
+            ):
+                raise HTTPException(409, detail=PRECIO_CAMBIO)
+            if previo is not None:
+                resultado = "ok" if previo["precio"] == valor else "mal"
+                await confirmaciones.anotar(conn, producto_id, body.local_id, user.id, resultado)
+
         precio_id = await conn.fetchval(
             """
             insert into precios (producto_canonico_id, local_id, precio, user_id)
@@ -241,4 +269,89 @@ async def cargar_precio(
         karma_sumado=sumado,
         primer_precio=primero,
         mision_cumplida=cumplida,
+    )
+
+
+class ConfirmarIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    precision_m: float | None = Field(default=None, ge=0)
+
+
+class Confirmado(BaseModel):
+    karma: int
+    karma_sumado: int
+    confirmaciones: int
+    renovado: bool  # el precio estaba viejo y se guardó de nuevo con la fecha de hoy
+
+
+@router.post("/precios/{precio_id}/confirmar", response_model=Confirmado)
+async def confirmar_precio(
+    precio_id: UUID,
+    body: ConfirmarIn,
+    user: Usuario = Depends(exigir("precio.cargar")),
+    pool: asyncpg.Pool = Depends(get_pool),
+) -> Confirmado:
+    """El «Sí» de la ficha: el precio vigente está bien. Si ya envejeció, además lo renueva."""
+    async with pool.acquire() as conn, conn.transaction():
+        fila = await conn.fetchrow(
+            """
+            select p.producto_canonico_id as producto_id, p.local_id, pc.ean,
+                   st_distance(l.ubicacion, st_makepoint($2::float8, $3::float8)::geography)
+                       as distancia_m
+            from precios p
+            join locales l on l.id = p.local_id and l.fusionado_en is null
+            join productos_canonicos pc on pc.id = p.producto_canonico_id
+            where p.id = $1
+            """,
+            precio_id,
+            body.lng,
+            body.lat,
+        )
+        if fila is None:
+            raise HTTPException(404, "precio no encontrado")
+        producto_id, local_id = fila["producto_id"], fila["local_id"]
+        previo = await confirmaciones.estado(conn, producto_id, local_id, user.id)
+        await confirmaciones.bloquear_usuarios(conn, user.id, previo["abrio"])
+        usuario = await conn.fetchrow("select estado, karma from usuarios where id = $1", user.id)
+        if usuario["estado"] == "fusionada":
+            raise HTTPException(status_code=403, detail=CUENTA_FUSIONADA)
+        await _exigir_cerca(conn, fila["distancia_m"], body.precision_m)
+        # El mismo lock que la carga: nadie cambia el precio mientras se vota.
+        await conn.execute("select pg_advisory_xact_lock(hashtextextended($1, 0))", fila["ean"])
+        actual = await confirmaciones.estado(conn, producto_id, local_id, user.id)
+        if actual["precio_id"] != precio_id:
+            raise HTTPException(409, detail=PRECIO_CAMBIO)
+        if actual["es_mio"]:
+            raise HTTPException(
+                422,
+                detail={"codigo": "precio_propio", "mensaje": "ese precio lo cargaste vos"},
+            )
+        karma, sumado, renovado = usuario["karma"], 0, False
+        if not actual["ya_voto"]:
+            viejo = actual["edad_dias"] > int(await config.leer(conn, "umbral_verde_dias"))
+            if viejo:
+                await _exigir_bajo_limite(conn, user.id)
+            pago = await confirmaciones.karma_de_confirmar(
+                conn, user.id, "karma_sigue_igual" if viejo else "karma_validar"
+            )
+            if await confirmaciones.anotar(conn, producto_id, local_id, user.id, "ok"):
+                sumado = pago
+            if viejo:
+                await conn.execute(
+                    "insert into precios (producto_canonico_id, local_id, precio, user_id) "
+                    "values ($1, $2, $3, $4)",
+                    producto_id,
+                    local_id,
+                    actual["precio"],
+                    user.id,
+                )
+                renovado = True
+            karma = await sumar_karma(conn, user.id, sumado)
+        final = await confirmaciones.estado(conn, producto_id, local_id, user.id)
+    return Confirmado(
+        karma=karma,
+        karma_sumado=sumado,
+        confirmaciones=final["confirmaciones"],
+        renovado=renovado,
     )

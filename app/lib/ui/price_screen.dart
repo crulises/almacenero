@@ -18,6 +18,7 @@ class PriceScreen extends StatefulWidget {
     required this.deps,
     this.localId,
     this.misionId,
+    this.corrigePrecioId,
   });
 
   final Producto producto;
@@ -28,6 +29,9 @@ class PriceScreen extends StatefulWidget {
 
   /// La misión que cumple esta carga (suma su bonus de karma).
   final String? misionId;
+
+  /// El «No» de la ficha: el precio que esta carga reemplaza (junto con [localId]).
+  final String? corrigePrecioId;
 
   @override
   State<PriceScreen> createState() => _PriceScreenState();
@@ -139,7 +143,17 @@ class _PriceScreenState extends State<PriceScreen> {
         (Object _) => _ubicacion!,
       );
       final misionId = widget.misionId;
-      final resultado = misionId == null
+      final corrige = widget.corrigePrecioId;
+      // Si cambió de local en la pantalla, ya no está corrigiendo aquel precio.
+      final resultado = corrige != null && local.id == widget.localId
+          ? await widget.deps.corregirPrecio(
+              ean: widget.producto.ean,
+              localId: local.id,
+              precio: precio,
+              ubicacion: ubicacion,
+              corrigePrecioId: corrige,
+            )
+          : misionId == null
           ? await widget.deps.cargarPrecio(
               ean: widget.producto.ean,
               localId: local.id,
@@ -172,6 +186,8 @@ class _PriceScreenState extends State<PriceScreen> {
           CargaError.limite => 'Cargaste muchos precios seguidos. Esperá un rato y probá de nuevo.',
           CargaError.cuentaRestringida => mensajeRestringido(),
           CargaError.cuentaBaja => mensajeBaja,
+          CargaError.precioCambio =>
+            'Ese precio ya cambió. Volvé a la ficha para ver el nuevo.',
           CargaError.otro => 'No pudimos cargar el precio. Probá de nuevo.',
         };
       });

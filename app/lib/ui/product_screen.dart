@@ -171,11 +171,13 @@ class _ProductScreenState extends State<ProductScreen> {
   static const _radioSigueIgualM = 500.0;
   bool _enviandoSigueIgual = false;
 
-  bool _puedeSigueIgual(PrecioVigente p) =>
+  bool _estaCerca(PrecioVigente p) =>
       _conUbicacion &&
-      p.frescura != 'verde' &&
       p.distanciaM != null &&
       p.distanciaM! <= _radioSigueIgualM;
+
+  bool _puedeSigueIgual(PrecioVigente p) =>
+      p.frescura != 'verde' && _estaCerca(p);
 
   /// Repite el precio vigente de ese local: renueva su fecha con un toque.
   Future<void> _sigueIgual(PrecioVigente p) async {
@@ -209,10 +211,58 @@ class _ProductScreenState extends State<ProductScreen> {
     if (mounted) setState(() => _enviandoSigueIgual = false);
   }
 
-  Future<void> _cargarPrecio(Producto p) async {
+  bool _puedeVotar(PrecioVigente p) =>
+      p.precioId != null && !p.esMio && !p.yaVoto && _estaCerca(p);
+
+  Future<void> _confirmar(PrecioVigente p) async {
+    if (_enviandoSigueIgual) return;
+    setState(() => _enviandoSigueIgual = true);
+    final mensajes = ScaffoldMessenger.of(context);
+    try {
+      final ubicacion = await widget.deps.obtenerUbicacion();
+      final karma = await widget.deps.confirmarPrecio(
+        precioId: p.precioId!,
+        ubicacion: ubicacion,
+      );
+      if (!mounted) return;
+      _recargarPrecios();
+      _anotarReciente();
+      mensajes.showSnackBar(
+        SnackBar(
+          content: Text(
+            karma > 0
+                ? 'Gracias por confirmarlo · +$karma karma'
+                : 'Gracias por confirmarlo',
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      mensajes.showSnackBar(
+        SnackBar(content: Text(mensajeErrorCargaRapida(e, p.localNombre))),
+      );
+      if (mounted && clasificarErrorCarga(e) == CargaError.precioCambio) {
+        _recargarPrecios();
+      }
+    }
+    if (mounted) setState(() => _enviandoSigueIgual = false);
+  }
+
+  /// El «No»: la carga de siempre, con ese local elegido y reemplazando ese precio.
+  Future<void> _corregir(PrecioVigente p) async {
+    final producto = await _producto;
+    if (!mounted) return;
+    await _cargarPrecio(producto, corrige: p);
+  }
+
+  Future<void> _cargarPrecio(Producto p, {PrecioVigente? corrige}) async {
     final cargado = await Navigator.of(context).push<PrecioCargado>(
       MaterialPageRoute<PrecioCargado>(
-        builder: (_) => PriceScreen(producto: p, deps: widget.deps),
+        builder: (_) => PriceScreen(
+          producto: p,
+          deps: widget.deps,
+          localId: corrige?.localId,
+          corrigePrecioId: corrige?.precioId,
+        ),
       ),
     );
     if (!mounted) return;
@@ -529,7 +579,7 @@ class _ProductScreenState extends State<ProductScreen> {
     required bool masBarato,
   }) {
     final color = colorFrescura(p);
-    return ListTile(
+    final fila = ListTile(
       key: _clavesLista.putIfAbsent(p.localId, GlobalKey.new),
       contentPadding: EdgeInsets.zero,
       selected: p.localId == _seleccionado,
@@ -568,16 +618,45 @@ class _ProductScreenState extends State<ProductScreen> {
               style: TextStyle(color: color, fontWeight: FontWeight.bold),
             ),
             TextSpan(text: ' · ${formatearFecha(p.fecha, ahora: ahora)}'),
+            // Sin confirmaciones no se dice nada: serían casi todos.
+            if (p.confirmaciones > 0)
+              TextSpan(
+                text:
+                    '\n✓ Confirmado por ${p.confirmaciones} '
+                    '${p.confirmaciones == 1 ? 'persona' : 'personas'}',
+              ),
           ],
         ),
       ),
       isThreeLine: true,
-      trailing: _puedeSigueIgual(p)
+      trailing: _puedeSigueIgual(p) && !_puedeVotar(p)
           ? TextButton(
               onPressed: _enviandoSigueIgual ? null : () => _sigueIgual(p),
               child: const Text('¿Sigue igual?'),
             )
           : null,
+    );
+    if (!_puedeVotar(p)) return fila;
+    return Column(
+      children: [
+        fila,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              const Expanded(child: Text('¿Está bien?')),
+              TextButton(
+                onPressed: _enviandoSigueIgual ? null : () => _confirmar(p),
+                child: const Text('Sí'),
+              ),
+              TextButton(
+                onPressed: _enviandoSigueIgual ? null : () => _corregir(p),
+                child: const Text('No'),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

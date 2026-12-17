@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.auth import Usuario, current_user
 from app.db import get_pool
-from app.services import acontecimientos, config
+from app.services import acontecimientos, config, confirmaciones
 from app.services.frescura import clasificar
 
 router = APIRouter(tags=["productos"])
@@ -49,6 +49,11 @@ class PrecioVigenteOut(BaseModel):
     distancia_m: float | None = None
     frescura: str  # verde | amarillo | rojo
     vencido: bool  # más viejo que la ventana de frescura
+    precio_id: UUID
+    # Respaldo del valor vigente (parte C): otras personas que lo cargaron o confirmaron.
+    confirmaciones: int = 0
+    es_mio: bool = False
+    ya_voto: bool = False
 
 
 def es_ean_de_balanza(ean: str) -> bool:
@@ -189,7 +194,7 @@ async def precios_vigentes(
     lng: float | None = Query(None, ge=-180, le=180),
     radio_m: int | None = Query(None, gt=0),
     referencia: bool = Query(False),
-    _: Usuario = Depends(current_user),
+    user: Usuario = Depends(current_user),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> list[PrecioVigenteOut]:
     """El último precio de cada local, del más barato al más caro.
@@ -220,6 +225,7 @@ async def precios_vigentes(
         select * from (
           select distinct on (p.local_id)
                  p.local_id, l.nombre as local_nombre, l.verificado as local_verificado,
+                 p.id as precio_id, pc.id as producto_id,
                  st_y(l.ubicacion::geometry) as lat, st_x(l.ubicacion::geometry) as lng,
                  p.precio, p.fecha, (current_date - p.fecha::date) as edad_dias,
                  case when $2::float8 is null then null
@@ -230,7 +236,7 @@ async def precios_vigentes(
           join productos_canonicos pc on pc.id = p.producto_canonico_id
           join locales l on l.id = p.local_id
           where pc.ean = $1
-          order by p.local_id, p.fecha desc
+          order by p.local_id, p.fecha desc, p.created_at desc, p.id desc
         ) v
         where $4::float8 is null or v.distancia_m <= $4::float8
         """,
@@ -242,9 +248,19 @@ async def precios_vigentes(
     verde = int(await config.leer(pool, "umbral_verde_dias"))
     amarillo = int(await config.leer(pool, "umbral_amarillo_dias"))
     ventana = int(await config.leer(pool, "ventana_frescura_dias"))
+    respaldo = (
+        await confirmaciones.por_local(
+            pool, rows[0]["producto_id"], [r["local_id"] for r in rows], user.id
+        )
+        if rows
+        else {}
+    )
     vigentes = [
         PrecioVigenteOut(
-            **dict(r),
+            **{k: v for k, v in r.items() if k != "producto_id"},
+            confirmaciones=respaldo[r["local_id"]]["confirmaciones"],
+            es_mio=respaldo[r["local_id"]]["es_mio"],
+            ya_voto=respaldo[r["local_id"]]["ya_voto"],
             frescura=clasificar(r["edad_dias"], verde, amarillo),
             vencido=r["edad_dias"] > ventana,
         )

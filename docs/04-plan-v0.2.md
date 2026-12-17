@@ -274,6 +274,27 @@ pedirle más adelante.
   revisaron leyendo el código, hay que mirarlas tras `make admin-web`.
 - Sin push, sin aviso con la app cerrada, sin gamificación (0.3/0.4). iOS fuera de alcance.
 
+## Corte 29 — Parte C, primer corte: confirmaciones de precios (2026-12-14, falta probarlo en el celular)
+
+Diseño: `docs/superpowers/specs/2026-12-13-validacion-colaborativa-design.md`; plan:
+`docs/superpowers/plans/2026-12-14-validacion-confirmaciones.md`. Objetivo elegido por el dueño: **dar
+confianza al ver** (antes que frenar precios falsos). «No» pide el precio que se ve.
+
+**Con un solo celular:** `make demo-colaborativo` (centrado en tu último local cargado a mano, o `LAT=... LNG=...`)
+deja un súper habilitado a ~45 m con misiones (`sin_precio` y `refrescar`), precios ajenos para «¿Está bien?
+Sí / No» (uno ya confirmado por otra persona) y uno viejo para «Sí» que renueva. Pararse a menos de 150 m de él;
+`make demo-colaborativo-borrar` lo saca todo.
+
+**Qué probar en el celular** (con la demo no hace falta una segunda cuenta; sin ella, hacen falta dos y estar en el local):
+1. Con la cuenta A, cargar un precio. Con la B, en la ficha: «¿Está bien?» → **Sí**. Tiene que aparecer
+   «Confirmado por 1 persona».
+2. **No**: escribir otro precio. Pasa a ser el vigente y la cuenta vuelve a cero.
+3. Sobre un precio propio no aparecen los botones.
+
+**Queda para el segundo corte de C:** aviso por desvío al cargar, cola de validación, misiones `validar`,
+penalización por karma y retener el karma hasta la confirmación. Tener en cuenta: las cuentas del **mismo
+celular** no suman, así que no sirve probarlo alternando cuentas en un solo teléfono.
+
 ## Reglas que ya están decididas (de `docs/10-roadmap.md`)
 
 1. La app es **guía, no tracker financiero**: sin «lo compré», sin ahorro acumulado.

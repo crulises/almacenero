@@ -116,7 +116,21 @@ class PrecioVigente {
     required this.frescura,
     required this.vencido,
     this.distanciaM,
+    this.precioId,
+    this.confirmaciones = 0,
+    this.esMio = false,
+    this.yaVoto = false,
   });
+
+  /// El precio vigente, para confirmarlo o corregirlo (no viene en lo guardado en el celular).
+  final String? precioId;
+
+  /// Otras personas que lo cargaron o confirmaron.
+  final int confirmaciones;
+
+  /// Lo cargaste vos: no hay nada que confirmar.
+  final bool esMio;
+  final bool yaVoto;
 
   final String localId;
   final String localNombre;
@@ -150,6 +164,10 @@ class PrecioVigente {
     frescura: json['frescura'] as String,
     vencido: json['vencido'] as bool? ?? false,
     distanciaM: (json['distancia_m'] as num?)?.toDouble(),
+    precioId: json['precio_id'] as String?,
+    confirmaciones: json['confirmaciones'] as int? ?? 0,
+    esMio: json['es_mio'] as bool? ?? false,
+    yaVoto: json['ya_voto'] as bool? ?? false,
   );
 
   /// Para guardarlo en el celular (Recientes): mismas claves que manda el backend.
@@ -187,12 +205,16 @@ enum CargaError {
 
   /// La cuenta fue dada de baja.
   cuentaBaja,
+
+  /// Mientras la persona respondía, alguien cargó otro precio.
+  precioCambio,
   otro,
 }
 
 CargaError clasificarErrorCarga(Object error) {
   if (error is ApiException) {
     if (error.statusCode == 404) return CargaError.noEncontrado;
+    if (error.statusCode == 409) return CargaError.precioCambio;
     if (error.statusCode == 422) return CargaError.precioInvalido;
     if (error.isRateLimited) return CargaError.limite;
     if (error.statusCode == 403) {
@@ -233,11 +255,13 @@ class PriceRepository {
     required String precio,
     required Ubicacion ubicacion,
     String? misionId,
+    String? corrigePrecioId,
   }) async => PrecioCargado.fromJson(
     await _api.post('/precios', {
       'ean': ean,
       'local_id': localId,
       'precio': precio,
+      'corrige_precio_id': ?corrigePrecioId,
       // Dónde está el usuario: el backend valida que esté cerca del local.
       'lat': ubicacion.lat,
       'lng': ubicacion.lng,
@@ -264,6 +288,18 @@ class PriceRepository {
       'mision_id': ?misionId,
     }),
   );
+
+  /// El «Sí» de la ficha: el precio vigente está bien. Devuelve el karma sumado.
+  Future<int> confirmar({
+    required String precioId,
+    required Ubicacion ubicacion,
+  }) async =>
+      (await _api.post('/precios/$precioId/confirmar', {
+            'lat': ubicacion.lat,
+            'lng': ubicacion.lng,
+            'precision_m': ubicacion.precisionM,
+          }))['karma_sumado']
+          as int;
 
   /// Precios cargados de un producto, el más nuevo primero.
   Future<List<PrecioHistorial>> historial(String ean) async => [
