@@ -53,6 +53,10 @@ DEFAULTS: dict[str, Any] = {
     "karma_mision_refrescar": 3,
     "karma_sigue_igual": 1,
     "mision_karma_max_dia": 20,  # tope diario de karma pagado por misiones
+    # Confirmaciones (parte C): a quien confirma, a quien cargó (primera vez) y tope diario.
+    "karma_validar": 1,
+    "karma_confirmado": 1,
+    "validacion_karma_max_dia": 10,
     # Mensajes de error editados desde el panel: {codigo_de_regla: texto} (services/reglas.py).
     "mensajes_reglas": {},
     # Moderador (docs/04 §10-D): karma que gana al aprobarse una sugerencia suya.

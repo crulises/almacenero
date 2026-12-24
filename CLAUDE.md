@@ -36,6 +36,8 @@ Además:
   de archivos a tablas editables desde el panel; la base es la fuente de verdad (resumen en Doc 2).
 - `docs/superpowers/specs/2026-12-08-precios-por-refrescar-design.md` — corte 28 (0.2.x, parte B): misiones por refrescar en el
   local, «sigue igual» y su panel (resumen en Doc 2, «Misiones»).
+- `docs/superpowers/specs/2026-12-13-validacion-colaborativa-design.md` — corte 29 (0.2.x, parte C, primer corte):
+  confirmaciones de precios («¿Está bien? Sí / No» y «Confirmado por N», resumen en Doc 2).
 - `docs/03-problemas-soluciones.md` — cómo armar el entorno desde cero y los
   problemas ya vividos (con su solución). **Leelo antes de debuggear un problema
   de entorno, de build o de auth**, y agregale lo nuevo que aparezca (formato
@@ -141,6 +143,9 @@ descripción (al agregar un target, ponele su `## descripción` en la misma lín
   panel web (sección ETL; Doc 4 §10-A).
 - `make demo-historial [EAN=...]` / `make demo-historial-borrar` — 2 locales con 5 años de precios para probar el
   gráfico del historial (corte 24; `supabase/demo_historial.sql`).
+- `make demo-colaborativo [LAT=... LNG=...]` / `make demo-colaborativo-borrar` — para probar **con un solo celular** lo
+  compartido (misiones y confirmaciones, cortes 28 y 29): un súper habilitado a ~45 m, 4 cuentas `demo-col-*` y 7
+  productos listos (`supabase/demo_colaborativo.sql`).
 - `make admin-crear EMAIL=...` — crea/promueve un admin con email y contraseña para el panel
   web (http://localhost:8080; `make admin-web` lo reconstruye).
 - `make apk` — APK debug para probar en un celular de la misma red (apunta a la

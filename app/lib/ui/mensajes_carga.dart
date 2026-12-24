@@ -14,6 +14,7 @@ String mensajeErrorCargaRapida(Object e, String local) =>
       CargaError.limite => 'Hiciste muchas cargas seguidas. Esperá un rato.',
       CargaError.cuentaRestringida => mensajeRestringido(),
       CargaError.cuentaBaja => mensajeBaja,
+      CargaError.precioCambio => _delServidor(e) ?? 'Ese precio ya cambió.',
       // 422: el servidor explica qué pasó («ese precio es reciente», «no hay precio para repetir»).
       CargaError.precioInvalido =>
         _delServidor(e) ?? 'No pudimos guardarlo. Probá de nuevo.',

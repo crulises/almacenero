@@ -74,6 +74,16 @@ kilo/litro y comparar productos de distinto tamaño.
   En el interior el índice nacional es poco confiable; mejor pedir precio fresco
   que estimar.
 
+### Confirmaciones de precios (corte 29)
+
+- En la ficha, cada precio por local puede mostrar **«Confirmado por N personas»**. Sin confirmaciones no se
+  dice nada: con pocos usuarios serían casi todos y marcarlos restaría confianza.
+- Estando en el local, sobre un precio ajeno: **«¿Está bien?» Sí / No**. «Sí» confirma (y si ya envejeció, lo
+  renueva). «No» pide el precio que la persona ve, que pasa a ser el vigente; el anterior queda en el
+  historial. Nadie pierde karma por un «No».
+- Cuenta como respaldo que otra persona cargue el mismo valor. No cuentan quien lo cargó, las cuentas
+  restringidas ni las del mismo celular que quien lo cargó. Si el valor cambia, la cuenta vuelve a cero.
+
 ### Misiones por refrescar (corte 28)
 
 - A quien está en un **supermercado o despensa habilitado** la app puede pedirle cargar o refrescar lo que
