@@ -295,6 +295,25 @@ Sí / No» (uno ya confirmado por otra persona) y uno viejo para «Sí» que ren
 penalización por karma y retener el karma hasta la confirmación. Tener en cuenta: las cuentas del **mismo
 celular** no suman, así que no sirve probarlo alternando cuentas en un solo teléfono.
 
+## Corte 30 — Parte C: aviso por desvío (2026-12-24, falta probarlo en el celular)
+
+Al cargar un precio que se aleja mucho de lo cargado en ese local, el servidor responde 422
+`precio_desviado` sin guardar y la app pregunta «¿Está bien $X?» mostrando el último: **Corregir** o
+**Sí, guardar** (reenvía con `confirmar_desvio`). Vale para la carga común, la de una misión y el «No» de la
+ficha; no para «Sí» ni «Sigue igual», que repiten el valor vigente.
+
+Criterio, editable en el panel (Ajustes › Aviso por desvío):
+
+- `desvio_modo` = `porcentaje` (por defecto): distancia al **último** precio del local mayor que
+  `desvio_porcentaje` (50).
+- `desvio_modo` = `desviaciones`: distancia al **promedio** de los últimos 10 mayor que
+  `desvio_desviaciones` (3) desviaciones estándar. Con menos de 3 precios o todos iguales, rige el porcentaje.
+  Ojo: un historial muy estable hace que un remarque chico ya pregunte.
+- Umbral 0 = sin aviso. Sin precio previo no se pregunta.
+
+Sin hacer (de «Parte C — desvío de precios»): marcar la carga forzada y priorizarla en una cola, castigo de
+karma, umbral por categoría, frenar el ensayo del límite.
+
 ## Reglas que ya están decididas (de `docs/10-roadmap.md`)
 
 1. La app es **guía, no tracker financiero**: sin «lo compré», sin ahorro acumulado.

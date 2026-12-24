@@ -436,6 +436,13 @@ en `validaciones` (`ok` / `mal`, uno por persona y precio), con borrado en casca
 - Como confirmar puede pagarle karma a otra cuenta, las filas de `usuarios` se bloquean en orden de id.
 - Parámetros: `karma_validar`, `karma_confirmado`, `validacion_karma_max_dia`.
 
+### Aviso por desvío (corte 30)
+
+`POST /v1/precios` puede responder 422 `{codigo: "precio_desviado", anterior}` sin guardar; el cliente
+pregunta y reenvía con `confirmar_desvio: true`. El criterio (`services/desvio.py`) sale de `config`:
+`desvio_modo`, `desvio_porcentaje`, `desvio_desviaciones` (detalle en Doc 4, corte 30). Un cliente viejo no
+conoce el código y muestra «precio inválido»: hay que actualizar la app junto con el backend.
+
 ## Versionado de releases
 
 El esquema de versiones cambió: la 0.0.1 fue una compilación vieja y **ya no está vigente**; el próximo

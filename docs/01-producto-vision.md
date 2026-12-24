@@ -84,6 +84,12 @@ kilo/litro y comparar productos de distinto tamaño.
 - Cuenta como respaldo que otra persona cargue el mismo valor. No cuentan quien lo cargó, las cuentas
   restringidas ni las del mismo celular que quien lo cargó. Si el valor cambia, la cuenta vuelve a cero.
 
+### Aviso por desvío (corte 30)
+
+- Si el precio que se está cargando se aleja mucho de lo cargado en ese local (un cero de más), la app
+  pregunta **«¿Está bien?»** mostrando el último, antes de guardar. No prohíbe: quien lo vio en la góndola
+  puede guardarlo igual. Desde qué diferencia pregunta lo define el admin (porcentaje o desviaciones estándar).
+
 ### Misiones por refrescar (corte 28)
 
 - A quien está en un **supermercado o despensa habilitado** la app puede pedirle cargar o refrescar lo que

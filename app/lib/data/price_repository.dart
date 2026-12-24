@@ -208,6 +208,9 @@ enum CargaError {
 
   /// Mientras la persona respondía, alguien cargó otro precio.
   precioCambio,
+
+  /// Se aleja mucho del último del local: preguntar antes de guardar.
+  desvio,
   otro,
 }
 
@@ -215,6 +218,9 @@ CargaError clasificarErrorCarga(Object error) {
   if (error is ApiException) {
     if (error.statusCode == 404) return CargaError.noEncontrado;
     if (error.statusCode == 409) return CargaError.precioCambio;
+    if (error.statusCode == 422 && _codigo(error) == 'precio_desviado') {
+      return CargaError.desvio;
+    }
     if (error.statusCode == 422) return CargaError.precioInvalido;
     if (error.isRateLimited) return CargaError.limite;
     if (error.statusCode == 403) {
@@ -256,12 +262,14 @@ class PriceRepository {
     required Ubicacion ubicacion,
     String? misionId,
     String? corrigePrecioId,
+    bool confirmarDesvio = false,
   }) async => PrecioCargado.fromJson(
     await _api.post('/precios', {
       'ean': ean,
       'local_id': localId,
       'precio': precio,
       'corrige_precio_id': ?corrigePrecioId,
+      if (confirmarDesvio) 'confirmar_desvio': true,
       // Dónde está el usuario: el backend valida que esté cerca del local.
       'lat': ubicacion.lat,
       'lng': ubicacion.lng,

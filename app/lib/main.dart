@@ -116,6 +116,23 @@ void main() {
         crearLocal: LocalRepository(api: authed).crear,
         cargarPrecio: precios.cargar,
         confirmarPrecio: precios.confirmar,
+        cargarPrecioDesviado:
+            ({
+              required ean,
+              required localId,
+              required precio,
+              required ubicacion,
+              misionId,
+              corrigePrecioId,
+            }) => precios.cargar(
+              ean: ean,
+              localId: localId,
+              precio: precio,
+              ubicacion: ubicacion,
+              misionId: misionId,
+              corrigePrecioId: corrigePrecioId,
+              confirmarDesvio: true,
+            ),
         corregirPrecio:
             ({
               required ean,

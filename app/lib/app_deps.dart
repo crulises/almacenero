@@ -89,6 +89,15 @@ Future<PrecioCargado> _sinCorregir({
   required String corrigePrecioId,
 }) async => const PrecioCargado(precioId: '-', karma: 0);
 
+Future<PrecioCargado> _sinDesviado({
+  required String ean,
+  required String localId,
+  required String precio,
+  required Ubicacion ubicacion,
+  String? misionId,
+  String? corrigePrecioId,
+}) async => const PrecioCargado(precioId: '-', karma: 0);
+
 Widget _escaner() => const ScanScreen();
 
 class AppDeps {
@@ -105,6 +114,7 @@ class AppDeps {
     this.cargarPrecioDeMision = _sinPrecio,
     this.confirmarPrecio = _sinConfirmar,
     this.corregirPrecio = _sinCorregir,
+    this.cargarPrecioDesviado = _sinDesviado,
     this.leerRecientes = _sinRecientes,
     this.guardarReciente = _sinGuardar,
     this.refrescarReciente = _sinRefrescar,
@@ -261,6 +271,17 @@ class AppDeps {
     required String corrigePrecioId,
   })
   corregirPrecio;
+
+  /// La carga que la persona confirmó tras el aviso por desvío.
+  final Future<PrecioCargado> Function({
+    required String ean,
+    required String localId,
+    required String precio,
+    required Ubicacion ubicacion,
+    String? misionId,
+    String? corrigePrecioId,
+  })
+  cargarPrecioDesviado;
 
   /// Historial del producto en la pantalla «historial por local» (corte 22): los locales
   /// entre los que elegir y los precios de uno.

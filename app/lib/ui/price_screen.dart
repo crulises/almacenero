@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_deps.dart';
+import '../data/api_client.dart';
 import '../data/local_repository.dart';
 import '../data/location_service.dart';
 import '../data/price_repository.dart';
@@ -123,7 +124,30 @@ class _PriceScreenState extends State<PriceScreen> {
     if (!l.verificado) 'sin verificar',
   ].join(' · ');
 
-  Future<void> _enviar(Local local) async {
+  Future<bool> _confirmarDesvio(String precio, String anterior) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('¿Está bien ${formatearPrecio(precio)}?'),
+          content: Text(
+            'El último precio cargado en este local fue '
+            '${formatearPrecio(anterior)}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Corregir'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sí, guardar'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _enviar(Local local, {bool desvioVisto = false}) async {
     final precio = parsearPrecio(_precioController.text);
     if (precio == null) {
       setState(() {
@@ -144,14 +168,24 @@ class _PriceScreenState extends State<PriceScreen> {
       );
       final misionId = widget.misionId;
       final corrige = widget.corrigePrecioId;
-      // Si cambió de local en la pantalla, ya no está corrigiendo aquel precio.
-      final resultado = corrige != null && local.id == widget.localId
+      // Si cambió de local, ya no está corrigiendo aquel precio.
+      final corrigiendo = local.id == widget.localId ? corrige : null;
+      final resultado = desvioVisto
+          ? await widget.deps.cargarPrecioDesviado(
+              ean: widget.producto.ean,
+              localId: local.id,
+              precio: precio,
+              ubicacion: ubicacion,
+              misionId: misionId,
+              corrigePrecioId: corrigiendo,
+            )
+          : corrigiendo != null
           ? await widget.deps.corregirPrecio(
               ean: widget.producto.ean,
               localId: local.id,
               precio: precio,
               ubicacion: ubicacion,
-              corrigePrecioId: corrige,
+              corrigePrecioId: corrigiendo,
             )
           : misionId == null
           ? await widget.deps.cargarPrecio(
@@ -171,6 +205,18 @@ class _PriceScreenState extends State<PriceScreen> {
       Navigator.of(context).pop(resultado);
     } on Object catch (e) {
       if (!mounted) return;
+      if (clasificarErrorCarga(e) == CargaError.desvio && !desvioVisto) {
+        final anterior = (e as ApiException).detail as Map;
+        // Sin spinner detrás del diálogo: todavía no se está enviando nada.
+        setState(() => _enviando = false);
+        final guardar = await _confirmarDesvio(
+          precio,
+          anterior['anterior'] as String,
+        );
+        if (!mounted) return;
+        if (guardar) await _enviar(local, desvioVisto: true);
+        return;
+      }
       setState(() {
         _enviando = false;
         _errorEnvio = switch (clasificarErrorCarga(e)) {
@@ -186,6 +232,7 @@ class _PriceScreenState extends State<PriceScreen> {
           CargaError.limite => 'Cargaste muchos precios seguidos. Esperá un rato y probá de nuevo.',
           CargaError.cuentaRestringida => mensajeRestringido(),
           CargaError.cuentaBaja => mensajeBaja,
+          CargaError.desvio => 'Revisá el precio y probá de nuevo.',
           CargaError.precioCambio =>
             'Ese precio ya cambió. Volvé a la ficha para ver el nuevo.',
           CargaError.otro => 'No pudimos cargar el precio. Probá de nuevo.',
