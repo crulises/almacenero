@@ -54,6 +54,10 @@ DEFAULTS: dict[str, Any] = {
     "karma_sigue_igual": 1,
     "mision_karma_max_dia": 20,  # tope diario de karma pagado por misiones
     # Confirmaciones (parte C): a quien confirma, a quien cargó (primera vez) y tope diario.
+    # Aviso por desvío al cargar: "porcentaje" o "desviaciones" (estándar). Umbral 0 = sin aviso.
+    "desvio_modo": "porcentaje",
+    "desvio_porcentaje": 50,
+    "desvio_desviaciones": 3,
     "karma_validar": 1,
     "karma_confirmado": 1,
     "validacion_karma_max_dia": 10,

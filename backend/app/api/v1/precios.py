@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.api.v1.productos import es_ean_de_balanza
 from app.auth import CUENTA_FUSIONADA, Usuario
 from app.db import get_pool
-from app.services import config, confirmaciones, misiones
+from app.services import config, confirmaciones, desvio, misiones
 from app.services.karma import karma_por_carga, sumar_karma
 from app.services.permisos import exigir
 
@@ -25,6 +25,8 @@ class PrecioIn(BaseModel):
     mision_id: UUID | None = None
     # El «No» de la ficha: el precio que la persona vio mal y está reemplazando.
     corrige_precio_id: UUID | None = None
+    # La persona ya vio el aviso por desvío y quiere guardarlo igual.
+    confirmar_desvio: bool = False
     # Dónde está el usuario al cargar (geofence, Doc 1): el celular la informa.
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
@@ -212,6 +214,18 @@ async def cargar_precio(
         primero = not await conn.fetchval(
             "select exists (select 1 from precios where producto_canonico_id = $1)", producto_id
         )
+
+        if not body.sigue_igual and not body.confirmar_desvio:
+            anterior = await desvio.ultimo_si_se_desvia(conn, producto_id, body.local_id, valor)
+            if anterior is not None:
+                raise HTTPException(
+                    422,
+                    detail={
+                        "codigo": "precio_desviado",
+                        "mensaje": "ese precio se aleja mucho del último cargado en este local",
+                        "anterior": str(anterior),
+                    },
+                )
 
         # Voto sobre el precio previo: repetirlo lo confirma; otro valor lo desmiente.
         if votando:

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from app.auth import Usuario
 from app.db import get_pool
-from app.services import auditoria, dashboard
+from app.services import auditoria, dashboard, desvio
 from app.services.config import DEFAULTS
 from app.services.permisos import exigir
 
@@ -109,6 +109,8 @@ async def cambiar_config(
                 raise HTTPException(
                     422, "esa zona horaria no existe: usá un nombre como America/Buenos_Aires"
                 ) from None
+        elif clave == "desvio_modo" and body.valor not in desvio.MODOS:
+            raise HTTPException(422, f"tiene que ser uno de: {', '.join(desvio.MODOS)}")
         elif clave == "dashboard_activo_dias" and body.valor < 1:
             raise HTTPException(422, "tiene que ser al menos 1 día")
         elif clave == "alias_editable_por_rol" and (

@@ -75,6 +75,9 @@ def cuerpo_carga(local_id: str, ean: str, precio: str, **extra) -> dict:
         "lat": punto["lat"],
         "lng": punto["lng"],
         "precision_m": 10,
+        # Los tests comparten local y producto con valores sin relación: el aviso por desvío se
+        # prueba aparte (test_desvio.py).
+        "confirmar_desvio": True,
         **extra,
     }
 
